@@ -94,6 +94,12 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: ".nvmrc"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      # `pnpm pack` needs the workspace installed to rewrite `workspace:` ranges.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Install the packed packages in an outside app, type-check and build it
         run: .github/scripts/consumer-fixture.sh "$RUNNER_TEMP/consumer"

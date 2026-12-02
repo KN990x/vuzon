@@ -6,6 +6,7 @@
 # TSX the host's stricter compiler rejects, Tailwind classes the host fails to generate.
 #
 # Usage: .github/scripts/consumer-fixture.sh [work-dir]   (defaults to a fresh temp dir)
+# Needs the workspace installed (`pnpm install`).
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -15,8 +16,10 @@ app="$work/app"
 
 rm -rf "$packs" "$app"
 mkdir -p "$packs"
+# `pnpm pack` rewrites the panel's `workspace:` dev dependency on core, so the workspace
+# must be installed first (`pnpm install --frozen-lockfile`).
 for pkg in core panel; do
-  (cd "$repo_root/packages/$pkg" && pnpm pack --pack-destination "$packs" >/dev/null)
+  (cd "$repo_root/packages/$pkg" && pnpm pack --pack-destination "$packs" | tail -n 1)
 done
 ls "$packs"
 
