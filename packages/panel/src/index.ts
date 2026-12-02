@@ -12,6 +12,9 @@ export type { DashboardHandle, DashboardProps, DashboardSlots, PanelProfile } fr
 export { createHttpPanelApi } from './lib/panel-api';
 export type { PanelApi } from './lib/panel-api';
 export { ApiError, apiRequest, UnauthorizedError } from './lib/api';
+// The panel's own reading of a destination's `verified` field (checked against core's
+// verified-status-cases.json), for host screens that wait on a destination.
+export { isVerifiedStatus } from './lib/verification';
 export type {
   CatchAllPatch,
   Destination,
