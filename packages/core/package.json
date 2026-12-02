@@ -21,6 +21,8 @@
     "./email-routing/*": "./src/email-routing/*.js",
     "./http": "./src/http/index.js",
     "./http/*": "./src/http/*.js",
+    "./contract/panel-api": "./src/contract/panel-api.contract.js",
+    "./contract/fake-cloudflare": "./src/contract/fake-cloudflare.js",
     "./verified-status-cases.json": "./src/email-routing/verified-status-cases.json",
     "./package.json": "./package.json"
   },
