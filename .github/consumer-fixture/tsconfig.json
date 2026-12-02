@@ -1,0 +1,29 @@
+{
+  // The strictest settings the self-hosted shell uses, so the panel's sources (which the
+  // host's compiler checks) must pass them from outside the vuzon workspace too.
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["vite/client"],
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true,
+    // @vuzon/core is JavaScript typed with JSDoc: read it instead of treating it as `any`.
+    // The depth covers index.js → barrel → module (and what those import).
+    "allowJs": true,
+    "checkJs": false,
+    "maxNodeModuleJsDepth": 5
+  },
+  "include": ["src", "vite.config.ts"]
+}

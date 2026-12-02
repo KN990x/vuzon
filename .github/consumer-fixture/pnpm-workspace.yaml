@@ -1,0 +1,3 @@
+# Its own workspace root, so pnpm never resolves it against the vuzon workspace.
+allowBuilds:
+  esbuild: true

@@ -71,3 +71,29 @@ jobs:
       # It cleans up its own container and volume on exit.
       - name: Smoke test the image (boots, hardened, serves the SPA)
         run: .github/scripts/smoke-test.sh vuzon-ci vuzon-smoke
+
+  # @vuzon/core and @vuzon/panel are consumed from outside this workspace. The workspace
+  # links them and so hides a missing file, a broken export, a `workspace:` range or TSX
+  # a stricter host rejects: this job installs them as an outside host would, from their
+  # packed tarballs, then type-checks and builds a small app on top.
+  consumer-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        # version from package.json#packageManager
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Install the packed packages in an outside app, type-check and build it
+        run: .github/scripts/consumer-fixture.sh "$RUNNER_TEMP/consumer"

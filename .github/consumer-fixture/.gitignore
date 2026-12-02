@@ -1,0 +1,4 @@
+# Tailwind skips what .gitignore lists: this keeps node_modules out of its scan, as in a
+# real host, so the CSS check in consumer-fixture.sh proves the @source line works.
+node_modules
+dist

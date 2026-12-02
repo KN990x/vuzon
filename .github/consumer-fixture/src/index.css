@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+@import '@vuzon/panel/theme.css';
+
+/* Tailwind does not scan node_modules: the panel's sources are named explicitly. */
+@source '../node_modules/@vuzon/panel/src';
