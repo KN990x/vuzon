@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes one semver into all three workspace manifests at once.
+// Writes one semver into every workspace manifest at once.
 //
 // Two releases in a row (v2.0.1, v2.0.2) were tagged from a tree that still carried the
 // previous version, and the GHCR publish guard rejected both — bumping was three separate
@@ -16,8 +16,15 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-// repository-guard.test.js asserts these three never drift, so they always move together.
-const MANIFESTS = ['package.json', 'src/server/package.json', 'src/web/package.json'];
+// repository-guard.test.js asserts these never drift, and that this list matches its own,
+// so they always move together.
+const MANIFESTS = [
+  'package.json',
+  'src/server/package.json',
+  'src/web/package.json',
+  'packages/core/package.json',
+  'packages/panel/package.json',
+];
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
@@ -73,4 +80,4 @@ for (const manifest of MANIFESTS) {
   console.log(`${changed ? 'updated' : 'unchanged'}  ${manifest} → ${version}`);
 }
 
-console.log(`\nAll three manifests are at ${version}. Next: pnpm run check, commit, then tag v${version}.`);
+console.log(`\nAll ${MANIFESTS.length} manifests are at ${version}. Next: pnpm run check, commit, then tag v${version}.`);

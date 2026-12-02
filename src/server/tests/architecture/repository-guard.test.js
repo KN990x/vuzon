@@ -38,26 +38,47 @@ function readJsonFile(...segments) {
   return JSON.parse(fs.readFileSync(path.join(...segments), 'utf8'));
 }
 
-test('package: the version does not drift between the root and the two workspace packages', () => {
-  const root = readJsonFile(repoRoot, 'package.json');
-  const server = readJsonFile(serverDir, 'package.json');
-  const web = readJsonFile(repoRoot, 'src', 'web', 'package.json');
+/** Every manifest a release bumps together (`scripts/release-prep.mjs`). */
+const MANIFESTS = [
+  ['package.json'],
+  ['src', 'server', 'package.json'],
+  ['src', 'web', 'package.json'],
+  ['packages', 'core', 'package.json'],
+  ['packages', 'panel', 'package.json'],
+];
 
-  assert.equal(server.version, root.version);
-  assert.equal(web.version, root.version);
+test('package: the version does not drift between the root and the workspace packages', () => {
+  const root = readJsonFile(repoRoot, 'package.json');
+  for (const segments of MANIFESTS) {
+    assert.equal(
+      readJsonFile(repoRoot, ...segments).version,
+      root.version,
+      `${segments.join('/')} must be at ${root.version}`,
+    );
+  }
 });
 
-test('package: the Node engine constraint does not drift between the three manifests', () => {
+test('package: release-prep bumps exactly the manifests the version test checks', () => {
+  const script = fs.readFileSync(path.join(repoRoot, 'scripts', 'release-prep.mjs'), 'utf8');
+  const listed = script.match(/const MANIFESTS = \[([^\]]*)\]/)?.[1] ?? '';
+  const bumped = [...listed.matchAll(/'([^']+)'/g)].map((match) => match[1]).sort();
+  assert.deepEqual(bumped, MANIFESTS.map((segments) => segments.join('/')).sort());
+});
+
+test('package: the Node engine constraint does not drift between the manifests', () => {
   const root = readJsonFile(repoRoot, 'package.json');
-  const server = readJsonFile(serverDir, 'package.json');
-  const web = readJsonFile(repoRoot, 'src', 'web', 'package.json');
 
   // The server manifest is the one that matters most: `pnpm --filter @vuzon/server deploy`
   // copies it into /prod as the ENTIRE manifest of the runtime bundle. Declared only at the
   // root, the constraint was checked at install time in this workspace and then vanished —
   // a derived image on node:20 crashed at runtime instead of refusing to install.
-  assert.equal(server.engines?.node, root.engines?.node);
-  assert.equal(web.engines?.node, root.engines?.node);
+  for (const segments of MANIFESTS) {
+    assert.equal(
+      readJsonFile(repoRoot, ...segments).engines?.node,
+      root.engines?.node,
+      `${segments.join('/')} engines.node`,
+    );
+  }
   assert.match(String(root.engines?.node), /^>=\d+$/);
 });
 
