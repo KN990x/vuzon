@@ -18,8 +18,17 @@ importers:
         specifier: ^16.5.0
         version: 16.5.0
 
+  packages/core:
+    devDependencies:
+      zod:
+        specifier: ^3.25.76
+        version: 3.25.76
+
   src/server:
     dependencies:
+      '@vuzon/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       cookie-session:
         specifier: ^2.1.1
         version: 2.1.1

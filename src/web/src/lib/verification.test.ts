@@ -10,8 +10,10 @@ const casesPath = path.join(
   '..',
   '..',
   '..',
+  'packages',
+  'core',
   'src',
-  'shared',
+  'email-routing',
   'verified-status-cases.json',
 );
 

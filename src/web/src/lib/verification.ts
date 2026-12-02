@@ -1,7 +1,7 @@
 /**
  * Shapes Cloudflare has returned (or may return) for destination verification.
  * Keep in lockstep with `isVerifiedAddress` in rule-diagnostics.js — both sides
- * are checked against src/shared/verified-status-cases.json.
+ * are checked against packages/core/src/email-routing/verified-status-cases.json.
  */
 const POSITIVE_VERIFICATION_STRINGS = new Set([
   'true',

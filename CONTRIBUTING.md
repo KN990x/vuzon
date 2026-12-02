@@ -160,7 +160,7 @@ Put credentials in a repo-root `.env` (see `.env.example`). The server loads it 
 - `src/server/`: `@vuzon/server` backend source split into `bootstrap/`, `features/`, `platform/`, and `config/`; entrypoint `server.js`.
 - `src/web/`: `@vuzon/web` — React + Vite SPA. App code in `src/web/src/` (`screens/`, `components/`, pure helpers in `lib/`).
 - `src/web/dist/`: generated SPA bundle and the only directory served by Express at runtime (not versioned).
-- `src/shared/`: data shared by **both** packages, currently `verified-status-cases.json` — the truth table for "is this destination verified?". Backend and frontend each implement that predicate separately, and each has a test that runs the same table (`src/server/tests/architecture/verified-status-guard.test.js` and `src/web/src/lib/verification.test.ts`), so the two cannot drift. Add to it rather than forking the logic.
+- `packages/core/src/email-routing/verified-status-cases.json`: data shared by the server and the panel — the truth table for "is this destination verified?". Backend and frontend each implement that predicate separately, and each has a test that runs the same table (`src/server/tests/architecture/verified-status-guard.test.js` and `src/web/src/lib/verification.test.ts`), so the two cannot drift. Add to it rather than forking the logic.
 - `docs/assets/`: images referenced by the README (not served by the app).
 
 #### The brand mark

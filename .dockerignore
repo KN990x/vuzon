@@ -8,6 +8,7 @@
 
 # Tests are not part of the image (also excluded from /prod by package `files`).
 src/server/tests
+packages/*/test
 
 npm-debug.log*
 pnpm-debug.log*

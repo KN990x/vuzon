@@ -6,7 +6,7 @@ export const AUTH_FIELD_MAX = 256;
  * Both fields are trimmed, here and in `setup-body.js`. The two must agree: a password
  * saved with a trailing space that login trims away would never be accepted again.
  */
-// Slugs, not prose: see platform/http/format-zod-error.js.
+// Slugs, not prose: see @vuzon/core/http/format-zod-error.
 export const loginBodySchema = z.object({
   username: z.string({
     required_error: 'username.required',

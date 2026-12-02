@@ -9,7 +9,7 @@ import { AUTH_FIELD_MAX } from './login-body.js';
  */
 export const MIN_PASSWORD_LENGTH = 12;
 
-// Slugs, not prose: see platform/http/format-zod-error.js.
+// Slugs, not prose: see @vuzon/core/http/format-zod-error.
 const usernameSchema = z.string({
   required_error: 'username.required',
   invalid_type_error: 'username.invalid',

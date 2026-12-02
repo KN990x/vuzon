@@ -32,7 +32,7 @@ test('i18n: every server error code has an entry in the panel catalogue', () => 
 test('i18n: the zod issue slugs are translated too', () => {
   const catalogue = fs.readFileSync(path.join(catalogueDir, 'en.ts'), 'utf8');
   const formatter = fs.readFileSync(
-    path.join(architectureDir, '..', '..', 'platform', 'http', 'format-zod-error.js'),
+    path.join(repoRoot, 'packages', 'core', 'src', 'http', 'format-zod-error.js'),
     'utf8',
   );
 

@@ -7,7 +7,9 @@ import { isVerifiedAddress } from '../../features/email-routing/rule-diagnostics
 
 const architectureDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(architectureDir, '..', '..', '..', '..');
-const casesPath = path.join(repoRoot, 'src', 'shared', 'verified-status-cases.json');
+const casesPath = path.join(
+  repoRoot, 'packages', 'core', 'src', 'email-routing', 'verified-status-cases.json',
+);
 
 /**
  * Keeps the server predicate aligned with the SPA (`verification.ts`). The two packages

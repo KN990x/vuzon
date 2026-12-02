@@ -24,17 +24,21 @@ WORKDIR /app
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY src/server/package.json ./src/server/package.json
 COPY src/web/package.json ./src/web/package.json
+COPY packages/core/package.json ./packages/core/package.json
 
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile
 
-# SPA sources only — backend edits must not invalidate the Vite layer.
+# Shared packages (the server bundles @vuzon/core), then the SPA sources — backend
+# edits must not invalidate the Vite layer.
+COPY packages ./packages
 COPY src/web ./src/web
 RUN pnpm --filter @vuzon/web run build
 
 COPY src/server ./src/server
 
-# Self-contained backend bundle (--legacy: no injected workspace deps).
+# Self-contained backend bundle (--legacy: workspace deps such as @vuzon/core are copied
+# into node_modules, not linked).
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm --filter @vuzon/server deploy --prod --legacy /prod
 
