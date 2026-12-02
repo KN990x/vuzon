@@ -103,9 +103,21 @@ test('tree: no leftovers from the workspace migration', () => {
   assert.ok(fs.existsSync(path.join(repoRoot, 'docs', 'assets', 'logo.svg')));
 });
 
+// The canonical favicon ships in @vuzon/panel (`@vuzon/panel/favicon.svg`), so every host of
+// the panel serves the same mark. The self-hosted SPA serves a copy from src/web/public/.
+const panelFaviconPath = path.join(repoRoot, 'packages', 'panel', 'src', 'favicon.svg');
+
+test('brand: the self-hosted favicon is the panel package\'s, byte for byte', () => {
+  const served = fs.readFileSync(path.join(repoRoot, 'src', 'web', 'public', 'favicon.svg'), 'utf8');
+  assert.equal(
+    served,
+    fs.readFileSync(panelFaviconPath, 'utf8'),
+    'src/web/public/favicon.svg drifted from packages/panel/src/favicon.svg: copy the package one over it.',
+  );
+});
+
 test('brand: the favicon uses the panel amber, not another brand palette', () => {
-  const faviconPath = path.join(repoRoot, 'src', 'web', 'public', 'favicon.svg');
-  const favicon = fs.readFileSync(faviconPath, 'utf8');
+  const favicon = fs.readFileSync(panelFaviconPath, 'utf8');
   // theme.css in @vuzon/panel is the single source of the tokens.
   const theme = fs.readFileSync(path.join(repoRoot, 'packages', 'panel', 'src', 'theme.css'), 'utf8');
 
@@ -130,8 +142,7 @@ test('brand: the favicon uses the panel amber, not another brand palette', () =>
 test('brand: the three copies of the mailbox cannot diverge', () => {
   // The mark lives in three places and all of them are vector on purpose: that way they
   // can be compared against each other and CI catches any drift. The favicon is canonical.
-  const faviconPath = path.join(repoRoot, 'src', 'web', 'public', 'favicon.svg');
-  const favicon = fs.readFileSync(faviconPath, 'utf8');
+  const favicon = fs.readFileSync(panelFaviconPath, 'utf8');
 
   const copies = {
     'docs/assets/logo.svg': path.join(repoRoot, 'docs', 'assets', 'logo.svg'),

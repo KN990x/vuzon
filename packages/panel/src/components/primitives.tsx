@@ -127,8 +127,9 @@ export function CardIcon({ children }: { children: ReactNode }) {
  *
  * It goes inline (like GitHubIcon) rather than as an <img>: it avoids an extra request,
  * scales without pixelating and keeps `src/web/public/` down to a single asset. The
- * geometry is the SAME as `public/favicon.svg`, so the tab mark and the interface mark
- * cannot diverge. If you tweak one, tweak the other.
+ * geometry is the SAME as this package's `favicon.svg` (exported as
+ * `@vuzon/panel/favicon.svg`), so the tab mark and the interface mark cannot diverge.
+ * If you tweak one, tweak the other.
  */
 export function VuzonMark({ size = 26 }: { size?: number }) {
   return (

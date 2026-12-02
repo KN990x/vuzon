@@ -18,6 +18,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./theme.css": "./src/theme.css",
+    "./favicon.svg": "./src/favicon.svg",
     "./package.json": "./package.json"
   },
   "files": [
