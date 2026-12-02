@@ -223,6 +223,7 @@ export const en = {
   'error.auth.invalid_credentials': 'Invalid credentials',
   'error.auth.current_password_invalid': 'The current password is not correct',
   'error.auth.unauthorized': 'Session expired',
+  'error.auth.reconnect_required': 'Reconnect your Cloudflare account to continue.',
   'error.setup.already_done':
     'This panel is already set up. Sign in with the credentials you chose.',
   'error.rate_limit.login': 'Too many sign-in attempts. Wait a moment and try again.',
@@ -249,6 +250,8 @@ export const en = {
   'error.dest.usage_check_failed':
     'Could not verify whether this destination is still in use. Try again later.',
   'error.csrf.blocked': 'Cross-origin request blocked.',
+  'error.zone.not_found': 'That domain is not in your vuzon.',
+  'error.zone.lost_access': 'Your Cloudflare account no longer has access to this domain.',
   'error.routing.foreign_mx':
     'This domain already receives mail through {hosts}. Enabling Email Routing would replace those MX records.',
   'error.registrar.unavailable': 'That domain is not available.',

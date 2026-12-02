@@ -207,6 +207,7 @@ export const es = {
   'error.auth.invalid_credentials': 'Credenciales incorrectas',
   'error.auth.current_password_invalid': 'La contraseña actual no es correcta',
   'error.auth.unauthorized': 'Sesión expirada',
+  'error.auth.reconnect_required': 'Vuelve a conectar tu cuenta de Cloudflare para seguir.',
   'error.setup.already_done':
     'Este panel ya está configurado. Entra con las credenciales que elegiste.',
   'error.rate_limit.login': 'Demasiados intentos de acceso. Espera un momento e inténtalo de nuevo.',
@@ -233,6 +234,8 @@ export const es = {
   'error.dest.usage_check_failed':
     'No se pudo comprobar si este destino sigue en uso. Inténtalo de nuevo más tarde.',
   'error.csrf.blocked': 'Petición de otro origen bloqueada.',
+  'error.zone.not_found': 'Ese dominio no está en tu vuzon.',
+  'error.zone.lost_access': 'Tu cuenta de Cloudflare ya no tiene acceso a este dominio.',
   'error.routing.foreign_mx':
     'Este dominio ya recibe correo a través de {hosts}. Activar Email Routing sustituiría esos registros MX.',
   'error.registrar.unavailable': 'Ese dominio no está disponible.',

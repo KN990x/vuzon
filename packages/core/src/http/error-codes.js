@@ -24,6 +24,10 @@ export const ERROR_CODES = Object.freeze({
   AUTH_INVALID_CREDENTIALS: 'auth.invalid_credentials',
   AUTH_CURRENT_PASSWORD_INVALID: 'auth.current_password_invalid',
   AUTH_UNAUTHORIZED: 'auth.unauthorized',
+  // Hosts that hold a Cloudflare token on the user's behalf (OAuth) rather than one from the
+  // environment: the token was revoked or can no longer be refreshed, so the user has to
+  // connect their Cloudflare account again. The self-hosted server never sends it.
+  AUTH_RECONNECT_REQUIRED: 'auth.reconnect_required',
   SETUP_ALREADY_DONE: 'setup.already_done',
   RATE_LIMIT_LOGIN: 'rate_limit.login',
   // Setup and the two /api/account/* routes. They are not login, and rendering the login
@@ -44,6 +48,12 @@ export const ERROR_CODES = Object.freeze({
   DEST_DUPLICATE: 'dest.duplicate',
   DEST_USAGE_CHECK_FAILED: 'dest.usage_check_failed',
   ROUTING_FOREIGN_MX: 'routing.foreign_mx',
+  // Multi-zone hosts (the self-hosted server manages one zone from DOMAIN and never sends
+  // these). NOT_FOUND is a 404 that does not say whether the zone does not exist or belongs
+  // to someone else; LOST_ACCESS is a zone the user had, whose Cloudflare account no longer
+  // reaches it.
+  ZONE_NOT_FOUND: 'zone.not_found',
+  ZONE_LOST_ACCESS: 'zone.lost_access',
   // Domain purchase (Cloudflare Registrar). See registrar/errors.js for what maps here.
   REGISTRAR_UNAVAILABLE: 'registrar.unavailable',
   REGISTRAR_TLD_UNSUPPORTED: 'registrar.tld_unsupported',
