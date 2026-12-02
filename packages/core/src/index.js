@@ -11,3 +11,4 @@ export const CORE_API_VERSION = '1.0.0';
 export * from './cloudflare/index.js';
 export * from './email-routing/index.js';
 export * from './http/index.js';
+export * from './registrar/index.js';

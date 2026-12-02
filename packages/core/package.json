@@ -1,7 +1,7 @@
 {
   "name": "@vuzon/core",
   "version": "2.1.0",
-  "description": "vuzon's Cloudflare Email Routing logic: API client, validation, rule handling and error codes. Runtime-neutral (Node and Workers).",
+  "description": "vuzon's Cloudflare logic: API client, Email Routing (validation, rules, onboarding), Registrar and error codes. Runtime-neutral (Node and Workers).",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -21,6 +21,8 @@
     "./email-routing/*": "./src/email-routing/*.js",
     "./http": "./src/http/index.js",
     "./http/*": "./src/http/*.js",
+    "./registrar": "./src/registrar/index.js",
+    "./registrar/*": "./src/registrar/*.js",
     "./contract/panel-api": "./src/contract/panel-api.contract.js",
     "./contract/fake-cloudflare": "./src/contract/fake-cloudflare.js",
     "./verified-status-cases.json": "./src/email-routing/verified-status-cases.json",

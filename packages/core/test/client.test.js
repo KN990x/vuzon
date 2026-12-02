@@ -65,3 +65,20 @@ test('client: a 4xx becomes a CloudflareApiError without retries', async () => {
   });
   assert.equal(calls, 1);
 });
+
+test('client: fetchCloudflareResponse returns the HTTP status and sends extra headers', async () => {
+  let seen;
+  const cf = createCloudflareClient({
+    getToken: () => 't',
+    fetch: async (_url, init) => {
+      seen = new Headers(init.headers);
+      return jsonResponse({ success: true, result: { state: 'pending' } }, 202);
+    },
+  });
+  const res = await cf.fetchCloudflareResponse('/r', 'POST', { a: 1 }, {
+    headers: { Prefer: 'respond-async', authorization: 'Bearer stolen', Authorization: 'Bearer stolen' },
+  });
+  assert.deepEqual(res, { status: 202, result: { state: 'pending' } });
+  assert.equal(seen.get('prefer'), 'respond-async');
+  assert.equal(seen.get('authorization'), 'Bearer t', 'extra headers never override the token');
+});

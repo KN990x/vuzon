@@ -194,6 +194,12 @@ function buildResponseError({ res, parsed, requestPath, method, retryAfterMs = 0
  * @returns {{
  *   fetchCloudflare: (requestPath: string, method?: string, body?: unknown) => Promise<any>,
  *   fetchAllCloudflare: (requestPath: string) => Promise<any[]>,
+ *   fetchCloudflareResponse: (
+ *     requestPath: string,
+ *     method?: string,
+ *     body?: unknown,
+ *     options?: { headers?: Record<string, string> },
+ *   ) => Promise<{ status: number, result: any }>,
  * }}
  */
 export function createCloudflareClient({
@@ -209,16 +215,23 @@ export function createCloudflareClient({
   // `fetch` loses its global receiver.
   const doFetch = (url, init) => (fetchImpl ? fetchImpl(url, init) : globalThis.fetch(url, init));
 
+  // Extra headers may add, never replace: `authorization` / `content-type` in any casing
+  // are dropped (an object with both `Authorization` and `authorization` would send both).
+  const safeExtraHeaders = (headers) => Object.fromEntries(
+    Object.entries(headers ?? {}).filter(([name]) => !['authorization', 'content-type'].includes(name.toLowerCase())),
+  );
+
   const cfHeaders = async () => ({
     'Content-Type': 'application/json',
     Authorization: `Bearer ${await getToken()}`,
   });
 
-  async function requestCloudflare(requestPath, method = 'GET', body = null) {
+  /** @returns {Promise<{ status: number, envelope: any }>} */
+  async function requestCloudflare(requestPath, method = 'GET', body = null, extraHeaders = undefined) {
     const url = `${baseUrl}${requestPath}`;
     const options = {
       method,
-      headers: await cfHeaders(),
+      headers: { ...safeExtraHeaders(extraHeaders), ...(await cfHeaders()) },
     };
 
     if (body) {
@@ -259,7 +272,7 @@ export function createCloudflareClient({
           && !parsed.isJson
           && (res.status === 204 || parsed.body === '')
         ) {
-          return { success: true, result: null };
+          return { status: res.status, envelope: { success: true, result: null } };
         }
 
         const okHttpAndApi = res.ok && parsed.body?.success !== false;
@@ -276,7 +289,7 @@ export function createCloudflareClient({
           });
         }
 
-        return parsed.body;
+        return { status: res.status, envelope: parsed.body };
       } catch (err) {
         const normalizedError = err instanceof CloudflareApiError
           ? err
@@ -332,8 +345,24 @@ export function createCloudflareClient({
   }
 
   async function fetchCloudflare(requestPath, method = 'GET', body = null) {
-    const data = await requestCloudflare(requestPath, method, body);
-    return data.result;
+    const { envelope } = await requestCloudflare(requestPath, method, body);
+    return envelope.result;
+  }
+
+  /**
+   * Like `fetchCloudflare`, for the few calls whose HTTP status means something (a
+   * registration answers 201 when it finished and 202 when it is still running) or that
+   * need an extra request header (`Prefer: respond-async`). Same retries and errors.
+   * Extra headers never override `Authorization` or `Content-Type`.
+   * @param {string} requestPath
+   * @param {string} [method]
+   * @param {unknown} [body]
+   * @param {{ headers?: Record<string, string> }} [options]
+   * @returns {Promise<{ status: number, result: any }>}
+   */
+  async function fetchCloudflareResponse(requestPath, method = 'GET', body = null, { headers } = {}) {
+    const { status, envelope } = await requestCloudflare(requestPath, method, body, headers);
+    return { status, result: envelope.result };
   }
 
   async function fetchAllCloudflare(requestPath) {
@@ -354,7 +383,7 @@ export function createCloudflareClient({
         );
       }
 
-      const data = await requestCloudflare(
+      const { envelope: data } = await requestCloudflare(
         `${requestPath}${separator}page=${page}&per_page=${LIST_PAGE_SIZE}`,
       );
 
@@ -415,5 +444,6 @@ export function createCloudflareClient({
   return {
     fetchCloudflare,
     fetchAllCloudflare,
+    fetchCloudflareResponse,
   };
 }

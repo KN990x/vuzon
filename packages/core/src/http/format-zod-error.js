@@ -20,6 +20,10 @@ const FIELD_LABELS = {
   currentPassword: 'Current password',
   newPassword: 'New password',
   newPasswordConfirm: 'New password confirmation',
+  domain: 'Domain',
+  domains: 'Domains',
+  q: 'Search',
+  expectedPrice: 'Price',
 };
 
 /**
@@ -52,6 +56,10 @@ const ISSUE_MESSAGES = {
   'id.empty': 'invalid identifier',
   'id.too_long': 'identifier too long',
   'id.charset': 'identifier contains characters that are not allowed',
+  'domain.invalid': 'invalid domain name',
+  'domain_query.invalid': 'enter a name to search for',
+  'domain_check.count': 'check between 1 and 20 domains at a time',
+  'price.invalid': 'invalid price',
 };
 
 const GENERIC_VALIDATION_MESSAGE = 'Invalid data';

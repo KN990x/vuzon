@@ -233,6 +233,24 @@ export const es = {
   'error.dest.usage_check_failed':
     'No se pudo comprobar si este destino sigue en uso. Inténtalo de nuevo más tarde.',
   'error.csrf.blocked': 'Petición de otro origen bloqueada.',
+  'error.routing.foreign_mx':
+    'Este dominio ya recibe correo a través de {hosts}. Activar Email Routing sustituiría esos registros MX.',
+  'error.registrar.unavailable': 'Ese dominio no está disponible.',
+  'error.registrar.tld_unsupported': 'Cloudflare no registra esa extensión a través de su API.',
+  'error.registrar.premium_unsupported': 'Los dominios premium no se pueden comprar desde el panel.',
+  'error.registrar.price_changed': 'El precio ha cambiado. Revisa el nuevo precio antes de comprar.',
+  'error.registrar.payment_method_missing':
+    'Tu cuenta de Cloudflare no tiene un método de pago predeterminado. Añade uno en Cloudflare y vuelve a intentarlo.',
+  'error.registrar.payment_failed': 'El pago se ha rechazado. Revisa el método de pago en Cloudflare.',
+  'error.registrar.contact_missing':
+    'Tu cuenta de Cloudflare no tiene un contacto de registrante predeterminado. Añade uno en Cloudflare y vuelve a intentarlo.',
+  'error.registrar.agreement_required':
+    'Acepta el acuerdo de registro de dominios en Cloudflare y vuelve a intentarlo.',
+  'error.registrar.in_progress': 'Ya hay un registro en curso para ese dominio.',
+  'error.registrar.failed': 'El registro ha fallado. Un registro fallido no se cobra.',
+  'error.registrar.status_unknown': 'Todavía no se conoce el estado del registro. Vuelve a mirarlo en un momento.',
+  'error.registrar.scope_missing':
+    'La autorización de Cloudflare no incluye el registro de dominios. Concédela para poder comprar dominios.',
   'error.cloudflare.generic':
     'No se pudo completar la operación con Cloudflare. Revisa la configuración o inténtalo más tarde.',
   'error.server.internal': 'Error interno del servidor',
@@ -252,6 +270,10 @@ export const es = {
   'error.field.newUsername': 'Usuario nuevo',
   'error.field.newPassword': 'Contraseña nueva',
   'error.field.newPasswordConfirm': 'Confirmación de la contraseña nueva',
+  'error.field.domain': 'Dominio',
+  'error.field.domains': 'Dominios',
+  'error.field.q': 'Búsqueda',
+  'error.field.expectedPrice': 'Precio',
   'error.issue.email.invalid': 'formato de correo inválido',
   'error.issue.alias.empty': 'el alias no puede estar vacío',
   'error.issue.alias.too_long': 'el alias es demasiado largo',
@@ -280,4 +302,8 @@ export const es = {
   'error.issue.id.empty': 'identificador inválido',
   'error.issue.id.too_long': 'identificador demasiado largo',
   'error.issue.id.charset': 'el identificador contiene caracteres no permitidos',
+  'error.issue.domain.invalid': 'nombre de dominio no válido',
+  'error.issue.domain_query.invalid': 'escribe un nombre para buscar',
+  'error.issue.domain_check.count': 'comprueba entre 1 y 20 dominios a la vez',
+  'error.issue.price.invalid': 'precio no válido',
 } satisfies Messages;

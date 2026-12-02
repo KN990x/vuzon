@@ -249,6 +249,24 @@ export const en = {
   'error.dest.usage_check_failed':
     'Could not verify whether this destination is still in use. Try again later.',
   'error.csrf.blocked': 'Cross-origin request blocked.',
+  'error.routing.foreign_mx':
+    'This domain already receives mail through {hosts}. Enabling Email Routing would replace those MX records.',
+  'error.registrar.unavailable': 'That domain is not available.',
+  'error.registrar.tld_unsupported': 'Cloudflare does not register that extension through its API.',
+  'error.registrar.premium_unsupported': 'Premium domains cannot be bought from the panel.',
+  'error.registrar.price_changed': 'The price changed. Check the new price before buying.',
+  'error.registrar.payment_method_missing':
+    'Your Cloudflare account has no default payment method. Add one in Cloudflare and try again.',
+  'error.registrar.payment_failed': 'The payment was declined. Check the payment method in Cloudflare.',
+  'error.registrar.contact_missing':
+    'Your Cloudflare account has no default registrant contact. Add one in Cloudflare and try again.',
+  'error.registrar.agreement_required':
+    'Accept the domain registration agreement in Cloudflare and try again.',
+  'error.registrar.in_progress': 'A registration for that domain is already in progress.',
+  'error.registrar.failed': 'The registration failed. Nothing was charged for a failed registration.',
+  'error.registrar.status_unknown': 'The registration status is not known yet. Check again in a moment.',
+  'error.registrar.scope_missing':
+    'The Cloudflare authorisation does not include domain registration. Grant it to buy domains.',
   'error.cloudflare.generic':
     'Could not complete the operation with Cloudflare. Check the configuration or try again later.',
   'error.server.internal': 'Internal server error',
@@ -269,6 +287,10 @@ export const en = {
   'error.field.newUsername': 'New username',
   'error.field.newPassword': 'New password',
   'error.field.newPasswordConfirm': 'New password confirmation',
+  'error.field.domain': 'Domain',
+  'error.field.domains': 'Domains',
+  'error.field.q': 'Search',
+  'error.field.expectedPrice': 'Price',
   'error.issue.email.invalid': 'invalid email format',
   'error.issue.alias.empty': 'the alias cannot be empty',
   'error.issue.alias.too_long': 'the alias is too long',
@@ -297,6 +319,10 @@ export const en = {
   'error.issue.id.empty': 'invalid identifier',
   'error.issue.id.too_long': 'identifier too long',
   'error.issue.id.charset': 'identifier contains characters that are not allowed',
+  'error.issue.domain.invalid': 'invalid domain name',
+  'error.issue.domain_query.invalid': 'enter a name to search for',
+  'error.issue.domain_check.count': 'check between 1 and 20 domains at a time',
+  'error.issue.price.invalid': 'invalid price',
 };
 
 export type Messages = typeof en;

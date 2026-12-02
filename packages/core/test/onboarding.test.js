@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  createEmailRoutingOnboarding,
+  findForeignMxRecords,
+  isCloudflareMxHost,
+  normalizeRoutingSettings,
+} from '../src/email-routing/onboarding.js';
+import { PanelRequestError } from '../src/http/panel-request-error.js';
+
+const CF_MX = [
+  { type: 'MX', name: 'example.com', content: 'route1.mx.cloudflare.net', priority: 13 },
+  { type: 'MX', name: 'example.com', content: 'route2.mx.cloudflare.net.', priority: 86 },
+];
+const FOREIGN_MX = [{ type: 'MX', name: 'example.com', content: 'mx.mail.example.net', priority: 10 }];
+
+function stubClient({ settings = { enabled: false, status: 'unconfigured', name: 'example.com' }, mx = [] } = {}) {
+  const calls = [];
+  return {
+    calls,
+    async fetchCloudflare(path, method = 'GET', body = null) {
+      calls.push({ path, method, body });
+      if (path === '/zones/z1/email/routing' && method === 'GET') {
+        return settings;
+      }
+      if (path === '/zones/z1/email/routing/dns' && method === 'POST') {
+        settings = { ...settings, enabled: true, status: 'ready' };
+        return [];
+      }
+      throw new Error(`unexpected ${method} ${path}`);
+    },
+    async fetchAllCloudflare(path) {
+      calls.push({ path, method: 'GET' });
+      assert.equal(path, '/zones/z1/dns_records?type=MX');
+      return mx;
+    },
+  };
+}
+
+test('onboarding: Cloudflare MX hosts are recognised, others are foreign', () => {
+  assert.equal(isCloudflareMxHost('route3.mx.cloudflare.net'), true);
+  assert.equal(isCloudflareMxHost('ROUTE1.MX.CLOUDFLARE.NET.'), true);
+  assert.equal(isCloudflareMxHost('route1.mx.cloudflare.net.evil.example'), false);
+  assert.deepEqual(findForeignMxRecords([...CF_MX, ...FOREIGN_MX, { type: 'TXT', content: 'x' }]), [
+    { name: 'example.com', content: 'mx.mail.example.net', priority: 10 },
+  ]);
+  assert.deepEqual(findForeignMxRecords(null), []);
+});
+
+test('onboarding: settings are normalised', () => {
+  assert.deepEqual(normalizeRoutingSettings({ enabled: true, status: 'ready', name: 'example.com', tag: 'x' }), {
+    enabled: true,
+    status: 'ready',
+    name: 'example.com',
+  });
+  assert.deepEqual(normalizeRoutingSettings(null), { enabled: false, status: 'unknown', name: null });
+});
+
+test('onboarding: inspect reports whether the zone can be enabled', async () => {
+  const free = createEmailRoutingOnboarding({ cf: stubClient({ mx: CF_MX }), zoneId: 'z1' });
+  assert.deepEqual(await free.inspect(), {
+    enabled: false, status: 'unconfigured', name: 'example.com', foreignMx: [], canEnable: true,
+  });
+  const taken = createEmailRoutingOnboarding({ cf: stubClient({ mx: FOREIGN_MX }), zoneId: 'z1' });
+  const report = await taken.inspect();
+  assert.equal(report.canEnable, false);
+  assert.equal(report.foreignMx.length, 1);
+});
+
+test('onboarding: enable refuses over another provider unless told to replace it', async () => {
+  const cf = stubClient({ mx: FOREIGN_MX });
+  const onboarding = createEmailRoutingOnboarding({ cf, zoneId: 'z1' });
+  await assert.rejects(onboarding.enable(), (err) => (
+    err instanceof PanelRequestError
+    && err.code === 'routing.foreign_mx'
+    && err.status === 409
+    && err.params.hosts === 'mx.mail.example.net'
+  ));
+  assert.ok(!cf.calls.some((call) => call.method === 'POST'), 'nothing was enabled');
+
+  const enabled = await onboarding.enable({ replaceForeignMx: true });
+  assert.equal(enabled.enabled, true);
+  assert.ok(cf.calls.some((call) => call.method === 'POST' && call.path === '/zones/z1/email/routing/dns'));
+});
