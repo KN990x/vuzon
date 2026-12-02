@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { apiRequest } from '../lib/api';
+import {
+  apiRequest,
+  authFieldClass,
+  formErrorClass,
+  LanguageMenu,
+  pillButtonClass,
+  useI18n,
+  VuzonMark,
+} from '@vuzon/panel';
+import type { MessageKey } from '@vuzon/panel';
 import { buildLoginErrorMessage } from '../lib/login-error';
 import { sessionAfterUnauthorized } from '../lib/session';
-import { useI18n } from '../i18n/context';
-import type { MessageKey } from '../i18n/en';
-import { authFieldClass, formErrorClass, pillButtonClass, VuzonMark } from '../components/primitives';
-import { LanguageMenu } from '../components/LanguageMenu';
 
 interface LoginProps {
   onSuccess: () => void;

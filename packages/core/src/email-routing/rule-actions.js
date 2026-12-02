@@ -15,7 +15,7 @@ import { ERROR_CODES } from '../http/error-codes.js';
  * the user explicitly chose, and refuses any rule whose current action it cannot even
  * describe — an action type Cloudflare adds tomorrow is still never overwritten.
  *
- * `src/web/src/lib/rules.ts` mirrors this module for the browser.
+ * `packages/panel/src/lib/rules.ts` mirrors this module for the browser.
  */
 
 /**

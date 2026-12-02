@@ -25,6 +25,7 @@ COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY src/server/package.json ./src/server/package.json
 COPY src/web/package.json ./src/web/package.json
 COPY packages/core/package.json ./packages/core/package.json
+COPY packages/panel/package.json ./packages/panel/package.json
 
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --frozen-lockfile

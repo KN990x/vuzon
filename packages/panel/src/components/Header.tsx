@@ -1,23 +1,25 @@
 import { RefreshCw } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useI18n } from '../i18n/context';
 import { GitHubIcon, iconButtonClass, VuzonMark } from './primitives';
 import { AccountMenu } from './AccountMenu';
+import type { AccountMenuItem } from './AccountMenu';
 import { LanguageMenu } from './LanguageMenu';
 
 interface HeaderProps {
   loading: boolean;
   onRefresh: () => void;
-  onOpenPassword: () => void;
-  onOpenUsername: () => void;
-  onLogout: () => void;
+  /** Host content right after the logo (DashboardSlots.headerStart). */
+  start?: ReactNode;
+  /** Account menu entries (DashboardSlots.accountMenuItems); none, no menu. */
+  accountMenuItems?: AccountMenuItem[];
 }
 
 export function Header({
   loading,
   onRefresh,
-  onOpenPassword,
-  onOpenUsername,
-  onLogout,
+  start,
+  accountMenuItems,
 }: HeaderProps) {
   const { t } = useI18n();
 
@@ -27,6 +29,7 @@ export function Header({
         <VuzonMark size={26} />
         <span className="text-xl font-bold tracking-[-0.045em] text-cream">vuzon</span>
       </span>
+      {start}
       <div className="ml-auto flex items-center gap-2">
         <button
           type="button"
@@ -38,11 +41,9 @@ export function Header({
         >
           <RefreshCw size={17} className={loading ? 'animate-spin' : undefined} />
         </button>
-        <AccountMenu
-          onOpenPassword={onOpenPassword}
-          onOpenUsername={onOpenUsername}
-          onLogout={onLogout}
-        />
+        {accountMenuItems && accountMenuItems.length > 0 && (
+          <AccountMenu items={accountMenuItems} />
+        )}
         <a
           href="https://github.com/KN990x/vuzon"
           target="_blank"

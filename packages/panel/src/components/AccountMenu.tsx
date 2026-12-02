@@ -1,13 +1,22 @@
-import { useId } from 'react';
+import { Fragment, useId } from 'react';
 import { User } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { useMenu } from '../lib/use-menu';
 import { iconButtonClass } from './primitives';
 
+/** One entry of the header's account menu, supplied by the host. */
+export interface AccountMenuItem {
+  /** Stable React key. */
+  key: string;
+  /** Already-translated label. */
+  label: string;
+  onSelect: () => void;
+  /** Draws a divider above this entry (e.g. before "Sign out"). */
+  separatorBefore?: boolean;
+}
+
 interface AccountMenuProps {
-  onOpenPassword: () => void;
-  onOpenUsername: () => void;
-  onLogout: () => void;
+  items: AccountMenuItem[];
 }
 
 const menuItemClass =
@@ -15,10 +24,11 @@ const menuItemClass =
   + 'text-cream/75 transition-colors duration-200 hover:bg-white/[0.06] hover:text-cream';
 
 /**
- * Account control in the header: one user button, three actions (password, username,
- * sign out). Same open/close mechanics as LanguageMenu — click outside and Escape.
+ * Account control in the header: one user button, the host's actions (in the self-hosted
+ * panel: password, username, sign out). Same open/close mechanics as LanguageMenu — click
+ * outside and Escape.
  */
-export function AccountMenu({ onOpenPassword, onOpenUsername, onLogout }: AccountMenuProps) {
+export function AccountMenu({ items }: AccountMenuProps) {
   const { t } = useI18n();
   const {
     open, toggle, onTriggerKeyDown, close, containerRef, triggerRef, menuRef,
@@ -56,31 +66,19 @@ export function AccountMenu({ onOpenPassword, onOpenUsername, onLogout }: Accoun
           aria-label={t('header.account')}
           className="glass glass-menu fade-in absolute right-0 top-11 z-50 min-w-44 overflow-hidden rounded-panel py-1"
         >
-          <button
-            type="button"
-            role="menuitem"
-            className={menuItemClass}
-            onClick={() => choose(onOpenPassword)}
-          >
-            {t('account.password.title')}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className={menuItemClass}
-            onClick={() => choose(onOpenUsername)}
-          >
-            {t('account.username.title')}
-          </button>
-          <div className="my-1 h-px bg-white/[0.08]" aria-hidden />
-          <button
-            type="button"
-            role="menuitem"
-            className={menuItemClass}
-            onClick={() => choose(onLogout)}
-          >
-            {t('header.logout')}
-          </button>
+          {items.map((item) => (
+            <Fragment key={item.key}>
+              {item.separatorBefore && <div className="my-1 h-px bg-white/[0.08]" aria-hidden />}
+              <button
+                type="button"
+                role="menuitem"
+                className={menuItemClass}
+                onClick={() => choose(item.onSelect)}
+              >
+                {item.label}
+              </button>
+            </Fragment>
+          ))}
         </div>
       )}
     </div>

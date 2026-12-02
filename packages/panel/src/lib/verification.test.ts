@@ -1,21 +1,10 @@
 import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { expect, test } from 'vitest';
 import { isVerifiedStatus } from './verification';
 
-const casesPath = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '..',
-  '..',
-  '..',
-  '..',
-  'packages',
-  'core',
-  'src',
-  'email-routing',
-  'verified-status-cases.json',
-);
+// The table ships with @vuzon/core, which implements the same predicate on the server.
+const casesPath = createRequire(import.meta.url).resolve('@vuzon/core/verified-status-cases.json');
 
 test('verified status: client matches the shared case table', () => {
   const cases = JSON.parse(fs.readFileSync(casesPath, 'utf8')) as Array<{

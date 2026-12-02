@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="512" height="512">
   <!--
     Logo de vuzon para el README. Misma geometría que src/web/public/favicon.svg
-    y que el componente VuzonMark (src/web/src/components/primitives.tsx): un test
+    y que el componente VuzonMark (packages/panel/src/components/primitives.tsx): un test
     de arquitectura falla si alguna de las tres copias se desvía.
     Colores: acento #ff8a1e sobre tinta #0a0a0a (bloque @theme de index.css).
   -->

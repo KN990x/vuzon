@@ -1,14 +1,23 @@
-import { useEffect, useState } from 'react';
-import { apiRequest, UnauthorizedError } from './lib/api';
+import { useEffect, useRef, useState } from 'react';
+import {
+  apiRequest,
+  createHttpPanelApi,
+  Dashboard,
+  LanguageMenu,
+  pillButtonClass,
+  translateApiError,
+  UnauthorizedError,
+  useI18n,
+} from '@vuzon/panel';
+import type { DashboardHandle, MessageKey, Profile } from '@vuzon/panel';
 import { sessionAfterUnauthorized } from './lib/session';
-import type { Profile } from './lib/types';
-import { useI18n } from './i18n/context';
-import type { MessageKey } from './i18n/en';
-import { pillButtonClass } from './components/primitives';
-import { LanguageMenu } from './components/LanguageMenu';
+import { AccountDialog } from './components/AccountDialog';
+import type { AccountChangeKind } from './components/AccountDialog';
 import { Login } from './screens/Login';
 import { Setup } from './screens/Setup';
-import { Dashboard } from './screens/Dashboard';
+
+/** The self-hosted server mounts the panel API at /api (see @vuzon/core's contract). */
+const panelApi = createHttpPanelApi({ base: '/api' });
 
 type Session = 'checking' | 'setup' | 'anon' | 'authed' | 'error';
 
@@ -22,7 +31,8 @@ type Session = 'checking' | 'setup' | 'anon' | 'authed' | 'error';
  * configured?", just the call the panel already made.
  */
 export default function App() {
-  const { t } = useI18n();
+  const i18n = useI18n();
+  const { t } = i18n;
   const [session, setSession] = useState<Session>('checking');
   // Kept from the session check that authorised the panel, so Dashboard does not flash an
   // empty domain (and cannot create aliases) while a second GET /api/me is in flight.
@@ -31,6 +41,9 @@ export default function App() {
   // user straight onto an unexplained login form: the wizard 409s, App re-checks, the
   // re-check answers a plain 401, and the reason they were moved never reached the screen.
   const [loginNotice, setLoginNotice] = useState<MessageKey | null>(null);
+  const [accountMode, setAccountMode] = useState<AccountChangeKind | null>(null);
+  const dashboardRef = useRef<DashboardHandle>(null);
+  const loggingOutRef = useRef(false);
 
   useEffect(() => {
     if (session !== 'checking') {
@@ -135,18 +148,82 @@ export default function App() {
     );
   }
 
+  // Any 401 from the panel, the account dialog or logout: back to whatever the code says.
+  function handleUnauthorized(code?: string) {
+    setAccountMode(null);
+    const next = sessionAfterUnauthorized(code);
+    // The setup-race notice is one-shot. Leaving it set meant a later logout
+    // remounted Login still explaining a claim that had already happened.
+    if (next === 'anon') {
+      setLoginNotice(null);
+    }
+    setSession(next);
+  }
+
+  async function logout() {
+    // A plain guard is enough to stop the second click from firing another POST; the
+    // panel is about to be replaced by the login screen either way.
+    if (loggingOutRef.current) {
+      return;
+    }
+    loggingOutRef.current = true;
+    try {
+      await apiRequest('/api/logout', 'POST');
+    } catch {
+      // The cookie may still be live, but there is nothing the user can do about it from
+      // here and the panel is about to be replaced by the login screen either way.
+    } finally {
+      loggingOutRef.current = false;
+    }
+    handleUnauthorized();
+  }
+
   return (
-    <Dashboard
-      initialProfile={profile}
-      onUnauthorized={(code) => {
-        const next = sessionAfterUnauthorized(code);
-        // The setup-race notice is one-shot. Leaving it set meant a later logout
-        // remounted Login still explaining a claim that had already happened.
-        if (next === 'anon') {
-          setLoginNotice(null);
-        }
-        setSession(next);
-      }}
-    />
+    <>
+      <Dashboard
+        ref={dashboardRef}
+        api={panelApi}
+        profile={profile}
+        onUnauthorized={handleUnauthorized}
+        slots={{
+          accountMenuItems: [
+            { key: 'password', label: t('account.password.title'), onSelect: () => setAccountMode('password') },
+            { key: 'username', label: t('account.username.title'), onSelect: () => setAccountMode('username') },
+            { key: 'logout', label: t('header.logout'), onSelect: () => void logout(), separatorBefore: true },
+          ],
+        }}
+      />
+      {accountMode !== null && (
+        <AccountDialog
+          mode={accountMode}
+          currentUsername={profile.username}
+          onClose={() => setAccountMode(null)}
+          onUnauthorized={handleUnauthorized}
+          onChanged={(kind) => {
+            setAccountMode(null);
+            dashboardRef.current?.notify(
+              kind === 'username' ? t('account.username.done') : t('account.password.done'),
+            );
+            if (kind === 'username') {
+              apiRequest<Profile>('/api/me')
+                .then((value) => {
+                  setProfile(value || { rootDomain: '', username: '' });
+                })
+                // The rename already landed; only the displayed copy is stale. Say so
+                // instead of leaving the old name on screen with no explanation.
+                .catch((err: unknown) => {
+                  if (err instanceof UnauthorizedError) {
+                    handleUnauthorized(err.code);
+                    return;
+                  }
+                  dashboardRef.current?.notify(t('dashboard.status.profileError', {
+                    message: translateApiError(i18n, err),
+                  }));
+                });
+            }
+          }}
+        />
+      )}
+    </>
   );
 }

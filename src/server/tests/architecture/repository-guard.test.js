@@ -85,11 +85,12 @@ test('tree: no leftovers from the workspace migration', () => {
 test('brand: the favicon uses the panel amber, not another brand palette', () => {
   const faviconPath = path.join(repoRoot, 'src', 'web', 'public', 'favicon.svg');
   const favicon = fs.readFileSync(faviconPath, 'utf8');
-  const theme = fs.readFileSync(path.join(repoRoot, 'src', 'web', 'src', 'index.css'), 'utf8');
+  // theme.css in @vuzon/panel is the single source of the tokens.
+  const theme = fs.readFileSync(path.join(repoRoot, 'packages', 'panel', 'src', 'theme.css'), 'utf8');
 
   // The favicon's accent must be the same token the UI uses.
   const accent = theme.match(/--color-accent:\s*(#[0-9a-f]{6})/i)?.[1];
-  assert.ok(accent, 'could not read --color-accent from index.css');
+  assert.ok(accent, 'could not read --color-accent from packages/panel/src/theme.css');
   assert.ok(
     favicon.toLowerCase().includes(accent.toLowerCase()),
     `favicon.svg should use the theme accent (${accent}).`,
@@ -114,7 +115,7 @@ test('brand: the three copies of the mailbox cannot diverge', () => {
   const copies = {
     'docs/assets/logo.svg': path.join(repoRoot, 'docs', 'assets', 'logo.svg'),
     'VuzonMark (primitives.tsx)': path.join(
-      repoRoot, 'src', 'web', 'src', 'components', 'primitives.tsx',
+      repoRoot, 'packages', 'panel', 'src', 'components', 'primitives.tsx',
     ),
   };
 

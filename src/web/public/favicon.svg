@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <!--
     Marca de vuzon: buzón negro sobre disco ámbar, igual que docs/assets/logo.png.
-    Mismos tokens que la UI (ver el bloque @theme de src/web/src/index.css):
+    Mismos tokens que la UI (ver el bloque @theme de packages/panel/src/theme.css):
     color accent #ff8a1e sobre color ink #0a0a0a. El favicon anterior era
     violeta y cian, de otra marca, y no coincidía ni con el logo ni con el panel.
   -->

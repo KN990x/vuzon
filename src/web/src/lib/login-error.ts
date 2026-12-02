@@ -1,7 +1,5 @@
-import { ApiError } from './api';
-import { translateApiError } from '../i18n/api-errors';
-import type { MessageKey } from '../i18n/en';
-import type { Translator } from '../i18n/locale';
+import { ApiError, translateApiError } from '@vuzon/panel';
+import type { MessageKey, Translator } from '@vuzon/panel';
 
 /**
  * Auth failure → message in the active language.

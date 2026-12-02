@@ -8,6 +8,7 @@ import { MIN_PASSWORD_LENGTH } from '../../features/auth/setup-body.js';
 const architectureDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(architectureDir, '..', '..', '..', '..');
 const webSrcDir = path.join(repoRoot, 'src', 'web', 'src');
+const catalogueDir = path.join(repoRoot, 'packages', 'panel', 'src', 'i18n');
 
 /**
  * The minimum password length exists in three places that TypeScript cannot reconcile
@@ -29,14 +30,14 @@ test('password policy: the panel mirrors MIN_PASSWORD_LENGTH', () => {
 
 test('password policy: both catalogues quote the same number', () => {
   for (const file of ['en.ts', 'es.ts']) {
-    const catalogue = fs.readFileSync(path.join(webSrcDir, 'i18n', file), 'utf8');
+    const catalogue = fs.readFileSync(path.join(catalogueDir, file), 'utf8');
     const line = catalogue
       .split('\n')
       .find((candidate) => candidate.includes("'error.issue.password.too_short'"));
-    assert.ok(line, `src/web/src/i18n/${file} is missing 'error.issue.password.too_short'.`);
+    assert.ok(line, `packages/panel/src/i18n/${file} is missing 'error.issue.password.too_short'.`);
     assert.ok(
       line.includes(String(MIN_PASSWORD_LENGTH)),
-      `src/web/src/i18n/${file} states a different minimum than MIN_PASSWORD_LENGTH `
+      `packages/panel/src/i18n/${file} states a different minimum than MIN_PASSWORD_LENGTH `
         + `(${MIN_PASSWORD_LENGTH}).`,
     );
   }

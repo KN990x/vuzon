@@ -1,12 +1,18 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { ApiError, apiRequest } from '../lib/api';
+import {
+  ApiError,
+  apiRequest,
+  authFieldClass,
+  formErrorClass,
+  LanguageMenu,
+  pillButtonClass,
+  useI18n,
+  VuzonMark,
+} from '@vuzon/panel';
 import { buildAuthErrorMessage } from '../lib/login-error';
 import { checkNewPassword } from '../lib/password-policy';
 import type { PasswordIssue } from '../lib/password-policy';
-import { useI18n } from '../i18n/context';
-import { authFieldClass, formErrorClass, pillButtonClass, VuzonMark } from '../components/primitives';
-import { LanguageMenu } from '../components/LanguageMenu';
 
 /**
  * First-install wizard. It is what the SPA shows when `GET /api/me` answers 401 with

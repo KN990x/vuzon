@@ -2,7 +2,7 @@
  * Zod issues → the `{ error, code, params }` envelope.
  *
  * The `message` of every panel schema is a STABLE SLUG (`alias.charset`), not prose:
- * the text the user reads is chosen by the browser from `src/web/src/i18n/`. Here the
+ * the text the user reads is chosen by the browser from `packages/panel/src/i18n/`. Here the
  * slug is turned into the English fallback that travels in `error`, and the slug list
  * itself travels in `params.issues` so the SPA can translate issue by issue.
  */

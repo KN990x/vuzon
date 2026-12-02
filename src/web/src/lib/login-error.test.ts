@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 import { buildAuthErrorMessage, buildLoginErrorMessage } from './login-error';
-import { ApiError, UnauthorizedError } from './api';
-import { createTranslator } from '../i18n/locale';
+import { ApiError, createTranslator, UnauthorizedError } from '@vuzon/panel';
 
 const en = createTranslator('en');
 const es = createTranslator('es');

@@ -1,12 +1,17 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { apiRequest, UnauthorizedError } from '../lib/api';
+import {
+  apiRequest,
+  authFieldClass,
+  formErrorClass,
+  pillButtonClass,
+  UnauthorizedError,
+  useDialog,
+  useI18n,
+} from '@vuzon/panel';
 import { buildAuthErrorMessage } from '../lib/login-error';
 import { checkNewPassword } from '../lib/password-policy';
 import type { PasswordIssue } from '../lib/password-policy';
-import { useDialog } from '../lib/use-dialog';
-import { useI18n } from '../i18n/context';
-import { authFieldClass, formErrorClass, pillButtonClass } from './primitives';
 
 export type AccountChangeKind = 'username' | 'password';
 

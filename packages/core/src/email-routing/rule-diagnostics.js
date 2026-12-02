@@ -15,7 +15,7 @@ import { PanelRequestError } from '../http/panel-request-error.js';
  */
 
 /**
- * Mirror of `isVerifiedStatus` in src/web/src/lib/verification.ts.
+ * Mirror of `isVerifiedStatus` in packages/panel/src/lib/verification.ts.
  * Cloudflare has returned this field as a boolean, a string and a timestamp depending
  * on the API version, so any of those shapes is accepted. Both sides are checked
  * against ./verified-status-cases.json.

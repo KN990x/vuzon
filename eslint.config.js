@@ -17,6 +17,8 @@ export default [
       '**/node_modules/**',
       '**/dist/**',
       'src/web/**',
+      // TSX, linted by oxlint like the web shell.
+      'packages/panel/**',
     ],
   },
   js.configs.recommended,

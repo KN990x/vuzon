@@ -7,7 +7,7 @@ import { ERROR_CODES } from '../../platform/http/error-codes.js';
 
 const architectureDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(architectureDir, '..', '..', '..', '..');
-const catalogueDir = path.join(repoRoot, 'src', 'web', 'src', 'i18n');
+const catalogueDir = path.join(repoRoot, 'packages', 'panel', 'src', 'i18n');
 
 /**
  * The panel is bilingual and the wording lives in the browser: the API only sends a
@@ -23,7 +23,7 @@ test('i18n: every server error code has an entry in the panel catalogue', () => 
   for (const code of Object.values(ERROR_CODES)) {
     assert.ok(
       catalogue.includes(`'error.${code}'`),
-      `src/web/src/i18n/en.ts is missing 'error.${code}'. `
+      `packages/panel/src/i18n/en.ts is missing 'error.${code}'. `
         + 'Add it to en.ts and es.ts so the panel does not fall back to English.',
     );
   }
@@ -44,7 +44,7 @@ test('i18n: the zod issue slugs are translated too', () => {
   for (const slug of slugs) {
     assert.ok(
       catalogue.includes(`'error.issue.${slug}'`),
-      `src/web/src/i18n/en.ts is missing 'error.issue.${slug}'.`,
+      `packages/panel/src/i18n/en.ts is missing 'error.issue.${slug}'.`,
     );
   }
 });

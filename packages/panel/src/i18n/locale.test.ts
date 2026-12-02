@@ -104,3 +104,13 @@ test('tRaw reports the miss instead of rendering a blank', () => {
   expect(tRaw('aliases.title')).toBe('Aliases');
   expect(tRaw('does.not.exist')).toBeUndefined();
 });
+
+test('extra catalogues add host keys without overriding the panel', () => {
+  const translator = createTranslator('es', {
+    'host.title': 'Hola {name}',
+    'header.account': 'reworded',
+  });
+  expect(translator.tRaw('host.title', { name: 'KN' })).toBe('Hola KN');
+  expect(translator.t('header.account')).toBe(createTranslator('es').t('header.account'));
+  expect(createTranslator('en').tRaw('host.title')).toBeUndefined();
+});

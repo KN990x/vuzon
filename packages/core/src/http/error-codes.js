@@ -2,7 +2,7 @@
  * Stable machine-readable codes for every user-facing API error.
  *
  * The panel is bilingual and the language lives in the browser (see
- * `src/web/src/i18n/`), so the server no longer decides which language the user reads.
+ * `packages/panel/src/i18n/`), so the server no longer decides which language the user reads.
  * Every error response carries `{ error, code, params? }`:
  *
  *   - `code`   is this table. The SPA renders the message from it.
@@ -16,7 +16,7 @@
  * not saying what".
  *
  * Adding a code here without adding `error.<code>` to BOTH catalogues
- * (`src/web/src/i18n/en.ts` and `es.ts`) is a CI failure — see
+ * (`packages/panel/src/i18n/en.ts` and `es.ts`) is a CI failure — see
  * tests/architecture/error-codes-guard.test.js. `api-errors.ts` only renders them.
  */
 export const ERROR_CODES = Object.freeze({

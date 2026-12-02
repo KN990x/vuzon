@@ -86,8 +86,18 @@ export interface Translator {
   tRaw: (key: string, params?: MessageParams) => string | undefined;
 }
 
-export function createTranslator(locale: Locale): Translator {
-  const catalogue = CATALOGUES[locale] as Record<string, string>;
+/** Extra messages a host adds per locale (its own screens), on top of the panel's. */
+export type ExtraCatalogues = Partial<Record<Locale, Readonly<Record<string, string>>>>;
+
+/**
+ * @param extra Messages for this locale from the host. They are looked up like the panel's
+ *   own (through `tRaw`, or `t` once the host types its keys) and may not be needed for
+ *   every locale: a missing extra key falls back like any other missing key.
+ */
+export function createTranslator(locale: Locale, extra?: Readonly<Record<string, string>>): Translator {
+  const catalogue: Record<string, string> = extra
+    ? { ...extra, ...(CATALOGUES[locale] as Record<string, string>) }
+    : (CATALOGUES[locale] as Record<string, string>);
 
   const tRaw: Translator['tRaw'] = (key, params) => {
     const template = catalogue[key];

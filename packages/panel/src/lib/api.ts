@@ -1,7 +1,7 @@
 /**
  * Error payload of the API: `{ error, code, params? }`. `error` is an ENGLISH fallback
  * and `code` is what the panel renders in the active language (see
- * src/web/src/i18n/api-errors.ts). Both errors below carry them so no screen has to
+ * packages/panel/src/i18n/api-errors.ts). Both errors below carry them so no screen has to
  * parse message text — that used to be done with regexes and broke on any rewording.
  */
 interface ApiErrorOptions {

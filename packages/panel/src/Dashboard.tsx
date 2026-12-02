@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { apiRequest, UnauthorizedError } from '../lib/api';
-import { copyTextToClipboard } from '../lib/clipboard';
-import { DROP_DEST_VALUE, getDestSelectionState } from '../lib/dest-selection';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import type { ReactNode, Ref } from 'react';
+import { UnauthorizedError } from './lib/api';
+import type { PanelApi } from './lib/panel-api';
+import { copyTextToClipboard } from './lib/clipboard';
+import { DROP_DEST_VALUE, getDestSelectionState } from './lib/dest-selection';
 import {
   describeRuleActions,
   filterAliasRules,
@@ -9,32 +11,30 @@ import {
   generateRandomLocalPart,
   getSingleForwardDestination,
   interpretAddDestError,
-} from '../lib/rules';
-import { replacesForeignAction } from '../lib/rule-patch';
-import { isVerifiedStatus } from '../lib/verification';
-import type { CatchAllPatch, Destination, FormErrors, Profile, Rule, RulePatch } from '../lib/types';
-import { useI18n } from '../i18n/context';
-import { translateApiError } from '../i18n/api-errors';
-import { Header } from '../components/Header';
-import { AccountDialog } from '../components/AccountDialog';
-import type { AccountChangeKind } from '../components/AccountDialog';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import type { ConfirmRequest } from '../components/ConfirmDialog';
-import { Footer } from '../components/Footer';
-import { KofiDialog } from '../components/KofiDialog';
-import { Toast } from '../components/Toast';
-import { AliasesCard } from '../components/AliasesCard';
-import { CatchAllCard } from '../components/CatchAllCard';
-import { DestinationsCard } from '../components/DestinationsCard';
-import { pillButtonClass } from '../components/primitives';
+} from './lib/rules';
+import { replacesForeignAction } from './lib/rule-patch';
+import { isVerifiedStatus } from './lib/verification';
+import type { CatchAllPatch, Destination, FormErrors, Rule, RulePatch } from './lib/types';
+import { useI18n } from './i18n/context';
+import { translateApiError } from './i18n/api-errors';
+import { Header } from './components/Header';
+import type { AccountMenuItem } from './components/AccountMenu';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import type { ConfirmRequest } from './components/ConfirmDialog';
+import { Footer } from './components/Footer';
+import { KofiDialog } from './components/KofiDialog';
+import { Toast } from './components/Toast';
+import { AliasesCard } from './components/AliasesCard';
+import { CatchAllCard } from './components/CatchAllCard';
+import { DestinationsCard } from './components/DestinationsCard';
+import { pillButtonClass } from './components/primitives';
 
-// /api/me is not listed here: rootDomain comes from the server environment and does
-// not change during the session. App.tsx already fetched it to decide to show the panel,
-// and that payload is passed in as `initialProfile`.
+// The profile is not refreshed here: the root domain does not change during the session,
+// and the host already has it (it decided to show the panel with it).
 const REFRESH_ENDPOINTS = [
-  { path: '/api/rules', labelKey: 'dashboard.resource.rules' },
-  { path: '/api/addresses', labelKey: 'dashboard.resource.addresses' },
-  { path: '/api/rules/catch-all', labelKey: 'dashboard.resource.catchAll' },
+  { key: 'rules', labelKey: 'dashboard.resource.rules' },
+  { key: 'addresses', labelKey: 'dashboard.resource.addresses' },
+  { key: 'catchAll', labelKey: 'dashboard.resource.catchAll' },
 ] as const;
 
 const MAIN_CONTENT_ID = 'main-content';
@@ -45,22 +45,36 @@ interface LoadFailure {
   error: unknown;
 }
 
-interface ListResponse<T> {
-  result?: T;
+/** What the Dashboard shows about the zone it manages. Hosts may pass more fields. */
+export interface PanelProfile {
+  rootDomain: string;
 }
 
 /**
- * `{ result }` narrowed to a real array.
+ * Host-owned pieces of the Dashboard chrome. Both are optional; without them the header
+ * shows only refresh, GitHub and language.
  *
- * `apiRequest` casts its success body to `T` without validating it, so a `result` that was
- * anything other than an array — `{}` from a proxy rewrite, a future API change, a
- * partially cached response — used to sail through the old `?.result || []` (an object is
- * truthy) and blow up on the first `.filter` DURING RENDER. That is the one failure the
- * SPA cannot recover from on its own, so it is checked at the boundary instead.
+ * - `headerStart`: rendered right after the logo (a zone switcher, for instance).
+ * - `accountMenuItems`: the account menu's entries, in order. No items, no menu.
  */
-function asList<T>(value: unknown): T[] {
-  const result = (value as ListResponse<unknown>)?.result;
-  return Array.isArray(result) ? (result as T[]) : [];
+export interface DashboardSlots {
+  headerStart?: ReactNode;
+  accountMenuItems?: AccountMenuItem[];
+}
+
+/** Imperative handle for the host (through `ref`): a toast, or a refresh after its own change. */
+export interface DashboardHandle {
+  notify: (message: string) => void;
+  refresh: () => void;
+}
+
+export interface DashboardProps {
+  api: PanelApi;
+  profile: PanelProfile;
+  slots?: DashboardSlots;
+  /** Any 401 from `api`, with its code (`auth.unauthorized`, `auth.setup_required`…). */
+  onUnauthorized: (code?: string) => void;
+  ref?: Ref<DashboardHandle>;
 }
 
 interface RefreshOutcome {
@@ -69,15 +83,14 @@ interface RefreshOutcome {
 }
 
 export function Dashboard({
-  initialProfile,
+  api,
+  profile,
+  slots,
   onUnauthorized,
-}: {
-  initialProfile: Profile;
-  onUnauthorized: (code?: string) => void;
-}) {
+  ref,
+}: DashboardProps) {
   const i18n = useI18n();
   const { t, tn } = i18n;
-  const [profile, setProfile] = useState<Profile>(initialProfile);
   const [rules, setRules] = useState<Rule[]>([]);
   const [dests, setDests] = useState<Destination[]>([]);
   const [catchAll, setCatchAll] = useState<Rule | null>(null);
@@ -107,7 +120,6 @@ export function Dashboard({
   const [statusMsg, setStatusMsg] = useState('');
   const [errors, setErrors] = useState<FormErrors>({ alias: null, dest: null });
   const [copied, setCopied] = useState(false);
-  const [accountMode, setAccountMode] = useState<AccountChangeKind | null>(null);
   const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
   const [kofiOpen, setKofiOpen] = useState(false);
 
@@ -132,16 +144,14 @@ export function Dashboard({
   // `setStatus` registered a brand-new timer that nothing would ever clear).
   const mountedRef = useRef(true);
   const onUnauthorizedRef = useRef(onUnauthorized);
-  const i18nRef = useRef(i18n);
+  const apiRef = useRef(api);
 
   // Refs are synced in an effect, not during render: a render that React throws away must
   // not leave a mutated ref behind.
   useEffect(() => {
     statusMsgRef.current = statusMsg;
     onUnauthorizedRef.current = onUnauthorized;
-    // Same trick as onUnauthorizedRef: keeping the translator out of the callback deps
-    // stops a language switch from re-running `refreshAll` and refetching everything.
-    i18nRef.current = i18n;
+    apiRef.current = api;
   });
 
   useEffect(() => {
@@ -213,11 +223,11 @@ export function Dashboard({
     }, 5000);
   }, []);
 
-  /** Any 401 goes back to login through client state (no server redirect). */
-  const api = useCallback(
-    async <T,>(path: string, method = 'GET', body: Record<string, unknown> | null = null) => {
+  /** Any 401 goes back to the host (login, in the self-hosted panel); no server redirect. */
+  const call = useCallback(
+    async <T,>(run: (panelApi: PanelApi) => Promise<T>) => {
       try {
-        return await apiRequest<T>(path, method, body);
+        return await run(apiRef.current);
       } catch (err) {
         if (err instanceof UnauthorizedError) {
           onUnauthorizedRef.current(err.code);
@@ -241,7 +251,11 @@ export function Dashboard({
     const generation = refreshGenerationRef.current;
 
     try {
-      const results = await Promise.allSettled(REFRESH_ENDPOINTS.map((e) => api<unknown>(e.path)));
+      const results = await Promise.allSettled([
+        call((panelApi) => panelApi.listRules()),
+        call((panelApi) => panelApi.listAddresses()),
+        call((panelApi) => panelApi.getCatchAll()),
+      ]);
 
       // A newer refresh started (or the screen went away) while these were in flight: its
       // data is the current truth, so writing ours on top would resurrect stale state.
@@ -255,7 +269,7 @@ export function Dashboard({
       // Iterating REFRESH_ENDPOINTS rather than `results`: the two are the same length by
       // construction (`results` is a map over this very table), but this direction lets the
       // compiler see it instead of indexing a table with a loose number.
-      REFRESH_ENDPOINTS.forEach(({ path, labelKey }, i) => {
+      REFRESH_ENDPOINTS.forEach(({ key, labelKey }, i) => {
         const result = results[i];
         if (!result) {
           return;
@@ -268,13 +282,13 @@ export function Dashboard({
           return;
         }
 
-        if (path === '/api/rules') {
-          setRules(asList<Rule>(result.value));
-        } else if (path === '/api/addresses') {
-          nextDests = asList<Destination>(result.value);
+        if (key === 'rules') {
+          setRules(result.value as Rule[]);
+        } else if (key === 'addresses') {
+          nextDests = result.value as Destination[];
           setDests(nextDests);
-        } else if (path === '/api/rules/catch-all') {
-          setCatchAll((result.value as ListResponse<Rule>)?.result ?? null);
+        } else if (key === 'catchAll') {
+          setCatchAll(result.value as Rule | null);
         }
       });
       setLoaded(true);
@@ -304,11 +318,18 @@ export function Dashboard({
         removeBusy('refresh');
       }
     }
-  }, [api, setStatus, addBusy, removeBusy]);
+  }, [call, setStatus, addBusy, removeBusy]);
 
   useEffect(() => {
     void refreshAll();
   }, [refreshAll]);
+
+  useImperativeHandle(ref, () => ({
+    notify: setStatus,
+    refresh: () => {
+      void refreshAll();
+    },
+  }), [setStatus, refreshAll]);
 
   // Derived values (same criteria as the documented Alpine client).
   const verifiedDests = dests.filter((dest) => isVerifiedStatus(dest.verified));
@@ -379,22 +400,6 @@ export function Dashboard({
     setStatus(message);
   }
 
-  async function logout() {
-    // No runExclusive: it would leave the key set while the screen unmounts. A plain guard
-    // is enough to stop the second click from firing another POST.
-    if (inFlightRef.current.has('logout')) {
-      return;
-    }
-    inFlightRef.current.add('logout');
-    try {
-      await apiRequest('/api/logout', 'POST');
-    } catch {
-      // The cookie may still be live, but there is nothing the user can do about it from
-      // here and the panel is about to be replaced by the login screen either way.
-    }
-    onUnauthorized();
-  }
-
   /**
    * Runs `run` under the key `key`, ignoring the call if that operation is already in
    * flight. It replaces the repeated manual guards (double submit with Enter, two quick
@@ -429,10 +434,10 @@ export function Dashboard({
 
       const action = droppingNewAlias
         ? { type: 'drop' as const }
-        : { type: 'forward' as const, value: [newAlias.dest] };
+        : { type: 'forward' as const, value: [newAlias.dest] as [string] };
 
       try {
-        await api('/api/rules', 'POST', { localPart, action });
+        await call((panelApi) => panelApi.createRule({ localPart, action }));
         setNewAlias((prev) => ({ ...prev, local: '' }));
         toastWhenResourceFresh(
           await refreshAll(),
@@ -453,7 +458,7 @@ export function Dashboard({
     await runExclusive('add-dest', async () => {
       clearErrors();
       try {
-        await api('/api/addresses', 'POST', { email: newDestInput });
+        await call((panelApi) => panelApi.createAddress({ email: newDestInput }));
         setNewDestInput('');
         toastWhenResourceFresh(
           await refreshAll(),
@@ -469,8 +474,7 @@ export function Dashboard({
   async function toggleRule(rule: Rule) {
     await runExclusive(`rule:${rule.id}`, async () => {
       try {
-        const action = rule.enabled ? 'disable' : 'enable';
-        await api(`/api/rules/${rule.id}/${action}`, 'POST');
+        await call((panelApi) => panelApi.setRuleEnabled(rule.id, !rule.enabled));
         toastWhenResourceFresh(
           await refreshAll(),
           'dashboard.resource.rules',
@@ -525,7 +529,7 @@ export function Dashboard({
     let ok = false;
     await runExclusive(`rule:${rule.id}`, async () => {
       try {
-        await api(`/api/rules/${rule.id}`, 'PUT', patch);
+        await call((panelApi) => panelApi.updateRule(rule.id, patch));
         toastWhenResourceFresh(
           await refreshAll(),
           'dashboard.resource.rules',
@@ -573,7 +577,7 @@ export function Dashboard({
     let ok = false;
     await runExclusive('catch-all', async () => {
       try {
-        await api('/api/rules/catch-all', 'PUT', patch);
+        await call((panelApi) => panelApi.updateCatchAll(patch));
         toastWhenResourceFresh(
           await refreshAll(),
           'dashboard.resource.catchAll',
@@ -610,7 +614,7 @@ export function Dashboard({
 
     await runExclusive(`rule:${id}`, async () => {
       try {
-        await api(`/api/rules/${id}`, 'DELETE');
+        await call((panelApi) => panelApi.deleteRule(id));
         // Drops the row as soon as the DELETE is confirmed, so the list does not sit on a
         // rule that is already gone while refreshAll runs. Not optimistic — nothing to roll
         // back, because this only runs after the server said yes.
@@ -661,7 +665,7 @@ export function Dashboard({
 
     await runExclusive(`dest:${id}`, async () => {
       try {
-        await api(`/api/addresses/${id}`, 'DELETE');
+        await call((panelApi) => panelApi.deleteAddress(id));
         toastWhenResourceFresh(
           await refreshAll(),
           'dashboard.resource.addresses',
@@ -717,9 +721,8 @@ export function Dashboard({
       <Header
         loading={busy.has('refresh')}
         onRefresh={() => void refreshAll()}
-        onOpenPassword={() => setAccountMode('password')}
-        onOpenUsername={() => setAccountMode('username')}
-        onLogout={() => void logout()}
+        start={slots?.headerStart}
+        accountMenuItems={slots?.accountMenuItems}
       />
       {confirmRequest !== null && (
         <ConfirmDialog
@@ -733,36 +736,6 @@ export function Dashboard({
         />
       )}
       {kofiOpen && <KofiDialog onClose={() => setKofiOpen(false)} />}
-      {accountMode !== null && (
-        <AccountDialog
-          mode={accountMode}
-          currentUsername={profile.username}
-          onClose={() => setAccountMode(null)}
-          onUnauthorized={(code) => {
-            setAccountMode(null);
-            onUnauthorized(code);
-          }}
-          onChanged={(kind) => {
-            setAccountMode(null);
-            setStatus(kind === 'username' ? t('account.username.done') : t('account.password.done'));
-            if (kind === 'username') {
-              void api<Profile>('/api/me')
-                .then((value) => {
-                  if (mountedRef.current) {
-                    setProfile(value || { rootDomain: '', username: '' });
-                  }
-                })
-                // The rename already landed; only the displayed copy is stale. Say so
-                // instead of leaving the old name on screen with no explanation.
-                .catch((err: unknown) => {
-                  setStatus(t('dashboard.status.profileError', {
-                    message: translateApiError(i18nRef.current, err),
-                  }));
-                });
-            }
-          }}
-        />
-      )}
       {/* pb-12 instead of pb-20: the footer now supplies the missing breathing room. */}
       {/* tabIndex={-1} makes <main> programmatically focusable without putting it in the
           Tab order — it is the landing spot for the skip link and for focus recovery
