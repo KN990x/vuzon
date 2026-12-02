@@ -249,7 +249,7 @@ export function createCloudflareClient({
       // Set inside the catch and awaited AFTER `finally`. Sleeping inside the catch kept
       // the aborted attempt's 10s timer armed for the whole backoff, because `finally` —
       // and its `clearTimeout` — does not run until the catch block has fully settled.
-      let retryDelayMs = 0;
+      let retryDelayMs;
 
       try {
         const res = await doFetch(url, { ...options, signal: controller.signal });
@@ -368,7 +368,7 @@ export function createCloudflareClient({
   async function fetchAllCloudflare(requestPath) {
     let allResults = [];
     let page = 1;
-    let totalPages = 1;
+    let totalPages;
     const separator = requestPath.includes('?') ? '&' : '?';
 
     do {

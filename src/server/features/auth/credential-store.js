@@ -163,7 +163,7 @@ function readRecord(filePath) {
     if (err && err.code === 'ENOENT') {
       return null;
     }
-    throw new Error(`The credentials file ${filePath} could not be read: ${err.message}`);
+    throw new Error(`The credentials file ${filePath} could not be read: ${err.message}`, { cause: err });
   }
 
   let parsed;

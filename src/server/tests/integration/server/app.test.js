@@ -3013,7 +3013,7 @@ test('HTTP integration: re-running the setup after an auth.json reset revokes ol
   const dataDir = tempDataDir(t);
   const authFile = path.join(dataDir, 'auth.json');
 
-  let stolenCookie = '';
+  let stolenCookie;
   {
     const { app } = createTestApp(t, {
       env: { ...DIAGNOSTICS_ENV },
@@ -3276,7 +3276,7 @@ test('HTTP integration: password-change revocation survives a process restart', 
   const { app: app1 } = createTestApp(t, shared);
   const { server: server1, baseUrl: base1 } = await listen(app1);
 
-  let stolenCookie = '';
+  let stolenCookie;
   try {
     const setupRes = await fetch(`${base1}/api/setup`, {
       method: 'POST',
