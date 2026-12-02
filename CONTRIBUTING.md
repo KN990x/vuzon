@@ -50,16 +50,18 @@ Only expose these ports on a trusted network — the Vite dev server has no auth
 
 ## Where to make changes
 
-- **Backend:** routes in `src/server/features/*/routes.js`; integrations in `src/server/platform/`; configuration in `src/server/config/`. Keep `src/server/server.js` as a thin entrypoint.
-- **Frontend:** React app under `src/web/src/` (`screens/`, `components/`, pure helpers in `lib/`, translations in `i18n/`). Keep business logic in `src/web/src/lib/` so it stays unit-testable.
-- **Tests:** backend coverage in `src/server/tests/unit/` and `src/server/tests/integration/`; architecture guards in `src/server/tests/architecture/` (invariants no HTTP test can observe — not smoke checks); frontend tests in `src/web/src/**/*.test.ts` (Vitest).
+- **Email Routing and Cloudflare logic:** `packages/core/` (`@vuzon/core`) — the Cloudflare client, the Email Routing service and diagnostics, error codes, and the panel API contract suite. Plain JavaScript with JSDoc and no Node-only APIs (a guard enforces it).
+- **Backend:** routes in `src/server/features/*/routes.js` (thin adapters over `@vuzon/core`); integrations in `src/server/platform/`; configuration in `src/server/config/`. Keep `src/server/server.js` as a thin entrypoint.
+- **Panel UI:** `packages/panel/src/` (`@vuzon/panel`) — the dashboard, its components, pure helpers in `lib/`, translations in `i18n/` and the theme tokens in `theme.css`. Keep business logic in `lib/` so it stays unit-testable.
+- **Self-hosted shell:** `src/web/src/` — login, setup, the account dialog and the session handling around the panel.
+- **Tests:** backend coverage in `src/server/tests/unit/` and `src/server/tests/integration/`; architecture guards in `src/server/tests/architecture/` (invariants no HTTP test can observe — not smoke checks); `packages/core/test/` (`node --test`); frontend tests in `packages/panel/src/**/*.test.ts` and `src/web/src/**/*.test.ts` (Vitest).
 
 ## Code conventions
 
 - **ESM modules** (`"type": "module"` in `package.json`).
 - **Validate HTTP inputs** at the edge with Zod; keep the JSON shapes already consumed by the UI or tests (`{ success: true }`, `{ ok: true, result }`, `{ result }`, `{ error, code }`, etc.). Zod issue messages are translation **slugs** (`alias.charset`), not prose.
-- **User-visible copy lives in `src/web/src/i18n/`** — never as a literal in a component, and that includes `title`, `aria-label` and `placeholder`. `en.ts` is the source of truth and `es.ts` is type-checked against it, so a string added to one and not the other fails the build.
-- **Server error messages are English fallbacks.** The panel picks the language, so a new error must carry a `code` from `src/server/platform/http/error-codes.js` and get an `error.<code>` entry in both catalogues; `tests/architecture/error-codes-guard.test.js` enforces it.
+- **User-visible copy lives in `packages/panel/src/i18n/`** — never as a literal in a component, and that includes `title`, `aria-label` and `placeholder`. `en.ts` is the source of truth and `es.ts` is type-checked against it, so a string added to one and not the other fails the build.
+- **Server error messages are English fallbacks.** The panel picks the language, so a new error must carry a `code` from `packages/core/src/http/error-codes.js` and get an `error.<code>` entry in both catalogues; `tests/architecture/error-codes-guard.test.js` enforces it.
 - **Session and cookies:** the client uses `credentials: 'include'`; any auth/session change should stay consistent across server, client, and tests.
 - **Environment variables:** do not rename or relocate established conventions (`VUZON_PORT`, `VUZON_DATA_DIR`, etc.) unless that is an explicit part of the change and covered by tests and README updates where applicable.
 - Avoid new production or tooling dependencies when the current stack is enough.
@@ -96,13 +98,13 @@ Integration tests under `src/server/tests/integration/server/` start a temporary
 The **version bump comes before the tag, never after**:
 
 ```bash
-pnpm run release:prep 2.1.0   # bumps all three manifests at once, no leading "v"
+pnpm run release:prep 2.1.0   # bumps all five manifests at once, no leading "v"
 pnpm run check                # must pass
 # commit the bump, push it, wait for CI to pass on it,
 # then tag v2.1.0 on that commit and publish the GitHub release
 ```
 
-`release:prep` writes the same semver into `package.json`, `src/server/package.json` and `src/web/package.json`; it only edits the working tree — no commit, no tag, no push. The three must move together, and [`repository-guard.test.js`](src/server/tests/architecture/repository-guard.test.js) fails if they drift.
+`release:prep` writes the same semver into `package.json`, `src/server/package.json`, `src/web/package.json`, `packages/core/package.json` and `packages/panel/package.json`; it only edits the working tree — no commit, no tag, no push. The five must move together, and [`repository-guard.test.js`](src/server/tests/architecture/repository-guard.test.js) fails if they drift.
 
 **Why the order matters:** the image tag comes from the release tag, while the bundle inside comes from the commit. `Release → GHCR` (the shared pipeline in [KN990x/.github](https://github.com/KN990x/.github)) verifies the two agree as the *first* step of the job and refuses to publish a mismatch, so a tag cut from an unbumped tree fails the release instead of shipping an image labelled with a version it does not contain. It then requires `ci.yml` to have passed on the tagged commit, and boots both architectures before pushing. Recovering means moving the tag onto the bump commit and re-running the workflow from `workflow_dispatch` with the existing tag as `tag` and `push` ticked; without `push` it only builds and smoke-tests.
 
@@ -150,17 +152,21 @@ Put credentials in a repo-root `.env` (see `.env.example`). The server loads it 
 ### Validation details
 
 - `pnpm run check` executes the frontend build (TypeScript + Vite), syntax checks, ESLint + oxlint, `node --test`, and Vitest.
-- `pnpm --filter @vuzon/web run test:coverage` reports frontend coverage (v8) over `src/lib` and `src/i18n` — the modules the suites actually target. Screens and components are excluded on purpose: nothing tests them, and including them would report a number that describes the missing infrastructure rather than the covered code.
+- `pnpm --filter @vuzon/panel run test:coverage` reports the panel's coverage (v8) over `src/lib` and `src/i18n` — the modules the suites actually target (`@vuzon/web` has the same script for the shell's `src/lib`). Screens and components are excluded on purpose: nothing tests them, and including them would report a number that describes the missing infrastructure rather than the covered code.
+- `.github/scripts/consumer-fixture.sh` installs `@vuzon/core` and `@vuzon/panel` from `pnpm pack` tarballs in a small app outside the workspace, then type-checks and builds it (CI runs it too). Run it after changing either package's `exports`, `files` or dependencies.
 - Container validation stays aligned with the same layout assumptions via `docker build -t vuzon-local .`.
 - Integration tests under `src/server/tests/integration/server/` open a temporary local server. In restricted sandboxes you may see `listen EPERM` even when the assertions are correct.
 
 ### Repository layout
 
-- Single **pnpm workspace** (`packages: [src/server, src/web]`) with one root `pnpm-lock.yaml`. The root `package.json` is private and only orchestrates.
+- Single **pnpm workspace** (`packages: [packages/*, src/server, src/web]`) with one root `pnpm-lock.yaml`. The root `package.json` is private and only orchestrates.
 - `src/server/`: `@vuzon/server` backend source split into `bootstrap/`, `features/`, `platform/`, and `config/`; entrypoint `server.js`.
-- `src/web/`: `@vuzon/web` — React + Vite SPA. App code in `src/web/src/` (`screens/`, `components/`, pure helpers in `lib/`).
+- `packages/core/`: `@vuzon/core` — Email Routing and Cloudflare logic shared by the server and other hosts, published as source (no build step).
+- `packages/panel/`: `@vuzon/panel` — the panel UI as TSX source; the host's Vite compiles it and its TypeScript checks it. A host imports `@vuzon/panel/theme.css` after Tailwind and points `@source` at the panel's sources.
+- `src/web/`: `@vuzon/web` — the self-hosted React + Vite SPA: the shell (`screens/` for login and setup, the account dialog, `lib/`) around `@vuzon/panel`.
+- The two packages carry the same version as the rest of the workspace (`pnpm run release:prep` bumps all five manifests).
 - `src/web/dist/`: generated SPA bundle and the only directory served by Express at runtime (not versioned).
-- `packages/core/src/email-routing/verified-status-cases.json`: data shared by the server and the panel — the truth table for "is this destination verified?". Backend and frontend each implement that predicate separately, and each has a test that runs the same table (`src/server/tests/architecture/verified-status-guard.test.js` and `src/web/src/lib/verification.test.ts`), so the two cannot drift. Add to it rather than forking the logic.
+- `packages/core/src/email-routing/verified-status-cases.json`: data shared by the server and the panel — the truth table for "is this destination verified?". Backend and frontend each implement that predicate separately, and each has a test that runs the same table (`src/server/tests/architecture/verified-status-guard.test.js` and `packages/panel/src/lib/verification.test.ts`), so the two cannot drift. Add to it rather than forking the logic.
 - `docs/assets/`: images referenced by the README (not served by the app).
 
 #### The brand mark
@@ -170,12 +176,12 @@ The mailbox-on-amber-disc mark lives in three places, and they must stay identic
 | Where | What for |
 |---|---|
 | `src/web/public/favicon.svg` | Browser tab — the canonical copy |
-| `VuzonMark` in `src/web/src/components/primitives.tsx` | Header and login screen (inline SVG) |
+| `VuzonMark` in `packages/panel/src/components/primitives.tsx` | Header and login screen (inline SVG) |
 | `docs/assets/logo.svg` | README |
 
 All three are **vectors on purpose**: an architecture test asserts they share the same `d` attributes, so editing one without the others fails CI. Keep it that way — a raster copy could not be diffed and would silently drift, which is exactly how the favicon ended up in a different brand's palette.
 
-Colours come from the theme, never hardcoded twice: `VuzonMark` uses `currentColor` on `text-accent` plus `var(--color-ink)`, both defined in the `@theme` block of `src/web/src/index.css`.
+Colours come from the theme, never hardcoded twice: `VuzonMark` uses `currentColor` on `text-accent` plus `var(--color-ink)`, both defined in the `@theme` block of `packages/panel/src/theme.css`.
 - `src/server/shared/`: small cross-layer modules (for example Zod schemas consumed by both `config/` and `features/`). Keep it focused; avoid using it as a general dumping ground.
 - `src/server/tests/unit/` and `src/server/tests/integration/`: primary backend coverage. `src/server/tests/integration/server/app.test.js` doubles as the HTTP contract — it exercises every route, so update it whenever a route or payload changes.
 - `src/server/tests/architecture/`: invariants **no runtime test can observe**, not smoke checks. Alongside repository layout and version alignment it holds the guards for the four CSRF pillars, the KDF ordering in the credential routes, the setup revocation, the route-registration order for the catch-all, the server-side session age check, the password-policy mirror and the error-code/i18n pairing. A failure here is a real regression in something that cannot be caught by making a request — treat it as such, never as cosmetic.
