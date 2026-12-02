@@ -7,7 +7,7 @@ import { PanelRequestError } from '../../platform/http/panel-request-error.js';
 import { CloudflareApiError } from '../../platform/cloudflare/client.js';
 
 test('resolveApiRouteError: ZodError → 400, code and the issue slugs', () => {
-  const parsed = z.object({ email: z.string().email('email.invalid') })
+  const parsed = z.object({ email: z.email('email.invalid') })
     .safeParse({ email: 'not-an-email' });
   assert.ok(!parsed.success);
   const { status, message, code, params } = resolveApiRouteError(parsed.error);

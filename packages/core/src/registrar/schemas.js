@@ -11,10 +11,7 @@ import { z } from 'zod';
  */
 
 /** A registrable domain name as the panel accepts it: lowercase, at least one dot. */
-export const domainNameSchema = z.string({
-  required_error: 'domain.invalid',
-  invalid_type_error: 'domain.invalid',
-})
+export const domainNameSchema = z.string({ error: 'domain.invalid' })
   .trim()
   .toLowerCase()
   .min(3, 'domain.invalid')
@@ -25,36 +22,36 @@ export const domainNameSchema = z.string({
   );
 
 /** Prices travel as decimal STRINGS with their currency — never as floats. */
-export const cloudflarePricingSchema = z.object({
+export const cloudflarePricingSchema = z.looseObject({
   currency: z.string().regex(/^[A-Z]{3}$/),
   registration_cost: z.string(),
   renewal_cost: z.string(),
-}).passthrough();
+});
 
-export const cloudflareDomainCheckItemSchema = z.object({
+export const cloudflareDomainCheckItemSchema = z.looseObject({
   name: z.string(),
   registrable: z.boolean(),
   tier: z.string().nullish(),
   pricing: cloudflarePricingSchema.nullish(),
   reason: z.string().nullish(),
-}).passthrough();
+});
 
 /** `domain-check` and `domain-search` both answer a list of these, bare or under `domains`. */
 export const cloudflareDomainListSchema = z.union([
   z.array(cloudflareDomainCheckItemSchema),
-  z.object({ domains: z.array(cloudflareDomainCheckItemSchema) }).passthrough()
+  z.looseObject({ domains: z.array(cloudflareDomainCheckItemSchema) })
     .transform((value) => value.domains),
 ]);
 
-export const cloudflareRegistrationSchema = z.object({
+export const cloudflareRegistrationSchema = z.looseObject({
   domain_name: z.string().optional(),
   state: z.string().optional(),
   status: z.string().optional(),
-}).passthrough();
+});
 
 /** Panel input: search. */
 export const domainSearchInputSchema = z.object({
-  q: z.string({ required_error: 'domain_query.invalid', invalid_type_error: 'domain_query.invalid' })
+  q: z.string({ error: 'domain_query.invalid' })
     .trim()
     .min(1, 'domain_query.invalid')
     .max(253, 'domain_query.invalid'),
@@ -63,7 +60,7 @@ export const domainSearchInputSchema = z.object({
 
 /** Panel input: check up to 20 domains at once (Cloudflare's own limit). */
 export const domainCheckInputSchema = z.object({
-  domains: z.array(domainNameSchema, { invalid_type_error: 'domain.invalid' })
+  domains: z.array(domainNameSchema, { error: 'domain.invalid' })
     .min(1, 'domain_check.count')
     .max(20, 'domain_check.count'),
 });
@@ -77,5 +74,5 @@ export const registrationInputSchema = z.object({
   expectedPrice: z.object({
     currency: z.string().regex(/^[A-Z]{3}$/, 'price.invalid'),
     amount: z.string().regex(/^\d+(?:\.\d+)?$/, 'price.invalid'),
-  }, { required_error: 'price.invalid', invalid_type_error: 'price.invalid' }),
+  }, { error: 'price.invalid' }),
 });

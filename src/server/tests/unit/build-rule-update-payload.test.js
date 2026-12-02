@@ -143,7 +143,7 @@ test('buildRuleUpdatePayload: an omitted override preserves the Worker action ve
 
 test('buildRuleUpdatePayload: unknown and Worker-owned fields survive the round trip', () => {
   // The Worker-preservation invariant is not only about `actions`. Cloudflare returns
-  // `owner_worker_tag` on a Worker rule, and `cloudflareRuleSchema` is `.passthrough()`
+  // `owner_worker_tag` on a Worker rule, and `cloudflareRuleSchema` is a `looseObject`
   // precisely so fields this version has never heard of travel back untouched. Dropping
   // them on a plain enable/disable would silently rewrite a rule the panel did not create.
   const rule = {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { cloudflareResourceIdSchema } from '../cloudflare/schemas.js';
+import { zodSlugError } from '../http/format-zod-error.js';
 
 export { cloudflareResourceIdSchema };
 
@@ -9,14 +10,22 @@ export { cloudflareResourceIdSchema };
 // That includes the ones zod raises on its own. A schema declared as a bare `z.string()`
 // answers a missing or mistyped field with zod's built-in English ("Required", "Expected
 // string, received number"), which no catalogue can translate — a Spanish user saw zod
-// internals. `required_error` / `invalid_type_error` put those two back under the slug
+// internals. The schema-level `error` (see `zodSlugError`) puts those two back under the slug
 // contract; `validation.test.js` asserts every emitted code still looks like a slug.
 
+/**
+ * A trimmed email address. Trimming has to happen BEFORE the format check, and `z.email()`
+ * validates its own input, so the string is trimmed first and piped into it. zod 4's
+ * default email pattern accepts and rejects the same addresses zod 3's did.
+ *
+ * @param {string} slug
+ */
+function trimmedEmailSchema(slug) {
+  return z.string({ error: slug }).trim().pipe(z.email({ error: slug }));
+}
+
 export const addressSchema = z.object({
-  email: z.string({
-    required_error: 'email.invalid',
-    invalid_type_error: 'email.invalid',
-  }).trim().email('email.invalid'),
+  email: trimmedEmailSchema('email.invalid'),
 });
 
 /**
@@ -35,19 +44,16 @@ export const addressSchema = z.object({
 export const panelActionSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('forward'),
-    value: z.array(z.string({
-      required_error: 'dest_email.invalid',
-      invalid_type_error: 'dest_email.invalid',
-    }).trim().email('dest_email.invalid'), {
-      required_error: 'action.forward_single',
-      invalid_type_error: 'action.forward_single',
-    })
+    value: z.array(trimmedEmailSchema('dest_email.invalid'), { error: 'action.forward_single' })
       .length(1, 'action.forward_single'),
   }),
   z.object({
     type: z.literal('drop'),
   }),
-], { errorMap: () => ({ message: 'action.type' }) });
+  // Covers a missing or non-object action and an unknown `type` alike. zod 4 reports the
+  // unknown discriminator as `invalid_union` at `[...path, 'type']` (zod 3: its own code at
+  // the action itself); the slug is the same either way, and the field is still `action`.
+], { error: 'action.type' });
 
 /**
  * Cloudflare's `name` is a free-text label; the panel only bounds it.
@@ -57,10 +63,7 @@ export const panelActionSchema = z.discriminatedUnion('type', [
  * made the label add-only — clearing the field produced no patch and the editor looked
  * broken. `undefined` still means "preserve whatever is there"; `''` means "remove it".
  */
-export const ruleNameSchema = z.string({
-  required_error: 'rule_name.invalid',
-  invalid_type_error: 'rule_name.invalid',
-})
+export const ruleNameSchema = z.string({ error: 'rule_name.invalid' })
   .trim()
   .max(255, 'rule_name.too_long');
 
@@ -68,10 +71,7 @@ export const ruleSchema = z.object({
   // Must start and end alphanumeric, and `.` / `_` / `-` may not be consecutive:
   // ".", "..", "-alias", "alias.", "a..b" produce invalid addresses that Cloudflare
   // rejects with a generic, confusing error.
-  localPart: z.string({
-    required_error: 'alias.empty',
-    invalid_type_error: 'alias.charset',
-  })
+  localPart: z.string({ error: zodSlugError('alias.empty', 'alias.charset') })
     .min(1, 'alias.empty')
     .max(64, 'alias.too_long')
     .regex(/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/, 'alias.charset'),
@@ -86,7 +86,7 @@ export const ruleSchema = z.object({
 export const ruleUpdateSchema = z.object({
   action: panelActionSchema.optional(),
   name: ruleNameSchema.optional(),
-  enabled: z.boolean({ invalid_type_error: 'enabled.invalid' }).optional(),
+  enabled: z.boolean({ error: 'enabled.invalid' }).optional(),
 }).refine(
   (body) => body.action !== undefined || body.name !== undefined || body.enabled !== undefined,
   'rule_update.empty',
@@ -99,7 +99,7 @@ export const ruleUpdateSchema = z.object({
  */
 export const catchAllUpdateSchema = z.object({
   action: panelActionSchema.optional(),
-  enabled: z.boolean({ invalid_type_error: 'enabled.invalid' }).optional(),
+  enabled: z.boolean({ error: 'enabled.invalid' }).optional(),
 }).refine(
   (body) => body.action !== undefined || body.enabled !== undefined,
   'rule_update.empty',

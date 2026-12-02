@@ -22,7 +22,7 @@ export function parseCloudflareRule(rule) {
  * PUT payload built from the existing rule: Cloudflare demands the full object, so we
  * send back the fields it already had and change only what was asked for.
  *
- * Unknown fields from a `.passthrough()` parse are preserved — a future Cloudflare
+ * Unknown fields from the `looseObject` parse are preserved — a future Cloudflare
  * property must survive enable/disable. The read-only / echo-only fields returned on GET
  * are stripped because Cloudflare rejects or ignores them on PUT; `readOnlyKeys` below is
  * the list (keep it and this sentence in sync rather than restating it here).

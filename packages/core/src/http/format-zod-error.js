@@ -65,6 +65,19 @@ const ISSUE_MESSAGES = {
 const GENERIC_VALIDATION_MESSAGE = 'Invalid data';
 
 /**
+ * zod 4 error customisation that keeps the slug contract for the issues a schema raises on
+ * its own (missing field / wrong type), which would otherwise come back as zod's English.
+ * Checks with an explicit message (`.min(1, 'slug')`) keep theirs.
+ *
+ * @param {string} requiredSlug Issued when the value is `undefined` (field missing).
+ * @param {string} [invalidSlug] Issued for any other input; defaults to `requiredSlug`.
+ * @returns {(issue: { input?: unknown }) => string}
+ */
+export function zodSlugError(requiredSlug, invalidSlug = requiredSlug) {
+  return (issue) => (issue.input === undefined ? requiredSlug : invalidSlug);
+}
+
+/**
  * @param {unknown} error
  * @returns {Array<{ field: string, code: string }>}
  */
@@ -73,12 +86,20 @@ export function collectZodIssues(error) {
     return [];
   }
 
-  return error.issues.map((issue) => {
-    const field = issue.path?.[0];
-    return {
-      field: typeof field === 'string' ? field : '',
-      code: typeof issue.message === 'string' ? issue.message : '',
-    };
+  // zod 4 runs size checks (`.length()`, `.max()`…) even after a type error on the same
+  // value, so `value: 'a@b.com'` on a forward action reports `action.forward_single` twice.
+  // The same slug on the same field says nothing new: keep the first one.
+  const seen = new Set();
+  return error.issues.flatMap((issue) => {
+    const path = issue.path?.[0];
+    const field = typeof path === 'string' ? path : '';
+    const code = typeof issue.message === 'string' ? issue.message : '';
+    const key = `${field}\u0000${code}`;
+    if (seen.has(key)) {
+      return [];
+    }
+    seen.add(key);
+    return [{ field, code }];
   });
 }
 

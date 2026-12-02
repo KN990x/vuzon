@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { zodSlugError } from '../../platform/http/format-zod-error.js';
 import { AUTH_FIELD_MAX } from './login-body.js';
 
 /**
@@ -10,21 +11,12 @@ import { AUTH_FIELD_MAX } from './login-body.js';
 export const MIN_PASSWORD_LENGTH = 12;
 
 // Slugs, not prose: see @vuzon/core/http/format-zod-error.
-const usernameSchema = z.string({
-  required_error: 'username.required',
-  invalid_type_error: 'username.invalid',
-}).trim().min(1, 'username.required').max(AUTH_FIELD_MAX, 'username.too_long');
+const usernameSchema = z.string({ error: zodSlugError('username.required', 'username.invalid') }).trim().min(1, 'username.required').max(AUTH_FIELD_MAX, 'username.too_long');
 
 /** Trimmed like `loginBodySchema`, so what is stored is what login later compares. */
-const newPasswordSchema = z.string({
-  required_error: 'password.required',
-  invalid_type_error: 'password.invalid',
-}).trim().min(MIN_PASSWORD_LENGTH, 'password.too_short').max(AUTH_FIELD_MAX, 'password.too_long');
+const newPasswordSchema = z.string({ error: zodSlugError('password.required', 'password.invalid') }).trim().min(MIN_PASSWORD_LENGTH, 'password.too_short').max(AUTH_FIELD_MAX, 'password.too_long');
 
-const confirmationSchema = z.string({
-  required_error: 'password.required',
-  invalid_type_error: 'password.invalid',
-}).trim();
+const confirmationSchema = z.string({ error: zodSlugError('password.required', 'password.invalid') }).trim();
 
 /** First-install wizard: `POST /api/setup`. */
 export const setupBodySchema = z.object({
@@ -36,10 +28,7 @@ export const setupBodySchema = z.object({
   path: ['passwordConfirm'],
 });
 
-const currentPasswordSchema = z.string({
-  required_error: 'password.current_required',
-  invalid_type_error: 'password.invalid',
-}).trim().min(1, 'password.current_required').max(AUTH_FIELD_MAX, 'password.too_long');
+const currentPasswordSchema = z.string({ error: zodSlugError('password.current_required', 'password.invalid') }).trim().min(1, 'password.current_required').max(AUTH_FIELD_MAX, 'password.too_long');
 
 /** Password change from the panel: `POST /api/account/password`. */
 export const passwordChangeBodySchema = z.object({

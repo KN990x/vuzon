@@ -63,6 +63,29 @@ test('collectZodIssues: exposes the slug of every field', () => {
   );
 });
 
+// zod 4 also runs `.length(1)` on a value that already failed the array type check, so the
+// same slug arrives twice for the same field. The user should read it once.
+test('collectZodIssues: drops a repeated slug on the same field', () => {
+  assert.deepEqual(
+    collectZodIssues(errorFor(ruleSchema, {
+      localPart: 'alias',
+      action: { type: 'forward', value: 'a@example.com' },
+    })),
+    [{ field: 'action', code: 'action.forward_single' }],
+  );
+});
+
+// zod 4 reports an unknown discriminator at ['action', 'type'] (zod 3 at ['action']); the
+// field the user sees and the slug must not move with it.
+test('collectZodIssues: an unknown or missing action type is still action.type on action', () => {
+  for (const action of [{ type: 'worker' }, {}, 'forward', undefined]) {
+    assert.deepEqual(
+      collectZodIssues(errorFor(ruleSchema, { localPart: 'alias', action })),
+      [{ field: 'action', code: 'action.type' }],
+    );
+  }
+});
+
 test('collectZodIssues: input without issues yields an empty list', () => {
   assert.deepEqual(collectZodIssues(undefined), []);
   assert.deepEqual(collectZodIssues({ issues: 'nope' }), []);
