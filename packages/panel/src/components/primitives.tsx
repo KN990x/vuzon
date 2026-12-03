@@ -14,6 +14,9 @@ export const textFieldClass =
   'placeholder:text-cream/60 transition-colors duration-200 ' +
   'focus:border-cream/40 focus:bg-white/[0.07]';
 
+/** Label above an auth / dialog field (login, setup, account). */
+export const fieldLabelClass = 'font-mono text-[10px] uppercase tracking-[0.18em] text-cream/65';
+
 /** Auth / dialog fields: same border language, slightly larger padding and radius. */
 export const authFieldClass =
   'rounded-[10px] border border-cream/20 bg-white/[0.04] px-3 py-2.5 font-mono text-[13px] ' +

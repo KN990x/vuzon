@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   ApiError,
   apiRequest,
   authFieldClass,
+  fieldLabelClass,
   formErrorClass,
   LanguageMenu,
   pillButtonClass,
@@ -82,6 +83,7 @@ export function Setup({ onSuccess, onAlreadyConfigured }: SetupProps) {
     }
   }
 
+  const errorId = useId();
   let errorMessage = '';
   if (usernameMissing) {
     errorMessage = tRaw('error.issue.username.required') ?? '';
@@ -115,7 +117,7 @@ export function Setup({ onSuccess, onAlreadyConfigured }: SetupProps) {
 
         <form className="flex flex-col gap-4" noValidate onSubmit={handleSubmit}>
           <label className="flex flex-col gap-1.5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cream/65">
+            <span className={fieldLabelClass}>
               {t('setup.username')}
             </span>
             <input
@@ -123,11 +125,13 @@ export function Setup({ onSuccess, onAlreadyConfigured }: SetupProps) {
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
               autoFocus
+              aria-invalid={errorMessage ? true : undefined}
+              aria-describedby={errorMessage ? errorId : undefined}
               className={authFieldClass}
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cream/65">
+            <span className={fieldLabelClass}>
               {t('setup.password')}
             </span>
             <input
@@ -135,12 +139,14 @@ export function Setup({ onSuccess, onAlreadyConfigured }: SetupProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
+              aria-invalid={errorMessage ? true : undefined}
+              aria-describedby={errorMessage ? errorId : undefined}
               className={authFieldClass}
             />
             <span className="font-mono text-[11px] text-cream/60">{t('setup.passwordHint')}</span>
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cream/65">
+            <span className={fieldLabelClass}>
               {t('setup.passwordConfirm')}
             </span>
             <input
@@ -148,12 +154,14 @@ export function Setup({ onSuccess, onAlreadyConfigured }: SetupProps) {
               value={passwordConfirm}
               onChange={(e) => setPasswordConfirm(e.target.value)}
               autoComplete="new-password"
+              aria-invalid={errorMessage ? true : undefined}
+              aria-describedby={errorMessage ? errorId : undefined}
               className={authFieldClass}
             />
           </label>
 
           {errorMessage && (
-            <p className={formErrorClass} role="alert">
+            <p id={errorId} className={formErrorClass} role="alert">
               {errorMessage}
             </p>
           )}

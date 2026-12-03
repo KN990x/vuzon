@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import {
   apiRequest,
   authFieldClass,
+  fieldLabelClass,
   formErrorClass,
   pillButtonClass,
   UnauthorizedError,
@@ -69,6 +70,8 @@ export function AccountDialog({
 
   const titleKey = mode === 'username' ? 'account.username.title' : 'account.password.title';
   const titleId = useId();
+  const usernameErrorId = useId();
+  const passwordErrorId = useId();
 
   // Escape while a submit is in flight would unmount the dialog mid-request: the change
   // still lands server-side (other sessions really are revoked) but onChanged never fires,
@@ -220,7 +223,7 @@ export function AccountDialog({
                 {t('account.username.current', { username: currentUsername })}
               </p>
               <label className="flex flex-col gap-1.5">
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cream/65">
+                <span className={fieldLabelClass}>
                   {t('account.username.new')}
                 </span>
                 <input
@@ -229,11 +232,13 @@ export function AccountDialog({
                   value={newUsername}
                   onChange={(e) => setNewUsername(e.target.value)}
                   autoComplete="username"
+                  aria-invalid={usernameErrorMessage ? true : undefined}
+                  aria-describedby={usernameErrorMessage ? usernameErrorId : undefined}
                   className={authFieldClass}
                 />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cream/65">
+                <span className={fieldLabelClass}>
                   {t('account.username.currentPassword')}
                 </span>
                 <input
@@ -241,12 +246,14 @@ export function AccountDialog({
                   value={usernamePassword}
                   onChange={(e) => setUsernamePassword(e.target.value)}
                   autoComplete="current-password"
+                  aria-invalid={usernameErrorMessage ? true : undefined}
+                  aria-describedby={usernameErrorMessage ? usernameErrorId : undefined}
                   className={authFieldClass}
                 />
               </label>
 
               {usernameErrorMessage && (
-                <p className={formErrorClass} role="alert">
+                <p id={usernameErrorId} className={formErrorClass} role="alert">
                   {usernameErrorMessage}
                 </p>
               )}
@@ -261,7 +268,7 @@ export function AccountDialog({
           ) : (
             <form className="flex flex-col gap-4" noValidate onSubmit={handlePasswordSubmit}>
               <label className="flex flex-col gap-1.5">
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cream/65">
+                <span className={fieldLabelClass}>
                   {t('account.password.current')}
                 </span>
                 <input
@@ -270,11 +277,13 @@ export function AccountDialog({
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   autoComplete="current-password"
+                  aria-invalid={passwordErrorMessage ? true : undefined}
+                  aria-describedby={passwordErrorMessage ? passwordErrorId : undefined}
                   className={authFieldClass}
                 />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cream/65">
+                <span className={fieldLabelClass}>
                   {t('account.password.new')}
                 </span>
                 <input
@@ -282,12 +291,14 @@ export function AccountDialog({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   autoComplete="new-password"
+                  aria-invalid={passwordErrorMessage ? true : undefined}
+                  aria-describedby={passwordErrorMessage ? passwordErrorId : undefined}
                   className={authFieldClass}
                 />
                 <span className="font-mono text-[11px] text-cream/60">{t('setup.passwordHint')}</span>
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cream/65">
+                <span className={fieldLabelClass}>
                   {t('account.password.confirm')}
                 </span>
                 <input
@@ -295,12 +306,14 @@ export function AccountDialog({
                   value={newPasswordConfirm}
                   onChange={(e) => setNewPasswordConfirm(e.target.value)}
                   autoComplete="new-password"
+                  aria-invalid={passwordErrorMessage ? true : undefined}
+                  aria-describedby={passwordErrorMessage ? passwordErrorId : undefined}
                   className={authFieldClass}
                 />
               </label>
 
               {passwordErrorMessage && (
-                <p className={formErrorClass} role="alert">
+                <p id={passwordErrorId} className={formErrorClass} role="alert">
                   {passwordErrorMessage}
                 </p>
               )}

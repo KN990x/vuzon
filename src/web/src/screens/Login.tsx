@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   apiRequest,
   authFieldClass,
+  fieldLabelClass,
   formErrorClass,
   LanguageMenu,
   pillButtonClass,
@@ -83,6 +84,7 @@ export function Login({
     }
   }
 
+  const errorId = useId();
   const errorMessage = fieldIssue !== null
     ? (tRaw(`error.issue.${fieldIssue}`) ?? '')
     : error === null ? '' : buildLoginErrorMessage(i18n, error);
@@ -127,7 +129,7 @@ export function Login({
           onInput={onNoticeDismiss}
         >
           <label className="flex flex-col gap-1.5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cream/65">
+            <span className={fieldLabelClass}>
               {t('login.username')}
             </span>
             <input
@@ -135,11 +137,13 @@ export function Login({
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
               autoFocus
+              aria-invalid={errorMessage ? true : undefined}
+              aria-describedby={errorMessage ? errorId : undefined}
               className={authFieldClass}
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-cream/65">
+            <span className={fieldLabelClass}>
               {t('login.password')}
             </span>
             <input
@@ -147,11 +151,13 @@ export function Login({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
+              aria-invalid={errorMessage ? true : undefined}
+              aria-describedby={errorMessage ? errorId : undefined}
               className={authFieldClass}
             />
           </label>
           {errorMessage && (
-            <p className={formErrorClass} role="alert">
+            <p id={errorId} className={formErrorClass} role="alert">
               {errorMessage}
             </p>
           )}

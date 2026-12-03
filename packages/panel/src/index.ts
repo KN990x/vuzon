@@ -49,6 +49,7 @@ export { ErrorBoundary } from './components/ErrorBoundary';
 export { LanguageMenu } from './components/LanguageMenu';
 export {
   authFieldClass,
+  fieldLabelClass,
   formErrorClass,
   GitHubIcon,
   iconButtonClass,
