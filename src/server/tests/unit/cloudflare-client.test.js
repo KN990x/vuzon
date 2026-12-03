@@ -439,3 +439,29 @@ test('Retry-After is honoured over the linear backoff, and capped', async () => 
   assert.ok(elapsed >= 900, `expected to wait for Retry-After, waited ${elapsed}ms`);
   assert.ok(elapsed < 5_000, `expected the cap to bound the wait, waited ${elapsed}ms`);
 });
+
+test('a Retry-After past the cap is not waited for: the error comes back at once', async () => {
+  const slowDown = {
+    ok: false,
+    status: 429,
+    headers: {
+      get: (name) => {
+        const key = name.toLowerCase();
+        if (key === 'content-type') return 'application/json';
+        if (key === 'retry-after') return '3600';
+        return null;
+      },
+    },
+    json: async () => ({ success: false, errors: [{ code: 1, message: 'slow down' }] }),
+    text: async () => '{}',
+  };
+  stubFetch([slowDown, jsonResponse({ success: true, result: [] })]);
+  const client = createCloudflareClient({ env: ENV });
+
+  const started = Date.now();
+  await assert.rejects(
+    () => client.fetchCloudflare('/zones/z/email/routing/rules'),
+    (err) => err instanceof CloudflareApiError && err.status === 429,
+  );
+  assert.ok(Date.now() - started < 1_000, 'gave up instead of waiting');
+});

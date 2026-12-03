@@ -1,5 +1,13 @@
 export const CF_API_URL = 'https://api.cloudflare.com/client/v4';
 export const REQUEST_TIMEOUT_MS = 10_000;
+/**
+ * Ceiling on one call, retries and backoff included. Three 10 s attempts plus backoff came to
+ * ~31 s, past what a browser waiting on the panel (or a Worker's subrequest) puts up with: the
+ * last attempt gets whatever is left, and no retry starts without time for it.
+ */
+export const REQUEST_BUDGET_MS = 25_000;
+/** A retry is only worth starting with at least this much of the budget left. */
+const MIN_ATTEMPT_MS = 1_000;
 const MAX_GET_RETRIES = 2;
 const MAX_LIST_PAGES = 100;
 /**
@@ -46,7 +54,7 @@ export class CloudflareApiError extends Error {
 }
 
 /**
- * `Retry-After` as milliseconds, clamped to `MAX_RETRY_AFTER_MS`.
+ * `Retry-After` as milliseconds (not clamped: past `MAX_RETRY_AFTER_MS` the caller gives up).
  *
  * RFC 9110 allows both a delay in seconds and an HTTP date; Cloudflare sends seconds, but
  * both are cheap to accept. Anything unparseable, negative or absent yields 0, which lets
@@ -69,7 +77,7 @@ function parseRetryAfter(headerValue) {
   if (!Number.isFinite(delayMs) || delayMs <= 0) {
     return 0;
   }
-  return Math.min(delayMs, MAX_RETRY_AFTER_MS);
+  return delayMs;
 }
 
 function sleep(delayMs) {
@@ -189,6 +197,7 @@ function buildResponseError({ res, parsed, requestPath, method, retryAfterMs = 0
  *   baseUrl?: string,
  *   fetch?: typeof fetch,
  *   timeoutMs?: number,
+ *   budgetMs?: number,
  * }} options
  *   `fetch` defaults to the global one, looked up on every call so a test can stub it.
  * @returns {{
@@ -207,6 +216,7 @@ export function createCloudflareClient({
   baseUrl = CF_API_URL,
   fetch: fetchImpl,
   timeoutMs = REQUEST_TIMEOUT_MS,
+  budgetMs = REQUEST_BUDGET_MS,
 } = {}) {
   if (typeof getToken !== 'function') {
     throw new TypeError('createCloudflareClient: getToken must be a function');
@@ -239,12 +249,13 @@ export function createCloudflareClient({
     }
 
     let attempt = 0;
+    const deadline = Date.now() + budgetMs;
 
     while (attempt <= MAX_GET_RETRIES) {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => {
         controller.abort();
-      }, timeoutMs);
+      }, Math.max(0, Math.min(timeoutMs, deadline - Date.now())));
 
       // Set inside the catch and awaited AFTER `finally`. Sleeping inside the catch kept
       // the aborted attempt's 10s timer armed for the whole backoff, because `finally` —
@@ -311,18 +322,22 @@ export function createCloudflareClient({
               code: 'upstream_unreachable',
             });
 
+        // Cloudflare's own `Retry-After` wins over the linear backoff when it asks for
+        // longer: retrying a 429 after 200ms just spends another slice of the same quota.
+        // Past `MAX_RETRY_AFTER_MS` the client gives up and reports the error instead.
+        const askedMs = normalizedError.retryAfterMs || 0;
+        const delayMs = Math.max(200 * (attempt + 1), askedMs);
         const canRetry = method === 'GET'
           && normalizedError.retryable
-          && attempt < MAX_GET_RETRIES;
+          && attempt < MAX_GET_RETRIES
+          && askedMs <= MAX_RETRY_AFTER_MS
+          && Date.now() + delayMs + MIN_ATTEMPT_MS <= deadline;
 
         if (!canRetry) {
           throw normalizedError;
         }
 
-        // Cloudflare's own `Retry-After` wins over the linear backoff when it asks for
-        // longer: retrying a 429 after 200ms just spends another slice of the same quota.
-        // Capped so a large header value cannot stall the request past its own budget.
-        retryDelayMs = Math.max(200 * (attempt + 1), normalizedError.retryAfterMs || 0);
+        retryDelayMs = delayMs;
         attempt += 1;
       } finally {
         clearTimeout(timeoutId);
