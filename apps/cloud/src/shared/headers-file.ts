@@ -9,9 +9,7 @@
 //   they are neutral and the brand files are the same on both hosts.
 
 import { APP_ASSET_ROUTES, shellHeaders } from './routes'
-
-/** A website host and whether it must stay out of search engines (the rehearsal host). */
-export type SiteHost = { host: string; noindex?: boolean }
+import type { SiteHost } from './routes'
 
 type Rule = { pattern: string; headers: string[] }
 

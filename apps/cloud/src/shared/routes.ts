@@ -45,4 +45,7 @@ export function shellHeaders(dev = false): Record<string, string> {
  * as `SITE_HOSTS` in wrangler.jsonc (a test compares them). next.vuzon.cc is the rehearsal host:
  * kept out of search engines.
  */
-export const SITE_HEADER_HOSTS = [{ host: 'vuzon.cc' }, { host: 'next.vuzon.cc', noindex: true }] as const
+/** A website host and whether it must stay out of search engines (the rehearsal host). */
+export type SiteHost = { host: string; noindex?: boolean }
+
+export const SITE_HEADER_HOSTS: readonly SiteHost[] = [{ host: 'vuzon.cc' }, { host: 'next.vuzon.cc', noindex: true }]
