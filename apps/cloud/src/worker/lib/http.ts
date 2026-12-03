@@ -1,4 +1,4 @@
-import { isSameOriginAllowed } from '@vuzon/core/http'
+import { ERROR_CODES, isSameOriginAllowed } from '@vuzon/core/http'
 import type { Context, MiddlewareHandler } from 'hono'
 
 import { readSessionCookie, validateSession } from '../auth/sessions'
@@ -19,6 +19,12 @@ export const CLOUD_ERRORS = {
   ZONE_LIMIT: 'zone.limit_reached',
   /** Quota of new destinations per user per day (`MAX_DESTINATIONS_PER_DAY`). */
   ADDRESS_DAILY_LIMIT: 'address.daily_limit',
+  /** Domain searches per user (`RL_USER`, `registrar-search:` key). */
+  SEARCH_RATE_LIMITED: 'request.rate_limited',
+  /** `POST /api/account/delete` without `{ confirm: true }`. */
+  DELETE_UNCONFIRMED: 'account.delete_unconfirmed',
+  /** No route here (JSON 404 of the app host's API). */
+  ROUTE_NOT_FOUND: 'route.not_found',
 } as const
 
 export function errorJson(c: Context, status: 400 | 401 | 403 | 404 | 409 | 413 | 415 | 429 | 500 | 502 | 503, code: string, error: string) {
@@ -47,7 +53,7 @@ export const csrfAndJsonOnly: MiddlewareHandler<AppEnv> = async (c, next) => {
     origin: req.header('origin') ?? null,
     host: req.header('host') ?? null,
   })
-  if (!allowed) return errorJson(c, 403, 'csrf.blocked', 'Cross-site request blocked')
+  if (!allowed) return errorJson(c, 403, ERROR_CODES.CSRF_BLOCKED, 'Cross-site request blocked')
 
   if (MUTATING.has(req.method)) {
     const type = (req.header('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
@@ -67,7 +73,7 @@ export const csrfAndJsonOnly: MiddlewareHandler<AppEnv> = async (c, next) => {
  */
 export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
   const session = await validateSession(c.env.DB, readSessionCookie(c))
-  if (!session) return errorJson(c, 401, 'auth.unauthorized', 'Not signed in')
+  if (!session) return errorJson(c, 401, ERROR_CODES.AUTH_UNAUTHORIZED, 'Not signed in')
   if (MUTATING.has(c.req.method) && !(await userMutationAllowed(c.env, session.userId))) return rateLimitedJson(c)
   c.set('userId', session.userId)
   c.set('sessionId', session.sessionId)

@@ -12,7 +12,7 @@ import { APP_ASSET_ROUTES, SPA_ROUTES } from '../shared/routes'
 import { appRobots, hostKind, parseHosts, shell, site, unknownHost } from './hosts'
 import { fetchAccountUsage } from './lib/cf-analytics'
 import { cronJob } from './lib/cron'
-import { csrfAndJsonOnly, errorJson, MAX_BODY_BYTES } from './lib/http'
+import { CLOUD_ERRORS, csrfAndJsonOnly, errorJson, MAX_BODY_BYTES } from './lib/http'
 import { logEvent } from './lib/log'
 import { ipRateLimit } from './lib/rate-limit'
 import { securityHeaders } from './lib/security-headers'
@@ -47,7 +47,7 @@ app.route('/api', account)
 app.route('/api', zones)
 app.route('/api', registrar)
 
-app.notFound((c) => c.json({ error: 'Not found', code: 'route.not_found' }, 404))
+app.notFound((c) => errorJson(c, 404, CLOUD_ERRORS.ROUTE_NOT_FOUND, 'Not found'))
 
 // Errors: connection ones with their code; everything else through core's `resolveApiRouteError`
 // (Cloudflare text never reaches the client). Core's log (`console.error` with Cloudflare's message

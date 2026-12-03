@@ -139,6 +139,8 @@ export const cloudEs = {
   'error.registrar.purchase_not_found': 'Esa compra no existe.',
   'error.registrar.agreement_unconfirmed': 'Acepta el acuerdo de registro de dominios para comprar.',
   'error.registrar.no_account': 'Esa cuenta de Cloudflare no está disponible.',
+  'error.route.not_found': 'Eso no existe.',
+  'error.issue.idempotency_key.invalid': 'Esa petición ya no es válida. Recarga la página y vuelve a intentarlo.',
   'error.request.rate_limited': 'Demasiadas peticiones. Espera un momento y vuelve a intentarlo.',
   'error.zone.limit_reached': 'En vuzon se pueden gestionar hasta {limit} dominios. Quita uno para añadir otro.',
   'error.address.daily_limit': 'Se pueden añadir hasta {limit} destinos nuevos al día. Vuelve a intentarlo mañana.',

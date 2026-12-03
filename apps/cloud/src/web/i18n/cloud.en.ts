@@ -139,6 +139,8 @@ export const cloudEn = {
   'error.registrar.purchase_not_found': 'That purchase doesn’t exist.',
   'error.registrar.agreement_unconfirmed': 'Accept the domain registration agreement to buy.',
   'error.registrar.no_account': 'That Cloudflare account isn’t available.',
+  'error.route.not_found': 'That doesn’t exist.',
+  'error.issue.idempotency_key.invalid': 'That request is no longer valid. Reload the page and try again.',
   'error.request.rate_limited': 'Too many requests. Wait a moment and try again.',
   'error.zone.limit_reached': 'You can manage up to {limit} domains in vuzon. Remove one to add another.',
   'error.address.daily_limit': 'You can add up to {limit} new destinations a day. Try again tomorrow.',

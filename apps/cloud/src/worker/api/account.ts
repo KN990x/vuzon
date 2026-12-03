@@ -6,7 +6,7 @@ import { audit } from '../auth/audit'
 import { clearSessionCookie, revokeAllSessionsForUser } from '../auth/sessions'
 import { accessTokenFor } from '../cf/connection'
 import { getTokenCrypto } from '../crypto/token-crypto'
-import { requireSession } from '../lib/http'
+import { CLOUD_ERRORS, requireSession } from '../lib/http'
 import { revokeToken } from '../oauth/client'
 import type { AppEnv } from '../types'
 
@@ -78,7 +78,7 @@ account.post('/account/disconnect', requireSession, async (c) => {
 account.post('/account/delete', requireSession, async (c) => {
   const body = (await c.req.json().catch(() => null)) as { confirm?: unknown } | null
   if (body?.confirm !== true) {
-    throw new PanelRequestError('Confirm the deletion', { status: 400, code: 'account.delete_unconfirmed' })
+    throw new PanelRequestError('Confirm the deletion', { status: 400, code: CLOUD_ERRORS.DELETE_UNCONFIRMED })
   }
   const userId = c.get('userId')
   const revoked = await revokeAndDeleteConnection(c.env, userId)

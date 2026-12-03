@@ -15,7 +15,7 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 
 import { cloudflareClientFor, connectionOf, ReconnectRequiredError } from '../cf/connection'
-import { requireSession } from '../lib/http'
+import { CLOUD_ERRORS, requireSession } from '../lib/http'
 import { ACCOUNTS_SCOPE, REGISTRAR_SCOPE } from '../oauth/config'
 import {
   getPurchase,
@@ -109,7 +109,7 @@ registrar.get('/registrar/search', requireSession, async (c) => {
   const scopes = await requireRegistrar(c)
   const userId = c.get('userId')
   if (c.env.RL_USER && !(await c.env.RL_USER.limit({ key: `registrar-search:${userId}` })).success) {
-    throw new PanelRequestError('Too many searches, wait a moment', { status: 429, code: 'request.rate_limited' })
+    throw new PanelRequestError('Too many searches, wait a moment', { status: 429, code: CLOUD_ERRORS.SEARCH_RATE_LIMITED })
   }
   const { q } = domainSearchInputSchema.parse({ q: c.req.query('q') })
   const accountId = await ownAccount(c, scopes, c.req.query('accountId'))
