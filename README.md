@@ -209,7 +209,7 @@ Minimum: **`CF_API_TOKEN`** and **`DOMAIN`** — the panel login is not an envir
 
 **Behind a reverse proxy (nginx, Traefik, etc.):** set **`TRUST_PROXY`** so Express trusts `X-Forwarded-*`, sees the real client IP, and login rate limiting works correctly. Accepted values: a **hop count** (`1`, `2`, …), one of **`loopback`** / **`linklocal`** / **`uniquelocal`**, or an **IP/CIDR list** (`10.0.0.0/8`, `127.0.0.1, 192.168.1.0/24`). An unrecognised value leaves it **off** and logs a warning at startup. With TLS termination, also set **`COOKIE_SECURE=1`**. **Both off by default.**
 
-> **Leave `TRUST_PROXY` off unless a trusted proxy is the only way to reach the panel.** With it on, anything that can connect directly can forge `X-Forwarded-For` and get a fresh login rate-limit quota per fake IP — which is the opposite of what you turned it on for.
+> **Leave `TRUST_PROXY` off unless a trusted proxy is the only way to reach the panel.** With it on, anything that can connect directly can forge `X-Forwarded-For` and get a fresh login rate-limit quota per fake IP — which is the opposite of what you turned it on for. The default `docker-compose.yml` publishes the port on every interface: with a proxy in front, change its `ports:` line to `"127.0.0.1:${VUZON_PORT:-8001}:8001"` (proxy on the same host), or drop it when the proxy shares the Compose network.
 
 **Local `pnpm start`:** **`PORT`** overrides **`VUZON_PORT`** for the listen port. The Docker image sets **`NODE_ENV=production`**; cookies stay usable over HTTP unless you set **`COOKIE_SECURE=1`**.
 
@@ -418,7 +418,7 @@ Mínimo: **`CF_API_TOKEN`** y **`DOMAIN`** — el acceso al panel no es una vari
 
 **Detrás de un proxy inverso (nginx, Traefik, etc.):** define **`TRUST_PROXY`** para que Express confíe en `X-Forwarded-*`, vea la IP real del cliente y el rate limit de login sea correcto. Valores aceptados: un **número de saltos** (`1`, `2`, …), **`loopback`** / **`linklocal`** / **`uniquelocal`**, o una **lista de IP/CIDR** (`10.0.0.0/8`, `127.0.0.1, 192.168.1.0/24`). Un valor no reconocido lo deja **desactivado** y deja un aviso en el arranque. Con terminación TLS, también **`COOKIE_SECURE=1`**. **Ambos desactivados por defecto.**
 
-> **Deja `TRUST_PROXY` desactivado salvo que el proxy de confianza sea la única vía de llegar al panel.** Con él activado, cualquiera que pueda conectarse directamente puede falsificar `X-Forwarded-For` y obtener una cuota nueva de rate limit de login por cada IP inventada, que es justo lo contrario de para lo que lo activaste.
+> **Deja `TRUST_PROXY` desactivado salvo que el proxy de confianza sea la única vía de llegar al panel.** Con él activado, cualquiera que pueda conectarse directamente puede falsificar `X-Forwarded-For` y obtener una cuota nueva de rate limit de login por cada IP inventada, que es justo lo contrario de para lo que lo activaste. El `docker-compose.yml` por defecto publica el puerto en todas las interfaces: con un proxy delante, cambia su línea `ports:` por `"127.0.0.1:${VUZON_PORT:-8001}:8001"` (proxy en la misma máquina), o quítala si el proxy comparte la red de Compose.
 
 **`pnpm start` en local:** **`PORT`** tiene prioridad sobre **`VUZON_PORT`** para el puerto de escucha. La imagen Docker fija **`NODE_ENV=production`**; las cookies siguen siendo usables por HTTP salvo que actives **`COOKIE_SECURE=1`**.
 

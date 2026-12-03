@@ -28,7 +28,11 @@ Detrás de un proxy, define `TRUST_PROXY` para que Express confíe en `X-Forward
   **Deja `TRUST_PROXY` apagado salvo que un proxy de confianza sea la única vía
   de acceso al panel.** Con él activo, cualquiera que conecte directamente puede
   falsificar `X-Forwarded-For` y conseguir una cuota nueva de rate limit por
-  cada IP inventada — justo lo contrario de por qué lo activaste.
+  cada IP inventada — justo lo contrario de por qué lo activaste. La línea
+  `ports:` del `docker-compose.yml` por defecto publica el panel en todas las
+  interfaces, así que con un proxy delante cámbiala por
+  `"127.0.0.1:${VUZON_PORT:-8001}:8001"` (proxy en la misma máquina), o quítala
+  si el proxy comparte la red de Compose.
 </Callout>
 
 ## COOKIE_SECURE
