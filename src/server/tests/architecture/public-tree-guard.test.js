@@ -17,6 +17,7 @@ const ROOT_FILES = new Set([
   '.gitignore',
   '.gitleaks.toml',
   '.nvmrc',
+  '.oxlintrc.json',
   'CONTRIBUTING.md',
   'Dockerfile',
   'LICENSE',
