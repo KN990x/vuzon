@@ -7,8 +7,8 @@
  */
 
 /**
- * Reference docker-compose.yml, kept byte-identical to the one in the product repository:
- * https://github.com/KN990x/vuzon/blob/main/docker-compose.yml.
+ * Reference docker-compose.yml, byte-identical to the one in the latest release tag
+ * (`scripts/facts-check.ts` compares them).
  */
 export const composeYaml = `services:
   vuzon:
@@ -37,22 +37,25 @@ export const composeYaml = `services:
 volumes:
   vuzon-data:`;
 
-/** Quick-install commands from the README. */
+/**
+ * Quick-install commands from the README. They download the files attached to the latest release
+ * (the same version as the `latest` image), never `main`; GitHub serves `.env.example` as `env.example`.
+ */
 export const quickInstall = `$ mkdir vuzon && cd vuzon
-$ curl -fsSL -O https://raw.githubusercontent.com/KN990x/vuzon/main/docker-compose.yml \\
-    -O https://raw.githubusercontent.com/KN990x/vuzon/main/.env.example
+$ curl -fsSL -O https://github.com/KN990x/vuzon/releases/latest/download/docker-compose.yml \\
+    -o .env.example https://github.com/KN990x/vuzon/releases/latest/download/env.example
 $ cp .env.example .env`;
 
 export const envRequired = {
   en: `# The email domain you manage in Cloudflare, e.g. mydomain.dev
 DOMAIN=
 
-# Cloudflare API token (see the API token page)
+# Cloudflare API token (see the Cloudflare page)
 CF_API_TOKEN=`,
   es: `# El dominio de correo que gestionas en Cloudflare, p. ej. midominio.dev
 DOMAIN=
 
-# Token de API de Cloudflare (ver la página Token de API)
+# Token de API de Cloudflare (ver la página Cloudflare)
 CF_API_TOKEN=`,
 };
 

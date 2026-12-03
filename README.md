@@ -116,12 +116,12 @@ Give every service its own address (`netflix@yourdomain.com`, `shop@yourdomain.c
 
 ### Docker Compose
 
-**Quick install** (files from the [`main`](https://github.com/KN990x/vuzon/tree/main) branch):
+**Quick install** (files from the [latest release](https://github.com/KN990x/vuzon/releases/latest), the same version as the `latest` image):
 
 ```bash
 mkdir vuzon && cd vuzon
-curl -fsSL -O https://raw.githubusercontent.com/KN990x/vuzon/main/docker-compose.yml \
-  -O https://raw.githubusercontent.com/KN990x/vuzon/main/.env.example
+curl -fsSL -O https://github.com/KN990x/vuzon/releases/latest/download/docker-compose.yml \
+  -o .env.example https://github.com/KN990x/vuzon/releases/latest/download/env.example
 cp .env.example .env
 
 # Fill in DOMAIN and CF_API_TOKEN
@@ -140,7 +140,7 @@ Then **open the panel in a browser**: the first visit asks you to choose a usern
 
 **`.env` ships with empty values on purpose** — vuzon **will not start** until you fill in `DOMAIN` and `CF_API_TOKEN`. Those two are the whole file; there is no session secret to generate by hand any more (the panel makes its own, in the data volume) and no password to write down in plain text.
 
-**Manual:** put [`docker-compose.yml`](docker-compose.yml) and [`.env.example`](.env.example) in the same directory (from the repo, e.g. [raw `docker-compose.yml`](https://raw.githubusercontent.com/KN990x/vuzon/main/docker-compose.yml) and [raw `.env.example`](https://raw.githubusercontent.com/KN990x/vuzon/main/.env.example)), run **`cp .env.example .env`**, edit **`.env`**, then **`docker compose pull && docker compose up -d`**.
+**Manual:** put [`docker-compose.yml`](docker-compose.yml) and [`.env.example`](.env.example) in the same directory (attached to every release: [`docker-compose.yml`](https://github.com/KN990x/vuzon/releases/latest/download/docker-compose.yml) and [`env.example`](https://github.com/KN990x/vuzon/releases/latest/download/env.example), which GitHub serves without the leading dot), run **`cp .env.example .env`**, edit **`.env`**, then **`docker compose pull && docker compose up -d`**.
 
 Open **http://localhost:8001** (or `http://<server-ip>:<port>` on your LAN). Another host port: **`VUZON_PORT`** in `.env`.
 
@@ -324,12 +324,12 @@ Da a cada servicio su propia dirección (`netflix@tudominio.com`, `tienda@tudomi
 
 ### Docker Compose
 
-**Instalación rápida** (archivos desde la rama [`main`](https://github.com/KN990x/vuzon/tree/main)):
+**Instalación rápida** (archivos de la [última release](https://github.com/KN990x/vuzon/releases/latest), la misma versión que la imagen `latest`):
 
 ```bash
 mkdir vuzon && cd vuzon
-curl -fsSL -O https://raw.githubusercontent.com/KN990x/vuzon/main/docker-compose.yml \
-  -O https://raw.githubusercontent.com/KN990x/vuzon/main/.env.example
+curl -fsSL -O https://github.com/KN990x/vuzon/releases/latest/download/docker-compose.yml \
+  -o .env.example https://github.com/KN990x/vuzon/releases/latest/download/env.example
 cp .env.example .env
 
 # Rellena DOMAIN y CF_API_TOKEN
@@ -348,7 +348,7 @@ Después, **abre el panel en el navegador**: la primera visita te pide elegir us
 
 **`.env` viene con los valores vacíos a propósito** — vuzon **no arranca** hasta que rellenes `DOMAIN` y `CF_API_TOKEN`. Esos dos son todo el fichero: ya no hay ningún secreto de sesión que generar a mano (el panel se crea el suyo, en el volumen de datos) ni contraseña que apuntar en texto plano.
 
-**Manual:** coloca [`docker-compose.yml`](docker-compose.yml) y [`.env.example`](.env.example) en el mismo directorio (desde el repo, p. ej. [`docker-compose.yml` en raw](https://raw.githubusercontent.com/KN990x/vuzon/main/docker-compose.yml) y [`.env.example` en raw](https://raw.githubusercontent.com/KN990x/vuzon/main/.env.example)), ejecuta **`cp .env.example .env`**, edita **`.env`**, y luego **`docker compose pull && docker compose up -d`**.
+**Manual:** coloca [`docker-compose.yml`](docker-compose.yml) y [`.env.example`](.env.example) en el mismo directorio (van adjuntos a cada release: [`docker-compose.yml`](https://github.com/KN990x/vuzon/releases/latest/download/docker-compose.yml) y [`env.example`](https://github.com/KN990x/vuzon/releases/latest/download/env.example), que GitHub sirve sin el punto inicial), ejecuta **`cp .env.example .env`**, edita **`.env`**, y luego **`docker compose pull && docker compose up -d`**.
 
 Abre **http://localhost:8001** (o `http://<server-ip>:<port>` en tu LAN). Otro puerto del anfitrión: **`VUZON_PORT`** en `.env`.
 
