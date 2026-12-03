@@ -1,0 +1,11 @@
+# Secret scanning (gitleaks), run over the whole history by .github/workflows/apps.yml.
+# Every exception names the commit and the file it covers, so nothing new slips through it.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic SESSION_SECRET in an old unit-test fixture (the variable is no longer read)"
+condition = "AND"
+commits = ["e20ef0eddcb2f1a8fbc360d14bd023c25d1b01e0"]
+paths = ['''^src/server/tests/unit/placeholder-guard\.test\.js$''']
