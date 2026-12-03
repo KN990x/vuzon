@@ -30,7 +30,7 @@
     "!src/**/*.test.ts"
   ],
   "scripts": {
-    "lint": "oxlint",
+    "lint": "oxlint --deny-warnings",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc -p tsconfig.json"

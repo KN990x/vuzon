@@ -1246,7 +1246,8 @@ const jsonLd = [
     );
     new IntersectionObserver((entries) => {
       onScreen = entries[0]?.isIntersecting ?? true;
-      onScreen ? start() : stop();
+      if (onScreen) start();
+      else stop();
     }).observe(canvas);
 
     resize();

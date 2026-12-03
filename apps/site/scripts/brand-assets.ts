@@ -14,7 +14,14 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright') as typeof import('playwright');
+// Typed by hand: `playwright` is not a dependency (see above), so its types are not installed.
+type Page = {
+  setContent(html: string, options: { waitUntil: 'load' }): Promise<void>;
+  evaluate(fn: () => unknown): Promise<unknown>;
+  screenshot(options: { path: string }): Promise<unknown>;
+};
+type Browser = { newPage(options: { viewport: { width: number; height: number } }): Promise<Page>; close(): Promise<void> };
+const { chromium } = require('playwright') as { chromium: { launch(): Promise<Browser> } };
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const pub = (name: string) => `${root}public/${name}`;

@@ -63,6 +63,7 @@ export const rowDeleteButtonClass =
   + 'disabled:cursor-wait disabled:opacity-60 disabled:hover:text-cream/65 enabled:cursor-pointer';
 
 /** Disclosure (pencil) button of a row or card, amber while its editor is open. */
+// oxlint-disable-next-line react/only-export-components -- a class-name helper, no state: fast refresh is unaffected
 export function rowEditButtonClass(open: boolean): string {
   return 'flex-none transition-colors duration-200 disabled:cursor-wait disabled:opacity-60 '
     + `enabled:cursor-pointer ${open ? 'text-accent' : 'text-cream/65 hover:text-accent'}`;

@@ -56,15 +56,16 @@ interface FooterProps {
  * The cup stays an inline SVG: `img-src 'self' data:` still rules out their CDN badge,
  * and only `frame-src` was opened for the embed.
  *
- * The year is computed on every render so nobody has to touch it each January.
+ * The year is read when the panel loads, so nobody has to touch it each January.
  *
  * Layout (2026-12-03, same as the vuzon.cc footer): three pills, © always last. One line from
  * 480 px, where the three fit even in Spanish with touch padding (Ko-fi and GitHub on the left, © on the right); below that a 2-column grid with Ko-fi
  * across the top and GitHub | © under it, so a phone never leaves one pill alone on a row.
  */
+const year = new Date().getFullYear();
+
 export function Footer({ onOpenSupport }: FooterProps) {
   const { t } = useI18n();
-  const year = new Date().getFullYear();
 
   return (
     <footer className="safe-footer mx-auto grid max-w-[1180px] grid-cols-2 gap-2 font-mono text-[11px] min-[480px]:flex min-[480px]:items-center">

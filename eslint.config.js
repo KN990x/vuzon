@@ -29,7 +29,7 @@ export default [
   {
     files: ['src/server/**/*.js'],
     languageOptions: {
-      ecmaVersion: 2024,
+      ecmaVersion: 'latest',
       sourceType: 'module',
       globals: {
         ...globals.node,
@@ -43,7 +43,7 @@ export default [
   {
     files: ['packages/core/**/*.js'],
     languageOptions: {
-      ecmaVersion: 2024,
+      ecmaVersion: 'latest',
       sourceType: 'module',
       globals: {
         ...globals['shared-node-browser'],
@@ -65,7 +65,7 @@ export default [
   {
     files: ['scripts/**/*.mjs'],
     languageOptions: {
-      ecmaVersion: 2024,
+      ecmaVersion: 'latest',
       sourceType: 'module',
       globals: {
         ...globals.node,

@@ -2,18 +2,8 @@ import { Check } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { LOCALES } from '../i18n/locale';
 import type { Locale } from '../i18n/locale';
+import { useLocaleLabel } from '../i18n/locale-label';
 import { menuItemClass } from './primitives';
-
-const LOCALE_LABEL_KEY = {
-  en: 'language.en',
-  es: 'language.es',
-} as const;
-
-/** The name of a language, in the current one ("Spanish" / "Español"). */
-export function useLocaleLabel() {
-  const { t } = useI18n();
-  return (locale: Locale) => t(LOCALE_LABEL_KEY[locale]);
-}
 
 /**
  * The language rows of every language menu (header, account menu, a host's own picker).

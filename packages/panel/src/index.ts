@@ -41,7 +41,8 @@ export type { AccountMenuItem } from './components/AccountMenu';
 // Row style of the header menus, so a host's own menu (a zone switcher) matches them.
 export { menuItemClass } from './components/primitives';
 // The language rows of the panel's menus, for a host's own language picker.
-export { LanguageOptions, useLocaleLabel } from './components/LanguageOptions';
+export { LanguageOptions } from './components/LanguageOptions';
+export { useLocaleLabel } from './i18n/locale-label';
 export { PanelSkeleton } from './components/PanelSkeleton';
 export { ConfirmDialog } from './components/ConfirmDialog';
 export type { ConfirmRequest } from './components/ConfirmDialog';

@@ -15,7 +15,8 @@
     "preview": "wrangler dev --port 3041 --ip 127.0.0.1",
     "facts:check": "node scripts/facts-check.ts",
     "links:check": "node scripts/links-check.ts",
-    "check:all": "pnpm run build && pnpm run facts:check && pnpm run links:check"
+    "check:all": "pnpm run lint && pnpm run build && pnpm run facts:check && pnpm run links:check",
+    "lint": "oxlint --deny-warnings src scripts"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "oxlint": "^1.96.0",
     "typescript": "^6.0.3",
     "wrangler": "^4.170.0"
   }

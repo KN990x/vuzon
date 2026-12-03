@@ -3,7 +3,8 @@ import { Languages } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { LOCALES } from '../i18n/locale';
 import { useMenu } from '../lib/use-menu';
-import { LanguageOptions, useLocaleLabel } from './LanguageOptions';
+import { useLocaleLabel } from '../i18n/locale-label';
+import { LanguageOptions } from './LanguageOptions';
 import { iconButtonClass } from './primitives';
 
 /**
