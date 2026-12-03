@@ -203,6 +203,7 @@ Minimum: **`CF_API_TOKEN`** and **`DOMAIN`** — the panel login is not an envir
 | **`VUZON_PORT`** | Host TCP port mapped to the app (default **8001**). |
 | **`VUZON_DATA_DIR`** | Where the panel keeps its credentials (hashed) and its session key. Must be writable and survive restarts. The Docker image sets **`/app/data`**, where Compose mounts the **`vuzon-data`** volume; from source it defaults to **`./data`**. |
 | **`COOKIE_SECURE`** | Set to **`1`** so the session cookie is marked **`Secure`** (HTTPS / TLS-terminating proxy). **Off by default** so homelab HTTP (`http://localhost` / LAN IP) works. |
+| **`VUZON_ALLOWED_HOSTS`** | Extra host names the **setup wizard** may be opened from, comma-separated (a leading dot also allows subdomains: `.example.net`). Only the first-run setup checks it: IP addresses, `localhost`, single-label names (`nas`), `.local`, `.lan`, `.home.arpa`, `.internal`, `.ts.net`, and your **`DOMAIN`** with its subdomains already work. Needed only if you set the panel up through another public name; it stops a malicious web page from claiming an unconfigured panel through DNS rebinding. |
 
 **If autodetection from `DOMAIN` fails:** add both **`CF_ZONE_ID`** and **`CF_ACCOUNT_ID`** to your `.env` (they are not in the template — you only need them when the startup error asks for them). Autodetection also stops if two zones share the same name — the startup error says so.
 
@@ -411,6 +412,7 @@ Mínimo: **`CF_API_TOKEN`** y **`DOMAIN`** — el acceso al panel no es una vari
 | **`VUZON_PORT`** | Puerto TCP del anfitrión asignado a la app (por defecto **8001**). |
 | **`VUZON_DATA_DIR`** | Dónde guarda el panel sus credenciales (con hash) y su clave de sesión. Debe ser escribible y sobrevivir a los reinicios. La imagen Docker fija **`/app/data`**, donde Compose monta el volumen **`vuzon-data`**; desde el código fuente, por defecto **`./data`**. |
 | **`COOKIE_SECURE`** | Pon **`1`** para marcar la cookie de sesión como **`Secure`** (HTTPS / proxy con TLS). **Desactivado por defecto** para que funcione el HTTP de homelab (`http://localhost` / IP en la LAN). |
+| **`VUZON_ALLOWED_HOSTS`** | Nombres de host adicionales desde los que se puede abrir el **asistente de instalación**, separados por comas (un punto delante permite también los subdominios: `.example.net`). Solo lo comprueba la configuración inicial: las direcciones IP, `localhost`, los nombres de una sola etiqueta (`nas`), `.local`, `.lan`, `.home.arpa`, `.internal`, `.ts.net` y tu **`DOMAIN`** con sus subdominios ya funcionan. Solo hace falta si configuras el panel a través de otro nombre público; impide que una web maliciosa reclame un panel sin configurar mediante DNS rebinding. |
 
 **Si la autodetección a partir de `DOMAIN` falla:** añade **`CF_ZONE_ID`** y **`CF_ACCOUNT_ID`** a tu `.env` (no están en la plantilla: solo hacen falta si el error de arranque te los pide). La autodetección también se detiene si hay dos zonas con el mismo nombre — el error de arranque lo indica.
 

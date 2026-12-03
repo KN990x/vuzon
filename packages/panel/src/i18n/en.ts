@@ -227,6 +227,8 @@ export const en = {
   'error.auth.reconnect_required': 'Reconnect your Cloudflare account to continue.',
   'error.setup.already_done':
     'This panel is already set up. Sign in with the credentials you chose.',
+  'error.setup.host_not_allowed':
+    'For safety, the panel can only be set up from its IP address or a local name. Open it that way, or add this address to VUZON_ALLOWED_HOSTS and restart it.',
   'error.rate_limit.login': 'Too many sign-in attempts. Wait a moment and try again.',
   'error.rate_limit.credential': 'Too many attempts. Wait a moment and try again.',
   'error.rate_limit.api': 'Too many requests. Wait a moment and try again.',

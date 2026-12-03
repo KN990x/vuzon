@@ -8,6 +8,7 @@ import {
   createSetupRateLimiter,
 } from '../../platform/http/rate-limiters.js';
 import { SESSION_COOKIE_NAME } from '../../platform/session/middleware.js';
+import { createSetupHostPolicy, hostnameFromHostHeader } from '../../platform/http/setup-host-guard.js';
 import { loginBodySchema } from './login-body.js';
 import { passwordChangeBodySchema, setupBodySchema, usernameChangeBodySchema } from './setup-body.js';
 import {
@@ -25,6 +26,8 @@ export function registerAuthRoutes(app, {
   logoutLimiter = createLogoutRateLimiter(),
   setupLimiter = createSetupRateLimiter(),
   credentialVerifyLimiter = createCredentialVerifyRateLimiter(),
+  isSetupHostAllowed = createSetupHostPolicy(),
+  warn = console.warn,
 } = {}) {
   // Synchronous claim lock for the setup window. Node is single-threaded, so checking and
   // setting this flag in the same tick is atomic across handlers: the second concurrent
@@ -44,6 +47,21 @@ export function registerAuthRoutes(app, {
       return res.status(409).json({
         error: 'The panel is already set up',
         code: ERROR_CODES.SETUP_ALREADY_DONE,
+      });
+    }
+
+    // DNS rebinding: a page on a host name its author controls can reach this route as a
+    // same-origin request (see setup-host-guard.js). Checked after the 409, so a configured
+    // panel still answers the same thing whatever the host, and on the raw Host header.
+    if (!isSetupHostAllowed(req.headers.host)) {
+      const name = hostnameFromHostHeader(req.headers.host) || '(none)';
+      warn(
+        `Refused POST /api/setup for host "${name}". Open the panel by its IP address or a `
+          + 'local name to set it up, or add this host to VUZON_ALLOWED_HOSTS.',
+      );
+      return res.status(403).json({
+        error: 'The panel cannot be set up from this address',
+        code: ERROR_CODES.SETUP_HOST_NOT_ALLOWED,
       });
     }
 

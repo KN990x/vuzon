@@ -24,6 +24,7 @@ import {
   createSetupRateLimiter,
 } from '../platform/http/rate-limiters.js';
 import { createSameOriginGuard } from '../platform/http/same-origin-guard.js';
+import { createSetupHostPolicy } from '../platform/http/setup-host-guard.js';
 import { resolveDataDir } from '../platform/storage/data-dir.js';
 import { resolvePublicDir } from './resolve-public-dir.js';
 
@@ -159,6 +160,7 @@ export function createApp({
     logoutLimiter,
     setupLimiter,
     credentialVerifyLimiter,
+    isSetupHostAllowed: createSetupHostPolicy({ env }),
   });
   registerApiRoutes(app, { env, requireAuth, credentialStore, cloudflareClient, apiLimiter });
   // The /api JSON 404 must be registered BEFORE registerPageRoutes' SPA catch-all:

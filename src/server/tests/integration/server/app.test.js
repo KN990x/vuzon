@@ -2945,6 +2945,82 @@ test('HTTP integration: the setup wizard claims the panel exactly once', async (
   }
 });
 
+/**
+ * POST /api/setup with an explicit Host header. `fetch` (undici) silently replaces Host with
+ * the URL's, so the DNS-rebinding cases go through node:http.
+ */
+function postSetupWithHost(baseUrl, host, body) {
+  const url = new URL('/api/setup', baseUrl);
+  const payload = JSON.stringify(body);
+  return new Promise((resolve, reject) => {
+    const req = http.request({
+      hostname: url.hostname,
+      port: url.port,
+      path: url.pathname,
+      method: 'POST',
+      headers: {
+        Host: host,
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(payload),
+        // What a browser sends on a rebinding page: same origin as the forged host.
+        Origin: `http://${host}`,
+        'Sec-Fetch-Site': 'same-origin',
+      },
+    }, (res) => {
+      let text = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => { text += chunk; });
+      res.on('end', () => {
+        let json = null;
+        try { json = JSON.parse(text); } catch { /* not JSON */ }
+        resolve({ status: res.statusCode, json });
+      });
+    });
+    req.on('error', reject);
+    req.end(payload);
+  });
+}
+
+test('HTTP integration: only a local or allow-listed host can run the setup wizard', async (t) => {
+  const dataDir = tempDataDir(t);
+  const warnings = [];
+  const originalWarn = console.warn;
+  console.warn = (message) => warnings.push(String(message));
+  t.after(() => { console.warn = originalWarn; });
+
+  const { app } = createTestApp(t, {
+    env: { ...DIAGNOSTICS_ENV, VUZON_ALLOWED_HOSTS: 'panel.example.net' },
+    cloudflareClient: createMockCloudflareClient(),
+    sessionSecret: 'test-session-secret-32chars!!',
+    dataDir,
+  });
+  const { server, baseUrl } = await listen(app);
+  const body = { username: 'kn', password: SETUP_PASSWORD, passwordConfirm: SETUP_PASSWORD };
+
+  try {
+    resetSessionEpochForTests();
+
+    // A DNS-rebinding page: its own host name, re-pointed at the panel. Refused, nothing written.
+    const refused = await postSetupWithHost(baseUrl, 'rebind.attacker.example:8001', body);
+    assert.equal(refused.status, 403);
+    assert.equal(refused.json?.code, ERROR_CODES.SETUP_HOST_NOT_ALLOWED);
+    assert.equal(fs.existsSync(path.join(dataDir, 'auth.json')), false);
+    assert.ok(warnings.some((message) => message.includes('"rebind.attacker.example"')));
+
+    // The allow-listed name (and, by extension, every local one) claims it as before.
+    const claimed = await postSetupWithHost(baseUrl, 'panel.example.net', body);
+    assert.equal(claimed.status, 200);
+    assert.equal(fs.existsSync(path.join(dataDir, 'auth.json')), true);
+
+    // Once configured, every host gets the same 409: the guard reveals nothing more.
+    const after = await postSetupWithHost(baseUrl, 'rebind.attacker.example', body);
+    assert.equal(after.status, 409);
+    assert.equal(after.json?.code, ERROR_CODES.SETUP_ALREADY_DONE);
+  } finally {
+    server.close();
+  }
+});
+
 test('HTTP integration: concurrent setup claims yield exactly one 200', async (t) => {
   const dataDir = tempDataDir(t);
   const { app } = createTestApp(t, {
