@@ -4,7 +4,17 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Installable as an app (no service worker: the panel needs the network anyway). The
+         icons are @vuzon/panel's, copied byte for byte into public/ (repository-guard). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="vuzon" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- viewport-fit=cover lets the panel draw under the notch; theme.css pads with the
+         safe-area insets. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- Tints the mobile browser bar with the panel background instead of white. -->
     <meta name="theme-color" content="#0a0a0a" />
     <meta name="color-scheme" content="dark" />

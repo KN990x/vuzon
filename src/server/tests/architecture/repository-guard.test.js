@@ -116,6 +116,35 @@ test('brand: the self-hosted favicon is the panel package\'s, byte for byte', ()
   );
 });
 
+// The PNG app icons are rasterised from that favicon (packages/panel/scripts/icons.mjs) and
+// ship next to it; the self-hosted SPA serves copies for its web app manifest.
+const PANEL_ICONS = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+
+test('brand: the self-hosted app icons are the panel package\'s, byte for byte', () => {
+  for (const icon of PANEL_ICONS) {
+    const served = fs.readFileSync(path.join(repoRoot, 'src', 'web', 'public', icon));
+    const canonical = fs.readFileSync(path.join(repoRoot, 'packages', 'panel', 'src', icon));
+    assert.ok(
+      served.equals(canonical),
+      `src/web/public/${icon} drifted from packages/panel/src/${icon}: copy the package one over it.`,
+    );
+  }
+});
+
+test('brand: the web app manifest only lists icons that exist', () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, 'src', 'web', 'public', 'manifest.webmanifest'), 'utf8'),
+  );
+  assert.equal(manifest.name, 'vuzon');
+  assert.ok(manifest.icons.some((icon) => icon.purpose === 'maskable'), 'manifest needs a maskable icon');
+  for (const icon of manifest.icons) {
+    assert.ok(
+      fs.existsSync(path.join(repoRoot, 'src', 'web', 'public', icon.src.replace(/^\//, ''))),
+      `manifest.webmanifest lists ${icon.src}, which is not in src/web/public/`,
+    );
+  }
+});
+
 test('brand: the favicon uses the panel amber, not another brand palette', () => {
   const favicon = fs.readFileSync(panelFaviconPath, 'utf8');
   // theme.css in @vuzon/panel is the single source of the tokens.
@@ -170,7 +199,11 @@ test('frontend: public/ does not accumulate orphan assets', () => {
   // icons.svg (Bluesky, Discord, X…) was left over from the previous version and nobody
   // referenced it, yet it was copied into dist/ and served.
   const publicDir = path.join(repoRoot, 'src', 'web', 'public');
-  assert.deepEqual(fs.readdirSync(publicDir).sort(), ['favicon.svg']);
+  // The rest are the favicon, the manifest and the app icons it lists (all checked above).
+  assert.deepEqual(
+    fs.readdirSync(publicDir).sort(),
+    ['favicon.svg', 'manifest.webmanifest', ...PANEL_ICONS].sort(),
+  );
 });
 
 test('frontend: no framer-motion (the Toast animates with CSS)', () => {

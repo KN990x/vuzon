@@ -19,6 +19,10 @@
     ".": "./src/index.ts",
     "./theme.css": "./src/theme.css",
     "./favicon.svg": "./src/favicon.svg",
+    "./icon-192.png": "./src/icon-192.png",
+    "./icon-512.png": "./src/icon-512.png",
+    "./icon-maskable-512.png": "./src/icon-maskable-512.png",
+    "./apple-touch-icon.png": "./src/apple-touch-icon.png",
     "./package.json": "./package.json"
   },
   "files": [
