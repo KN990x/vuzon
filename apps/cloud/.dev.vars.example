@@ -1,0 +1,8 @@
+# Copy to .dev.vars and fill it in with hidden input (read -rs). .dev.vars is never committed
+# to git.
+# Cloudflare OAuth client (Manage Account → OAuth clients), private during development.
+OAUTH_CLIENT_ID=
+OAUTH_CLIENT_SECRET=
+# Keys that encrypt the tokens: JSON {"1":"<32 bytes in base64>"}. One key: openssl rand -base64 32.
+# To rotate, add {"2":"…"} without removing 1: encryption always uses the highest id.
+TOKEN_ENC_KEYS=

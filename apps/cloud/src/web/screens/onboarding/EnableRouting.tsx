@@ -1,0 +1,84 @@
+import { pillButtonClass } from '@vuzon/panel'
+import { useId, useState } from 'react'
+
+import { useCloudI18n } from '../../i18n'
+import type { ManagedZone, RoutingState } from '../../lib/cloud-api'
+import { AuthShell } from '../AuthShell'
+import { ApiErrorLine, quietActionClass, StepHeader } from './parts'
+
+/** The zone's Email Routing page in the Cloudflare dashboard. */
+export function routingDashboardUrl(zone: ManagedZone): string {
+  return `https://dash.cloudflare.com/${encodeURIComponent(zone.accountId)}/${encodeURIComponent(zone.name)}/email/routing/overview`
+}
+
+/**
+ * Enable Email Routing. If the domain already receives mail at another provider (foreign MX), the
+ * hosts are listed and it is not enabled without explicit confirmation: enabling replaces those MX.
+ * If the user unticked `zone-settings.write` when authorizing, vuzon cannot enable it: it offers to
+ * re-authorize, or to enable it in Cloudflare and check again.
+ */
+export function EnableRouting({
+  zone,
+  routing,
+  onEnable,
+  onRecheck,
+  busy,
+  error,
+}: {
+  zone: ManagedZone
+  routing: RoutingState
+  onEnable: (replaceForeignMx: boolean) => void
+  onRecheck: () => void
+  busy: boolean
+  error: unknown
+}) {
+  const { tc } = useCloudI18n()
+  const [confirmed, setConfirmed] = useState(false)
+  const confirmId = useId()
+  const foreign = routing.foreignMx.length > 0
+  const hosts = [...new Set(routing.foreignMx.map((record) => record.content))].join(', ')
+  if (!routing.hasPermission) {
+    return (
+      <AuthShell>
+        <StepHeader step={2} title={tc('cloud.onboarding.routing.title', { domain: zone.name })} lead={tc('cloud.onboarding.routing.lead')} />
+        <div className="mb-5 rounded-[10px] border border-accent-dark/40 bg-accent-dark/10 px-3 py-3" data-testid="routing-permission">
+          <h2 className="m-0 mb-1.5 text-[13px] font-semibold text-cream">{tc('cloud.onboarding.routing.permissionTitle')}</h2>
+          <p className="m-0 text-[12.5px] leading-relaxed text-cream/80">{tc('cloud.onboarding.routing.permissionLead')}</p>
+        </div>
+        <a href="/auth/login" className={`${pillButtonClass} block w-full py-2.5 text-center no-underline`}>
+          {tc('cloud.onboarding.routing.reauthorize')}
+        </a>
+        <a href={routingDashboardUrl(zone)} target="_blank" rel="noreferrer" className={`${quietActionClass} mt-2 block no-underline`}>
+          {tc('cloud.onboarding.routing.dashboard')}
+        </a>
+        <button type="button" className={quietActionClass} disabled={busy} onClick={onRecheck}>
+          {tc('cloud.onboarding.routing.recheck')}
+        </button>
+      </AuthShell>
+    )
+  }
+  return (
+    <AuthShell>
+      <StepHeader step={2} title={tc('cloud.onboarding.routing.title', { domain: zone.name })} lead={tc('cloud.onboarding.routing.lead')} />
+      <ApiErrorLine error={error} />
+      {foreign && (
+        <div className="mb-5 rounded-[10px] border border-accent-dark/40 bg-accent-dark/10 px-3 py-3" data-testid="foreign-mx">
+          <h2 className="m-0 mb-1.5 text-[13px] font-semibold text-cream">{tc('cloud.onboarding.routing.foreignTitle')}</h2>
+          <p className="m-0 mb-3 text-[12.5px] leading-relaxed text-cream/80">{tc('cloud.onboarding.routing.foreignLead', { hosts })}</p>
+          <label htmlFor={confirmId} className="flex cursor-pointer items-start gap-2 text-[12.5px] leading-relaxed text-cream">
+            <input id={confirmId} type="checkbox" className="mt-0.5" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
+            <span>{tc('cloud.onboarding.routing.foreignConfirm', { domain: zone.name })}</span>
+          </label>
+        </div>
+      )}
+      <button
+        type="button"
+        className={`${pillButtonClass} w-full py-2.5 disabled:cursor-not-allowed disabled:opacity-50`}
+        disabled={busy || (foreign && !confirmed)}
+        onClick={() => onEnable(foreign && confirmed)}
+      >
+        {tc('cloud.onboarding.routing.enable')}
+      </button>
+    </AuthShell>
+  )
+}

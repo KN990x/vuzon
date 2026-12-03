@@ -1,0 +1,64 @@
+/* Offline page (public/offline.html). The tokens are the ones from @vuzon/panel (theme.css). */
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  background: #0a0a0a;
+  color: #f4efe6;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  display: flex;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+.card {
+  max-width: 22rem;
+  text-align: center;
+}
+
+.mark {
+  display: block;
+  margin: 0 auto 1.25rem;
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+}
+
+p {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: rgba(244, 239, 230, 0.75);
+}
+
+.es {
+  color: rgba(244, 239, 230, 0.6);
+}
+
+.retry {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-top: 1rem;
+  padding: 0 1.5rem;
+  border-radius: 9999px;
+  background: #ff8a1e;
+  color: #0a0a0a;
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.retry:focus-visible {
+  outline: 2px solid #ff8a1e;
+  outline-offset: 3px;
+}

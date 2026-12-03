@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2024"],
+    "types": ["./worker-configuration.d.ts"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    // @vuzon/core is JavaScript with JSDoc: without this its imports would be `any`. Its JSDoc
+    // types are read (its code is not type-checked here: the package does that itself).
+    "allowJs": true,
+    "maxNodeModuleJsDepth": 2,
+    "noEmit": true
+  },
+  "include": ["src/worker/**/*.ts", "worker-configuration.d.ts"]
+}

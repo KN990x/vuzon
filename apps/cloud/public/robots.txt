@@ -1,0 +1,3 @@
+# app.vuzon.cc is the app, not a website: nothing to index (the website is vuzon.cc).
+User-agent: *
+Disallow: /

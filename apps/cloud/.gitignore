@@ -1,0 +1,25 @@
+# Secrets: never in git (the templates are the *.example files)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Dependencies and builds
+node_modules/
+dist/
+.wrangler/
+worker-configuration.d.ts
+
+# Tests
+test-results/
+playwright-report/
+coverage/
+.eslintcache
+
+# System
+.DS_Store
+
+# E2E build (pnpm test:e2e)
+dist-e2e/

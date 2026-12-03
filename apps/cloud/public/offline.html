@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Served by the service worker (src/web/pwa/sw.js) when a navigation fails while offline. No
+     inline scripts or styles: the CSP in _headers does not allow them. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/offline.css" />
+    <title>vuzon · Offline</title>
+  </head>
+  <body>
+    <main class="card">
+      <img class="mark" src="/favicon.svg" alt="" width="40" height="40" />
+      <h1>You’re offline</h1>
+      <p>vuzon needs a connection to talk to Cloudflare. Your aliases keep working meanwhile.</p>
+      <p lang="es" class="es">Sin conexión: vuzon necesita conexión para hablar con Cloudflare. Tus alias siguen funcionando.</p>
+      <a class="retry" href="/">Try again · Reintentar</a>
+    </main>
+  </body>
+</html>

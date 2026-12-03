@@ -1,0 +1,23 @@
+/*
+ * Self-hosted fonts (the CSP only allows font-src 'self'). Only latin and latin-ext: they cover both
+ * catalogues (en, es) and any diacritics a domain or a destination may carry.
+ * The same ones vuzon self-hosted imports (src/web/src/index.css).
+ */
+@import '@fontsource/space-grotesk/latin-400.css';
+@import '@fontsource/space-grotesk/latin-500.css';
+@import '@fontsource/space-grotesk/latin-700.css';
+@import '@fontsource/space-grotesk/latin-ext-400.css';
+@import '@fontsource/space-grotesk/latin-ext-500.css';
+@import '@fontsource/space-grotesk/latin-ext-700.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-500.css';
+@import '@fontsource/jetbrains-mono/latin-ext-400.css';
+@import '@fontsource/jetbrains-mono/latin-ext-500.css';
+
+@import 'tailwindcss';
+
+/* Design tokens and component styles: the panel's, no styles of our own. */
+@import '@vuzon/panel/theme.css';
+
+/* Tailwind does not scan dependencies: the panel components are sources too. */
+@source '../../node_modules/@vuzon/panel/src';

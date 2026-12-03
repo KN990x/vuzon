@@ -1,0 +1,95 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vuzon-cloud",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  // No nodejs_compat on purpose: @vuzon/core has to work without Node APIs.
+  // The app only lives on app.vuzon.cc: custom domain (Cloudflare creates the DNS record and the
+  // certificate on deploy; vuzon.cc is in this account). No workers.dev or preview URLs: they
+  // would be a second origin with other cookies and another redirect_uri, outside the CSP and OAuth.
+  "routes": [{ "pattern": "app.vuzon.cc", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  // Privacy (security review):
+  // - own logs yes (they only go through src/worker/lib/log.ts, with an allowlist);
+  // - invocation logs no: they store each request's URL, and the OAuth callback's carries
+  //   `code` and `state` (the /auth/login one, the Turnstile token);
+  // - traces no (they also carry the URL and timings of every subrequest);
+  // - `redact_query_string`: in case any of the above gets turned on, URLs go without a query.
+  "observability": {
+    "enabled": true,
+    "redact_query_string": true,
+    "logs": { "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
+  // The SPA (index.html + dist/client) is served by Workers Static Assets; the directory is set by
+  // @cloudflare/vite-plugin at build time. Only these routes go through the Worker; the rest is the
+  // SPA (any unknown route returns index.html). The SPA's CSP lives in `public/_headers`.
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/auth/*", "/healthz"]
+  },
+  // Secrets: `.dev.vars` locally and `wrangler secret put` in production. Declaring them
+  // here fixes the Env types without `wrangler types` looking at `.dev.vars`.
+  "secrets": { "required": ["OAUTH_CLIENT_ID", "OAUTH_CLIENT_SECRET", "TOKEN_ENC_KEYS"] },
+  "vars": {
+    "CF_API_BASE": "https://api.cloudflare.com/client/v4",
+    "CF_OAUTH_BASE": "https://dash.cloudflare.com",
+    // Turnstile on sign-in: empty = off. Turning it on takes more than this value.
+    "TURNSTILE_SITE_KEY": ""
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vuzon-cloud",
+      // Production D1 (region WEUR).
+      "database_id": "77fbb1b2-acd1-4237-956e-3bf881544903",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "CONNECTION_BROKER", "class_name": "ConnectionBroker" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ConnectionBroker"] }],
+  // Per-IP and per-user limits. `namespace_id` is an account-scoped integer.
+  "ratelimits": [
+    { "name": "RL_IP", "namespace_id": "3100", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_USER", "namespace_id": "3101", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // Daily cron (03:17 UTC): purges sessions, states and audit log, and records metrics.
+  "triggers": { "crons": ["17 3 * * *"] },
+  "env": {
+    // `CLOUDFLARE_ENV=e2e` (E2E and `pnpm dev:e2e`): the same Worker against the fake Cloudflare on 127.0.0.1:3102.
+    // What is not inherited between environments (vars and bindings) is repeated here.
+    "e2e": {
+      // Synthetic values, not secrets: this environment is never deployed and the fake Cloudflare
+      // accepts any client. They are vars so the E2E tests do not depend on `.dev.vars` (if it
+      // exists, its same-named keys override them, which is fine: the fake accepts anything).
+      // Empty `secrets`: not inherited, so no other `.dev.vars` key leaks into the E2E tests.
+      "secrets": { "required": [] },
+      "vars": {
+        "CF_API_BASE": "http://127.0.0.1:3102/client/v4",
+        "CF_OAUTH_BASE": "http://127.0.0.1:3102",
+        "TURNSTILE_SITE_KEY": "",
+        "OAUTH_CLIENT_ID": "e2e-client",
+        "OAUTH_CLIENT_SECRET": "e2e-secret",
+        "TOKEN_ENC_KEYS": "{\"1\":\"ZTJlLWtleS1lMmUta2V5LWUyZS1rZXktZTJlLWtleS0=\"}"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vuzon-cloud-e2e",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "CONNECTION_BROKER", "class_name": "ConnectionBroker" }]
+      },
+      "ratelimits": [
+        { "name": "RL_IP", "namespace_id": "3100", "simple": { "limit": 1000, "period": 60 } },
+        { "name": "RL_USER", "namespace_id": "3101", "simple": { "limit": 1000, "period": 60 } }
+      ]
+    }
+  }
+}
