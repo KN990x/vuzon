@@ -3,7 +3,7 @@ import { zodSlugError } from '../http/format-zod-error.js';
 
 /**
  * Cloudflare resource ids (zones, accounts, rules, addresses in paths).
- * The issue messages are slugs, not prose: see platform/http/format-zod-error.js.
+ * The issue messages are slugs, not prose: see `../http/format-zod-error.js`.
  */
 export const cloudflareResourceIdSchema = z.string({ error: zodSlugError('id.empty', 'id.charset') })
   .min(1, 'id.empty')

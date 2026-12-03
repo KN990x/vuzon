@@ -216,7 +216,7 @@ export const en = {
   'rule.action.worker': 'Worker: {value}',
   'rule.action.workerDefault': 'Email Worker',
 
-  // Server error codes (platform/http/error-codes.js) and the two the client raises
+  // Server error codes (@vuzon/core `http/error-codes.js`) and the ones the client raises
   // itself. Every code MUST have an entry: tests/architecture/error-codes-guard.test.js
   // fails CI otherwise.
   'error.unknown': 'Something went wrong',

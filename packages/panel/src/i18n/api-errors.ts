@@ -3,7 +3,7 @@ import type { MessageParams, Translator } from './locale';
 /**
  * Server error → text in the active language.
  *
- * The API answers `{ error, code, params? }` (src/server/platform/http/error-codes.js):
+ * The API answers `{ error, code, params? }` (codes in @vuzon/core `http/error-codes.js`):
  * `error` is an English fallback and `code` is what we render from. Anything this
  * catalogue does not know falls back to that English text, so a code added on the server
  * degrades to readable prose instead of a blank line.

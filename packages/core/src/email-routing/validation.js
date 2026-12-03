@@ -5,7 +5,7 @@ import { zodSlugError } from '../http/format-zod-error.js';
 export { cloudflareResourceIdSchema };
 
 // Every issue `message` is a stable slug, not prose: the panel is bilingual and the
-// wording the user reads is picked by the browser (platform/http/format-zod-error.js).
+// wording the user reads is picked by the browser (see `http/format-zod-error.js`).
 //
 // That includes the ones zod raises on its own. A schema declared as a bare `z.string()`
 // answers a missing or mistyped field with zod's built-in English ("Required", "Expected

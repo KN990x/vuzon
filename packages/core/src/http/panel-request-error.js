@@ -6,7 +6,7 @@
  * project invariant). This message is written by us, so it can travel intact to the client.
  *
  * The message is ENGLISH and only a fallback: what the user reads comes from `code` +
- * `params`, translated in the browser (see platform/http/error-codes.js).
+ * `params`, translated in the browser (see `error-codes.js`).
  */
 export class PanelRequestError extends Error {
   /**
