@@ -237,3 +237,17 @@ test('credential-store: auth.json is written owner-only (0600)', async (t) => {
   const mode = fs.statSync(path.join(dataDir, 'auth.json')).mode & 0o777;
   assert.equal(mode, 0o600, `expected 0600, got ${mode.toString(8)}`);
 });
+
+test('credential-store: the generation moves with every committed change, and only then', async (t) => {
+  const store = createCredentialStore({ dataDir: tempDataDir(t) });
+  const seen = [store.getGeneration()];
+  await store.save({ username: 'kn', password: PASSWORD });
+  seen.push(store.getGeneration());
+  await store.verify({ username: 'kn', password: PASSWORD });
+  seen.push(store.getGeneration());
+  await store.updatePassword('another-long-password');
+  seen.push(store.getGeneration());
+  await store.updateUsername('kn2');
+  seen.push(store.getGeneration());
+  assert.deepEqual(seen, [0, 1, 1, 2, 3]);
+});

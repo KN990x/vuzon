@@ -117,7 +117,14 @@ export function registerAuthRoutes(app, {
 
     // One check for both fields: the store runs the KDF even when the username does not
     // match, so the answer takes the same time either way.
-    if (!(await credentialStore.verify({ username, password }))) {
+    //
+    // The generation check closes a race with the account routes: `verify` checks a snapshot
+    // of the record and yields for the whole KDF, so a password change that completed in
+    // the meantime (revocation included) would otherwise be followed by a fresh session
+    // for the password it had just replaced.
+    const generation = credentialStore.getGeneration();
+    if (!(await credentialStore.verify({ username, password }))
+      || credentialStore.getGeneration() !== generation) {
       return res.status(401).json({
         error: 'Invalid credentials',
         code: ERROR_CODES.AUTH_INVALID_CREDENTIALS,
@@ -163,6 +170,10 @@ export function registerAuthRoutes(app, {
     // (`nextIssuedAt` guarantees a mark strictly above the one just set).
     revokeSessionsIssuedUntilNow();
     await credentialStore.updatePassword(body.newPassword);
+    // Again once the new hash is live: a login that verified the old password while it was
+    // being hashed got a stamp above the first mark (the login route only catches changes
+    // that commit before its own KDF finishes).
+    revokeSessionsIssuedUntilNow();
     req.session = {
       authenticated: true,
       issuedAt: nextIssuedAt(),
@@ -205,6 +216,8 @@ export function registerAuthRoutes(app, {
     // Revoke first (same reason as the password route), then persist the new name.
     revokeSessionsIssuedUntilNow();
     await credentialStore.updateUsername(body.newUsername);
+    // Second mark for the same reason as the password route.
+    revokeSessionsIssuedUntilNow();
     req.session = {
       authenticated: true,
       issuedAt: nextIssuedAt(),

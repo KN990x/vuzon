@@ -15,6 +15,7 @@ function inMemoryCredentialStore() {
   let record = { username: USERNAME, password: PASSWORD };
   return {
     isConfigured: () => true,
+    getGeneration: () => 0,
     getUsername: () => record.username,
     async save(next) {
       record = { ...next };

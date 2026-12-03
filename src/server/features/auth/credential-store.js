@@ -194,6 +194,19 @@ export function createCredentialStore({ dataDir }) {
   let writeQueue = Promise.resolve();
 
   /**
+   * Bumped every time the in-memory record changes. The login route reads it before and
+   * after `verify`: the KDF yields for ~100 ms, and a password or username change that
+   * lands in between must not let a login checked against the old record through.
+   */
+  let generation = 0;
+
+  /** @param {object} next */
+  function commit(next) {
+    record = next;
+    generation += 1;
+  }
+
+  /**
    * @template T
    * @param {() => T | Promise<T>} task
    * @returns {Promise<T>}
@@ -208,6 +221,11 @@ export function createCredentialStore({ dataDir }) {
     /** @returns {boolean} */
     isConfigured() {
       return record !== null;
+    },
+
+    /** @returns {number} Changes whenever the stored credentials do (see `commit`). */
+    getGeneration() {
+      return generation;
     },
 
     /** @returns {string} Empty string while the panel has no credentials. */
@@ -230,7 +248,7 @@ export function createCredentialStore({ dataDir }) {
           updatedAt: new Date().toISOString(),
         };
         writeRecordAtomically(filePath, next);
-        record = next;
+        commit(next);
       });
     },
 
@@ -251,7 +269,7 @@ export function createCredentialStore({ dataDir }) {
           updatedAt: new Date().toISOString(),
         };
         writeRecordAtomically(filePath, next);
-        record = next;
+        commit(next);
       });
     },
 
@@ -271,7 +289,7 @@ export function createCredentialStore({ dataDir }) {
           updatedAt: new Date().toISOString(),
         };
         writeRecordAtomically(filePath, next);
-        record = next;
+        commit(next);
       });
     },
 

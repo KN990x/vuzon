@@ -139,24 +139,30 @@ function sessionCookieHeaderFromResponse(res) {
  */
 function createTestCredentialStore({ username = 'testuser', password = 'test-secret-pass' } = {}) {
   let record = username ? { username: username.trim(), password: password.trim() } : null;
+  let generation = 0;
+  const commit = (next) => {
+    record = next;
+    generation += 1;
+  };
 
   return {
     isConfigured: () => record !== null,
+    getGeneration: () => generation,
     getUsername: () => record?.username ?? '',
     async save({ username: nextUser, password: nextPassword }) {
-      record = { username: nextUser.trim(), password: nextPassword };
+      commit({ username: nextUser.trim(), password: nextPassword });
     },
     async updatePassword(nextPassword) {
       if (record === null) {
         throw new Error('Cannot update the password before the panel has credentials');
       }
-      record = { ...record, password: nextPassword };
+      commit({ ...record, password: nextPassword });
     },
     async updateUsername(nextUser) {
       if (record === null) {
         throw new Error('Cannot update the username before the panel has credentials');
       }
-      record = { ...record, username: nextUser.trim() };
+      commit({ ...record, username: nextUser.trim() });
     },
     async verify({ username: candidateUser, password: candidatePassword }) {
       return record !== null
@@ -3183,6 +3189,114 @@ test('HTTP integration: re-running the setup after an auth.json reset revokes ol
         server.close(resolve);
       });
     }
+  }
+});
+
+/** A promise plus the function that settles it, to pause a store call mid-flight. */
+function gate() {
+  let open;
+  const opened = new Promise((resolve) => { open = resolve; });
+  return { opened, open };
+}
+
+function changePassword(baseUrl, cookie, currentPassword, newPassword) {
+  return fetch(`${baseUrl}/api/account/password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie },
+    body: JSON.stringify({ currentPassword, newPassword, newPasswordConfirm: newPassword }),
+  });
+}
+
+test('HTTP integration: a login whose check straddles a password change gets no session', async (t) => {
+  const store = createTestCredentialStore({ username: 'kn', password: SETUP_PASSWORD });
+  const loginPaused = gate();
+  const loginEntered = gate();
+  const verify = store.verify.bind(store);
+  let pauseNextLogin = false;
+  store.verify = async (credentials) => {
+    const result = await verify(credentials);
+    if (pauseNextLogin) {
+      // The old password checks out, then the KDF "takes" until the change has landed.
+      pauseNextLogin = false;
+      loginEntered.open();
+      await loginPaused.opened;
+    }
+    return result;
+  };
+
+  const { app } = createTestApp(t, {
+    env: { ...DIAGNOSTICS_ENV },
+    cloudflareClient: createMockCloudflareClient(),
+    sessionSecret: 'test-session-secret-32chars!!',
+    credentialStore: store,
+  });
+  const { server, baseUrl } = await listen(app);
+
+  try {
+    resetSessionEpochForTests();
+    const ownCookie = await loginAndGetCookie(baseUrl, 'kn', SETUP_PASSWORD);
+
+    pauseNextLogin = true;
+    const racingLogin = fetch(`${baseUrl}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'kn', password: SETUP_PASSWORD }),
+    });
+    await loginEntered.opened;
+
+    const changed = await changePassword(baseUrl, ownCookie, SETUP_PASSWORD, 'another-long-password');
+    assert.equal(changed.status, 200);
+
+    loginPaused.open();
+    const res = await racingLogin;
+    assert.equal(res.status, 401);
+    assert.equal((await readJson(res)).code, ERROR_CODES.AUTH_INVALID_CREDENTIALS);
+    assert.deepEqual(res.headers.getSetCookie(), []);
+  } finally {
+    server.close();
+  }
+});
+
+test('HTTP integration: a login that finishes while the new password is being stored is revoked', async (t) => {
+  const store = createTestCredentialStore({ username: 'kn', password: SETUP_PASSWORD });
+  const updatePaused = gate();
+  const updateEntered = gate();
+  const updatePassword = store.updatePassword.bind(store);
+  store.updatePassword = async (password) => {
+    // The change has already moved the revocation mark; the new hash is not live yet.
+    updateEntered.open();
+    await updatePaused.opened;
+    return updatePassword(password);
+  };
+
+  const { app } = createTestApp(t, {
+    env: { ...DIAGNOSTICS_ENV },
+    cloudflareClient: createMockCloudflareClient(),
+    sessionSecret: 'test-session-secret-32chars!!',
+    credentialStore: store,
+  });
+  const { server, baseUrl } = await listen(app);
+
+  try {
+    resetSessionEpochForTests();
+    const ownCookie = await loginAndGetCookie(baseUrl, 'kn', SETUP_PASSWORD);
+
+    const change = changePassword(baseUrl, ownCookie, SETUP_PASSWORD, 'another-long-password');
+    await updateEntered.opened;
+    // The old password still verifies, and its stamp lands above the first mark.
+    const racingCookie = await loginAndGetCookie(baseUrl, 'kn', SETUP_PASSWORD);
+
+    updatePaused.open();
+    const changed = await change;
+    assert.equal(changed.status, 200);
+    const callerCookie = sessionCookieHeaderFromResponse(changed);
+
+    const racing = await fetch(`${baseUrl}/api/me`, { headers: { Cookie: racingCookie } });
+    assert.equal(racing.status, 401, 'the session from the old password must not survive the change');
+    const caller = await fetch(`${baseUrl}/api/me`, { headers: { Cookie: callerCookie } });
+    assert.equal(caller.status, 200, 'the caller stays signed in');
+  } finally {
+    server.close();
   }
 });
 
