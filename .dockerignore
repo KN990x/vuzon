@@ -6,6 +6,9 @@
 **/node_modules
 **/dist
 
+# The hosted service and the website are not part of the self-hosted image.
+apps
+
 # Tests are not part of the image (also excluded from /prod by package `files`).
 src/server/tests
 packages/*/test
@@ -17,6 +20,9 @@ yarn-error.log*
 .env
 .env*
 !.env.example
+.dev.vars*
+.wrangler
+.astro
 .session_secret
 sessions
 # Local panel state — never part of the image.

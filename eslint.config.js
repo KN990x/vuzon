@@ -19,6 +19,10 @@ export default [
       'src/web/**',
       // TSX, linted by oxlint like the web shell.
       'packages/panel/**',
+      // The hosted service and the website have their own TypeScript/oxlint/astro checks.
+      'apps/**',
+      '**/.wrangler/**',
+      '**/.astro/**',
     ],
   },
   js.configs.recommended,

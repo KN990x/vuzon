@@ -17,6 +17,17 @@ yarn-error.log*
 sessions
 # Panel credentials (hashed) + session signing key, written at runtime
 data/
+# Worker local secrets (apps/cloud); only the template is tracked
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Worker / Astro local state and generated files
+.wrangler/
+.astro/
+dist-e2e/
+test-results/
+playwright-report/
 
 # Homelab / deploy secrets that tend to appear at the repo root
 .npmrc
