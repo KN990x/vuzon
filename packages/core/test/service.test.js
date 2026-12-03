@@ -63,6 +63,26 @@ test('service: a twin that appears during a create is rolled back', async () => 
   assert.equal(cf.state.rules.length, 1, 'only the other writer\'s rule is left');
 });
 
+test('service: a create whose recount fails still reports the created rule', async () => {
+  const cf = createFakeCloudflare();
+  let posted = false;
+  const flakyClient = {
+    ...cf.client,
+    async fetchCloudflare(path, method, body) {
+      const result = await cf.client.fetchCloudflare(path, method, body);
+      if (method === 'POST' && path.endsWith('/email/routing/rules')) posted = true;
+      return result;
+    },
+    async fetchAllCloudflare(path) {
+      if (posted && path.endsWith('/email/routing/rules')) throw new Error('Cloudflare did not respond in time');
+      return cf.client.fetchAllCloudflare(path);
+    },
+  };
+  const created = await serviceFor(cf, { cf: flakyClient }).createRule({ localPart: 'late', action: { type: 'drop' } });
+  assert.equal(created.matchers[0].value, 'late@example.com');
+  assert.equal(cf.state.rules.length, 1);
+});
+
 test('service: deleteAddress never deletes when usage cannot be checked', async () => {
   const cf = createFakeCloudflare();
   const address = cf.addDestination('dest@example.net');

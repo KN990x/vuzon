@@ -331,7 +331,14 @@ export function createEmailRoutingService({
         // Post-create recount: if another rule for the same matcher appeared (race across
         // processes, or Cloudflare already had a twin), roll back ours and surface the same
         // duplicate error the pre-check would have — never leave a silent blackhole.
-        const rulesAfter = await listRules();
+        // The rule exists by now: if the recount itself fails, report the creation as done
+        // rather than an error the user would retry into a "duplicate".
+        let rulesAfter;
+        try {
+          rulesAfter = await listRules();
+        } catch {
+          return apiRes;
+        }
         if (countRulesForAlias(rulesAfter, aliasEmail) > 1) {
           const createdId = typeof apiRes?.id === 'string' ? apiRes.id : null;
           if (createdId) {
