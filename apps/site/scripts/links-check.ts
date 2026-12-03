@@ -38,9 +38,10 @@ function urlOf(file: string): string {
   return rel.endsWith('index.html') ? `/${rel.slice(0, -'index.html'.length)}` : `/${rel}`;
 }
 
-// `&amp;` last: decoding it first turned `&amp;quot;` (a literal `&quot;`) into `"`.
-const decode = (value: string) =>
-  value.replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&#38;', '&').replaceAll('&amp;', '&');
+// One pass: chained replacements decode their own output (`&amp;quot;` or `&#38;amp;`, a
+// literal entity in the page, came out as `"` or `&`).
+const ENTITIES: Record<string, string> = { '&quot;': '"', '&#39;': "'", '&#38;': '&', '&amp;': '&' };
+const decode = (value: string) => value.replace(/&(?:quot|#39|#38|amp);/g, (entity) => ENTITIES[entity] ?? entity);
 
 const pages = new Map<string, string>();
 for (const file of htmlFiles(dist)) pages.set(urlOf(file), readFileSync(file, 'utf8'));
