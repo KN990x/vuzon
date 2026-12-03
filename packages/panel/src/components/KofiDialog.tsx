@@ -22,7 +22,7 @@ const KOFI_EMBED_URL = 'https://ko-fi.com/kn990x/?hidefeed=true&widget=true&embe
  */
 const KOFI_FRAME_HEIGHT = 712;
 
-/** Matches the leaving animation in index.css; the timer is only the net under it. */
+/** Matches the leaving animation in theme.css; the timer is only the net under it. */
 const CLOSE_ANIMATION_MS = 350;
 
 /**

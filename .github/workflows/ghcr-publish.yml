@@ -46,6 +46,6 @@ jobs:
       image: ghcr.io/kn990x/vuzon
       tag: ${{ github.event.release.tag_name || inputs.tag }}
       push: ${{ github.event_name == 'release' || inputs.push == true }}
-      # `pnpm run release:prep <version>` keeps the three manifests in step with the tag.
+      # `pnpm run release:prep <version>` keeps the five manifests in step with the tag.
       version-file: package.json
       release-assets: docker-compose.yml .env.example

@@ -126,8 +126,8 @@ export function registerGracefulShutdown(server, {
     });
 
     // No `closeIdleConnections()` here on purpose. Since Node 19 `server.close()` already
-    // drops idle keep-alive sockets by itself — measured at ~1ms on the Node 24 this
-    // project requires — so calling it would be a no-op dressed up as a fix. What
+    // drops idle keep-alive sockets by itself — measured at ~1ms (on Node 24;
+    // the project now requires 26) — so calling it would be a no-op dressed up as a fix. What
     // `close()` genuinely waits for is IN-FLIGHT requests, and waiting for those is the
     // entire point of a graceful shutdown; the force-timer above is what bounds it.
   };
