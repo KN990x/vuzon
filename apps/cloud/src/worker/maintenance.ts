@@ -22,19 +22,31 @@ export async function runDailyPurge(db: D1Database, now = Date.now()): Promise<P
 
 /** The cron does not touch purchases newer than this: the SPA polling takes care of those. */
 export const SWEEP_MIN_AGE_MS = 5 * 60 * 1000
+/**
+ * Nor purchases submitted longer ago than this: by then Cloudflare has long settled them, and what
+ * is still open is a dead connection or a zone that never appeared. The SPA still resolves them when
+ * the user opens the purchase, and the zone can be added by hand.
+ */
+export const SWEEP_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
+export const SWEEP_BATCH = 50
 
 /**
  * Backup for the SPA polling: submitted purchases whose outcome is still unknown (`pending`, `unknown`)
  * or completed ones whose zone has not been added yet. It only asks Cloudflare; it never buys again. A
  * failure on one (e.g. the user's connection expired) does not stop the others.
+ *
+ * Least recently checked first, and every row checked is stamped (`updated_at`), so rows that keep
+ * failing rotate to the back instead of filling the batch on every run.
  */
 export async function runPurchaseSweep(env: Env, now = Date.now()): Promise<{ checked: number; failed: number }> {
+  // @change Rotating order plus an age cap: ordering by `submitted_at` let 50 stuck rows starve every newer purchase.
   const { results } = await env.DB.prepare(
     `SELECT * FROM domain_purchases
-     WHERE (state IN ('pending', 'unknown') OR (state = 'succeeded' AND zone_id IS NULL)) AND submitted_at <= ?1
-     ORDER BY submitted_at LIMIT 50`,
+     WHERE (state IN ('pending', 'unknown') OR (state = 'succeeded' AND zone_id IS NULL))
+       AND submitted_at <= ?1 AND submitted_at > ?2
+     ORDER BY updated_at LIMIT ?3`,
   )
-    .bind(now - SWEEP_MIN_AGE_MS)
+    .bind(now - SWEEP_MIN_AGE_MS, now - SWEEP_MAX_AGE_MS, SWEEP_BATCH)
     .all<PurchaseRow>()
   let failed = 0
   for (const row of results) {
@@ -43,6 +55,7 @@ export async function runPurchaseSweep(env: Env, now = Date.now()): Promise<{ ch
     } catch {
       failed += 1
     }
+    await env.DB.prepare('UPDATE domain_purchases SET updated_at = ?2 WHERE id = ?1 AND updated_at < ?2').bind(row.id, now).run()
   }
   return { checked: results.length, failed }
 }

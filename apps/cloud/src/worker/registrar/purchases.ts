@@ -120,17 +120,26 @@ export async function listPurchases(db: D1Database, userId: string): Promise<Pur
   return results
 }
 
-async function setState(db: D1Database, id: string, state: PurchaseState, extra: { errorCode?: string | null; zoneId?: string } = {}) {
+/**
+ * Moves a purchase to `state`. Final states are final: a `failed`, `pending` or `unknown` write only
+ * lands on a row that is still in flight, so a slower poll and the cron (or two tabs) racing on the
+ * same row can never undo a `succeeded`. `succeeded` is always accepted: it is Cloudflare saying the
+ * domain was bought (money was spent), and it also carries the zone once it appears.
+ * Returns whether the row changed; callers read the row again either way.
+ */
+async function setState(db: D1Database, id: string, state: PurchaseState, extra: { errorCode?: string | null; zoneId?: string } = {}): Promise<boolean> {
   const now = Date.now()
   const final = state === 'succeeded' || state === 'failed'
-  await db
+  // @change Guarded on the current state: an unguarded UPDATE let a stale poll turn `succeeded` back into `pending`.
+  const result = await db
     .prepare(
       `UPDATE domain_purchases SET state = ?2, error_code = COALESCE(?3, error_code), zone_id = COALESCE(?4, zone_id),
          completed_at = CASE WHEN ?5 = 1 THEN COALESCE(completed_at, ?6) ELSE completed_at END, updated_at = ?6
-       WHERE id = ?1`,
+       WHERE id = ?1 AND (?2 = 'succeeded' OR state NOT IN ('succeeded', 'failed'))`,
     )
     .bind(id, state, extra.errorCode ?? null, extra.zoneId ?? null, final ? 1 : 0, now)
     .run()
+  return (result.meta.changes ?? 0) > 0
 }
 
 /**

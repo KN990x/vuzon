@@ -1,8 +1,10 @@
 import { env } from 'cloudflare:test'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { runDailyPurge, runPurchaseSweep } from '../src/worker/maintenance'
-import { NOT_FOUND_GRACE_MS } from '../src/worker/registrar/purchases'
+import { cloudflareClientFor } from '../src/worker/cf/connection'
+import { runDailyPurge, runPurchaseSweep, SWEEP_MAX_AGE_MS } from '../src/worker/maintenance'
+import { NOT_FOUND_GRACE_MS, refreshPurchase, type PurchaseRow } from '../src/worker/registrar/purchases'
+import { createUser } from './helpers'
 import type { FakeCloudflare, FakeScenario } from './fake-cloudflare/handler'
 import { Browser, useFakeCloudflare } from './oauth-flow'
 
@@ -310,6 +312,53 @@ describe('purchases with an unknown outcome', () => {
     fake.completeRegistration('slow.dev', 'succeeded')
     await runPurchaseSweep(env, Date.now() + 10 * 60 * 1000)
     expect((await browser.json('GET', '/api/zones')).body.result.map((zone: { name: string }) => zone.name)).toContain('slow.dev')
+  })
+})
+
+describe('purchase state races', () => {
+  it('a stale poll never takes a succeeded purchase back to pending', async () => {
+    const { fake, browser } = await withRegistrar({ registrar: { registerServerError: true } })
+    const quoted = await quote(browser, 'race.dev')
+    const id = quoted.body.result.id as string
+    await buy(browser, id)
+    // Snapshot of the row as a slower poll (or the cron) read it, while it was still unknown.
+    const stale = (await env.DB.prepare('SELECT * FROM domain_purchases WHERE id = ?1').bind(id).first<PurchaseRow>())!
+    expect(stale.state).toBe('unknown')
+    fake.completeRegistration('race.dev', 'succeeded')
+    expect((await browser.json('GET', `/api/registrar/purchases/${id}`)).body.result.state).toBe('succeeded')
+    // Cloudflare answers the stale check with "in progress": the write must not land.
+    fake.state.registrations.set('race.dev', { state: 'in_progress', createdAt: new Date().toISOString(), accountId: 'acc_0001' })
+    await refreshPurchase(env, cloudflareClientFor(env, stale.user_id), stale)
+    const row = await env.DB.prepare('SELECT state FROM domain_purchases WHERE id = ?1').bind(id).first<{ state: string }>()
+    expect(row?.state).toBe('succeeded')
+  })
+})
+
+async function stuckPurchase(userId: string, submittedAt: number) {
+  const id = crypto.randomUUID()
+  await env.DB.prepare(
+    `INSERT INTO domain_purchases (id, user_id, account_id, domain, currency, registration_amount, renewal_amount,
+       idempotency_key, state, created_at, updated_at, submitted_at)
+     VALUES (?1, ?2, 'acc_none', ?3, 'USD', '10.00', '10.00', ?4, 'unknown', ?5, 0, ?5)`,
+  )
+    .bind(id, userId, `${id}.dev`, crypto.randomUUID(), submittedAt)
+    .run()
+  return id
+}
+const updatedAt = async (id: string) =>
+  (await env.DB.prepare('SELECT updated_at FROM domain_purchases WHERE id = ?1').bind(id).first<{ updated_at: number }>())?.updated_at
+
+describe('purchase sweep order', () => {
+  it('stamps every row it checks, so failing rows rotate to the back; skips purchases older than the cap', async () => {
+    const now = Date.now() + 60 * 60 * 1000
+    // No connection: every check of these rows fails.
+    const userId = await createUser()
+    const recent = await stuckPurchase(userId, now - 60 * 60 * 1000)
+    const ancient = await stuckPurchase(userId, now - SWEEP_MAX_AGE_MS - 1)
+    const summary = await runPurchaseSweep(env, now)
+    expect(summary.failed).toBeGreaterThanOrEqual(1)
+    expect(await updatedAt(recent)).toBe(now)
+    expect(await updatedAt(ancient)).toBe(0)
   })
 })
 
