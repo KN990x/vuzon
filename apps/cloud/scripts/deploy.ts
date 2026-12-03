@@ -1,0 +1,153 @@
+// `pnpm run deploy` (from the repository root): deploys `origin/main` to the production Worker.
+// It is the only way to deploy; there is no token in CI.
+//
+//   1. Refuses unless both workflows (CI and Apps) passed on that exact commit.
+//   2. Checks the commit out in a clean worktree (no local secrets, no stale build output) and
+//      installs from the lockfile.
+//   3. Runs the app's `check` (which builds) and strips any `.dev.vars` copy from the build.
+//   4. Records the rollback points: the D1 Time Travel bookmark and the live Worker version.
+//   5. Applies the remote D1 migrations (always backward compatible: expand, then contract).
+//   6. `wrangler deploy`, then the production smoke test.
+//   7. Writes `<git-common-dir>/deploy/last.json` and prints how to roll back.
+//
+// Usage: pnpm run deploy [--force]   (--force: even if that commit is already the last deploy)
+import { execFileSync, spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+
+const PLACEHOLDER_DATABASE_ID = '00000000-0000-0000-0000-000000000000'
+const DATABASE = 'vuzon-cloud'
+const REQUIRED_WORKFLOWS = ['CI', 'Apps']
+
+const force = process.argv.includes('--force')
+const log = (message: string) => console.log(`[deploy] ${message}`)
+const fail = (message: string): never => {
+  console.error(`[deploy] ✗ ${message}`)
+  process.exit(1)
+}
+
+const read = (bin: string, args: string[], cwd?: string): string =>
+  execFileSync(bin, args, { encoding: 'utf8', cwd, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+const step = (bin: string, args: string[], cwd: string): boolean => spawnSync(bin, args, { cwd, stdio: 'inherit' }).status === 0
+
+const root = read('git', ['rev-parse', '--show-toplevel'])
+const commonDir = path.resolve(root, read('git', ['rev-parse', '--git-common-dir'], root))
+const recordFile = path.join(commonDir, 'deploy', 'last.json')
+const worktree = path.join(commonDir, 'deploy', 'worktree')
+
+/** `database_id` of the production D1 (the top-level one in wrangler.jsonc). */
+function productionDatabaseId(file: string): string | null {
+  // JSONC: drop the `//` comments that are not inside a string.
+  const json = readFileSync(file, 'utf8').replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*/g, (_match, string?: string) => string ?? '')
+  const config = JSON.parse(json) as { d1_databases?: { binding?: string; database_id?: string }[] }
+  return config.d1_databases?.find((db) => db.binding === 'DB')?.database_id ?? null
+}
+
+type Run = { workflowName: string; status: string; conclusion: string; createdAt: string }
+
+/** Both workflows must have a finished, successful run on the commit (the latest one counts). */
+function requireGreenWorkflows(sha: string): void {
+  const runs = JSON.parse(
+    read('gh', ['run', 'list', '--commit', sha, '--limit', '50', '--json', 'workflowName,status,conclusion,createdAt'], root),
+  ) as Run[]
+  for (const name of REQUIRED_WORKFLOWS) {
+    const latest = runs.filter((run) => run.workflowName === name).toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+    if (!latest) fail(`no ${name} run on ${sha.slice(0, 7)}: push it and wait for the workflows.`)
+    else if (latest.status !== 'completed') fail(`${name} is still running on ${sha.slice(0, 7)}: wait for it (gh run watch).`)
+    else if (latest.conclusion !== 'success') fail(`${name} is ${latest.conclusion} on ${sha.slice(0, 7)}: not deploying.`)
+  }
+}
+
+function liveVersion(cwd: string): string | null {
+  try {
+    const status = JSON.parse(read('pnpm', ['exec', 'wrangler', 'deployments', 'status', '--env=', '--json'], cwd)) as {
+      versions?: { version_id: string; percentage: number }[]
+    }
+    return status.versions?.find((version) => version.percentage === 100)?.version_id ?? null
+  } catch {
+    return null
+  }
+}
+
+function d1Bookmark(cwd: string): string {
+  const info = JSON.parse(read('pnpm', ['exec', 'wrangler', 'd1', 'time-travel', 'info', DATABASE, '--json'], cwd)) as { bookmark?: string }
+  if (!info.bookmark) fail('could not read the D1 Time Travel bookmark: not deploying without a way back.')
+  return info.bookmark as string
+}
+
+// --- 1. What to deploy, and whether it may be deployed
+
+read('git', ['fetch', 'origin', 'main', '--quiet'], root)
+const sha = read('git', ['rev-parse', 'origin/main'], root)
+const short = sha.slice(0, 7)
+
+const last = existsSync(recordFile) ? (JSON.parse(readFileSync(recordFile, 'utf8')) as { sha?: string; date?: string }) : null
+if (last?.sha === sha && !force) {
+  log(`origin/main (${short}) is already deployed (${last.date}). Nothing to do (--force to repeat).`)
+  process.exit(0)
+}
+
+requireGreenWorkflows(sha)
+
+// --- 2. Clean worktree at that commit
+
+if (existsSync(worktree)) {
+  spawnSync('git', ['worktree', 'remove', '--force', worktree], { cwd: root, stdio: 'ignore' })
+  rmSync(worktree, { recursive: true, force: true })
+}
+read('git', ['worktree', 'prune'], root)
+mkdirSync(path.dirname(worktree), { recursive: true })
+read('git', ['worktree', 'add', '--detach', worktree, sha], root)
+// Removed on every way out, `fail` (process.exit) included.
+process.on('exit', () => {
+  spawnSync('git', ['worktree', 'remove', '--force', worktree], { cwd: root, stdio: 'ignore' })
+})
+const app = path.join(worktree, 'apps', 'cloud')
+
+{
+  const databaseId = productionDatabaseId(path.join(app, 'wrangler.jsonc'))
+  if (!databaseId || databaseId === PLACEHOLDER_DATABASE_ID) fail('the production D1 has no real id in wrangler.jsonc.')
+
+  log(`deploying origin/main ${short} from a clean worktree.`)
+  if (!step('pnpm', ['install', '--frozen-lockfile', '--prefer-offline', '--filter', '@vuzon/cloud...'], worktree)) {
+    fail('`pnpm install` failed in the worktree.')
+  }
+
+  // --- 3. Check and build
+
+  if (!step('pnpm', ['run', 'check'], app)) fail('`check` failed: not deploying.')
+  if (!step('node', ['scripts/build-guard.ts', '--strip'], app)) fail('the build guard found secrets: not deploying.')
+
+  // --- 4. Rollback points
+
+  const bookmark = d1Bookmark(app)
+  const previousVersion = liveVersion(app)
+  log(`D1 bookmark before the migrations: ${bookmark}`)
+  log(`live Worker version before the deploy: ${previousVersion ?? '(unknown)'}`)
+
+  // --- 5 and 6. Migrations, deploy, smoke test
+
+  if (!step('pnpm', ['exec', 'wrangler', 'd1', 'migrations', 'apply', 'DB', '--env=', '--remote'], app)) {
+    fail('the remote D1 migrations failed: production still runs the previous version. Fix it and rerun `pnpm run deploy`.')
+  }
+  if (!step('pnpm', ['exec', 'wrangler', 'deploy', '--env='], app)) {
+    fail('`wrangler deploy` failed (the migrations are applied; they are backward compatible). Rerun `pnpm run deploy`.')
+  }
+  const version = liveVersion(app)
+
+  // Record before the smoke test: if it fails, the record still says what is live and how to go back.
+  mkdirSync(path.dirname(recordFile), { recursive: true })
+  writeFileSync(recordFile, `${JSON.stringify({ sha, date: new Date().toISOString(), version, previousVersion, bookmark }, null, 2)}\n`)
+
+  const rollback = [
+    previousVersion ? `    Worker: cd apps/cloud && pnpm exec wrangler rollback ${previousVersion} --env=` : '    Worker: previous version unknown (wrangler deployments list --env=)',
+    `    D1:     cd apps/cloud && pnpm exec wrangler d1 time-travel restore ${DATABASE} --bookmark=${bookmark}`,
+  ].join('\n')
+
+  if (!step('node', ['scripts/prod-smoke.ts'], app)) {
+    fail(`the production smoke test failed after deploying ${short}. To roll back:\n${rollback}`)
+  }
+
+  log(`✅ origin/main ${short} deployed (version ${version ?? 'unknown'}). Record: ${recordFile}`)
+  log(`To roll back:\n${rollback}`)
+}
