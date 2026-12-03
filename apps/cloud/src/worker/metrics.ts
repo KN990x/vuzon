@@ -122,7 +122,7 @@ export async function runDailyMetrics(db: D1Database, now = Date.now(), accountU
   const metrics: Record<string, number> = {
     'users.total': await count('SELECT COUNT(*) AS n FROM users'),
     'users.new': await count('SELECT COUNT(*) AS n FROM users WHERE created_at >= ?1 AND created_at < ?2', from, to),
-    'auth.logins': await audited('auth.login'),
+    'auth.logins': await count(`SELECT COUNT(*) AS n FROM audit_log WHERE action = 'auth.login' AND outcome = 'ok' AND created_at >= ?1 AND created_at < ?2`, from, to),
     'connections.active': await count(`SELECT COUNT(*) AS n FROM cf_connections WHERE status = 'active'`),
     'sessions.total': await count('SELECT COUNT(*) AS n FROM sessions'),
     'zones.total': await count('SELECT COUNT(*) AS n FROM user_zones'),
