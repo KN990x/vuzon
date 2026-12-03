@@ -75,6 +75,7 @@ export function unregistrableReasonCode(item) {
  * What Cloudflare's error text means, by keyword. The text itself never reaches the
  * client (it is matched, then dropped); the match only picks the code.
  */
+/** @type {ReadonlyArray<[RegExp, string]>} */
 const ERROR_PATTERNS = [
   [/payment method|no default payment|billing (profile|information)/i, ERROR_CODES.REGISTRAR_PAYMENT_METHOD_MISSING],
   [/payment|charge|card|declined|insufficient funds/i, ERROR_CODES.REGISTRAR_PAYMENT_FAILED],

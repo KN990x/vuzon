@@ -82,7 +82,8 @@ export function zodSlugError(requiredSlug, invalidSlug = requiredSlug) {
  * @returns {Array<{ field: string, code: string }>}
  */
 export function collectZodIssues(error) {
-  if (!Array.isArray(error?.issues)) {
+  const candidate = /** @type {{ issues?: unknown } | null | undefined} */ (error);
+  if (!Array.isArray(candidate?.issues)) {
     return [];
   }
 
@@ -90,7 +91,7 @@ export function collectZodIssues(error) {
   // value, so `value: 'a@b.com'` on a forward action reports `action.forward_single` twice.
   // The same slug on the same field says nothing new: keep the first one.
   const seen = new Set();
-  return error.issues.flatMap((issue) => {
+  return candidate.issues.flatMap((issue) => {
     const path = issue.path?.[0];
     const field = typeof path === 'string' ? path : '';
     const code = typeof issue.message === 'string' ? issue.message : '';

@@ -46,7 +46,9 @@ export function findForeignMxRecords(records) {
  * @returns {{ enabled: boolean, status: string, name: string | null }}
  */
 export function normalizeRoutingSettings(settings) {
-  const raw = settings && typeof settings === 'object' ? settings : {};
+  const raw = /** @type {{ enabled?: unknown, status?: unknown, name?: unknown }} */ (
+    settings && typeof settings === 'object' ? settings : {}
+  );
   return {
     enabled: raw.enabled === true,
     // `ready`, `unconfigured`, `misconfigured`, `misconfigured/locked`, `unlocked`… kept as

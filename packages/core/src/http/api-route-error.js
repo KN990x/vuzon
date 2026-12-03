@@ -18,12 +18,13 @@ const GENERIC_CLOUDFLARE_CLIENT_MSG = 'Could not complete the operation with Clo
  * @returns {{ status: number, message: string, code: string } | null}
  */
 function resolveBodyParserError(err) {
-  const type = typeof err?.type === 'string' ? err.type : '';
+  const candidate = /** @type {{ type?: unknown, status?: unknown, statusCode?: unknown } | null | undefined} */ (err);
+  const type = typeof candidate?.type === 'string' ? candidate.type : '';
   if (!type.startsWith('entity.') && !type.startsWith('encoding.')) {
     return null;
   }
 
-  const status = Number(err.status ?? err.statusCode);
+  const status = Number(candidate.status ?? candidate.statusCode);
   if (!Number.isFinite(status) || status < 400 || status >= 500) {
     return null;
   }

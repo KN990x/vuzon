@@ -4,7 +4,7 @@ import { cloudflareRuleSchema } from '../cloudflare/schemas.js';
 /**
  * Validated Cloudflare rule, or 502 when the response does not have the expected shape.
  * @param {unknown} rule
- * @returns {Record<string, unknown>}
+ * @returns {Record<string, unknown> & { enabled?: boolean }}
  */
 export function parseCloudflareRule(rule) {
   const parsed = cloudflareRuleSchema.safeParse(rule);

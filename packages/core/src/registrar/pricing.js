@@ -72,8 +72,9 @@ export function normalizePricing(pricing) {
   if (!pricing || typeof pricing !== 'object') {
     return null;
   }
-  const registration = normalizePrice(pricing.registration_cost, pricing.currency);
-  const renewal = normalizePrice(pricing.renewal_cost, pricing.currency);
+  const raw = /** @type {{ currency?: unknown, registration_cost?: unknown, renewal_cost?: unknown }} */ (pricing);
+  const registration = normalizePrice(raw.registration_cost, raw.currency);
+  const renewal = normalizePrice(raw.renewal_cost, raw.currency);
   return registration && renewal ? { registration, renewal } : null;
 }
 

@@ -13,14 +13,14 @@ export const PURCHASE_STATES = Object.freeze({
   UNKNOWN: 'unknown',
 });
 
-const STATE_ALIASES = new Map([
+const STATE_ALIASES = new Map(/** @type {Array<[string, 'in_progress' | 'succeeded' | 'failed']>} */ ([
   ...['pending', 'in_progress', 'processing', 'queued', 'submitted', 'registering', 'running']
     .map((value) => [value, PURCHASE_STATES.IN_PROGRESS]),
   ...['succeeded', 'success', 'successful', 'completed', 'complete', 'registered', 'active']
     .map((value) => [value, PURCHASE_STATES.SUCCEEDED]),
   ...['failed', 'failure', 'error', 'errored', 'rejected', 'cancelled', 'canceled']
     .map((value) => [value, PURCHASE_STATES.FAILED]),
-]);
+]));
 
 /**
  * @param {unknown} value Cloudflare's `state` (or `status`) string.

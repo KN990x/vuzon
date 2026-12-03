@@ -12,8 +12,7 @@
     "build": "pnpm --filter @vuzon/web run build",
     "check": "pnpm run check:selfhost && pnpm run check:apps",
     "check:apps": "pnpm --filter @vuzon/site run check:all && pnpm --filter @vuzon/cloud run check",
-    "check:selfhost": "pnpm run build && pnpm run check:syntax && pnpm run lint && pnpm --filter @vuzon/panel run typecheck && pnpm run test && pnpm --filter @vuzon/panel --filter @vuzon/web run test",
-    "check:syntax": "find src/server packages -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 node --check",
+    "check:selfhost": "pnpm run build && pnpm run lint && pnpm --filter @vuzon/core --filter @vuzon/panel run typecheck && pnpm run test",
     "deploy:worker": "node apps/cloud/scripts/deploy.ts",
     "dev": "pnpm --parallel --filter @vuzon/server --filter @vuzon/web run dev",
     "dev:cloud": "pnpm --filter @vuzon/cloud run dev",
@@ -21,7 +20,7 @@
     "lint": "eslint src/server packages scripts eslint.config.js && pnpm --filter @vuzon/web --filter @vuzon/panel run lint",
     "release:prep": "node scripts/release-prep.mjs",
     "start": "pnpm run build && pnpm --filter @vuzon/server run start",
-    "test": "pnpm --filter @vuzon/core --filter @vuzon/server run test",
+    "test": "pnpm --filter @vuzon/core --filter @vuzon/server --filter @vuzon/panel --filter @vuzon/web run test",
     "test:e2e": "pnpm --filter @vuzon/site run build && pnpm --filter @vuzon/cloud run test:e2e"
   },
   "devDependencies": {

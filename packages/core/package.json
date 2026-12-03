@@ -33,12 +33,14 @@
     "src"
   ],
   "scripts": {
-    "test": "node --test 'test/**/*.test.js'"
+    "test": "node --test 'test/**/*.test.js'",
+    "typecheck": "tsc -p jsconfig.json"
   },
   "peerDependencies": {
     "zod": "^4.6.6"
   },
   "devDependencies": {
+    "typescript": "~6.0.3",
     "zod": "^4.6.7"
   }
 }

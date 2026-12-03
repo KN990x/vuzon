@@ -3,6 +3,10 @@ import { createCloudflareClient } from '../cloudflare/client.js';
 const BASE_URL = 'https://api.cloudflare.example/client/v4';
 const VERIFIED_AT = '2026-01-01T00:00:00Z';
 
+/**
+ * @param {unknown} result
+ * @param {{ status?: number, resultInfo?: Record<string, number> }} [options]
+ */
 function envelope(result, { status = 200, resultInfo } = {}) {
   const body = { success: true, errors: [], messages: [], result };
   if (resultInfo) {
@@ -122,7 +126,8 @@ export function createFakeCloudflare({
 
   /** @type {typeof fetch} */
   async function fakeFetch(input, init = {}) {
-    const url = new URL(typeof input === 'string' ? input : input.url);
+    // The client under test always passes a string URL; a `Request` is read through `.url`.
+    const url = new URL(typeof input === 'string' ? input : /** @type {Request} */ (input).url);
     const method = String(init.method ?? 'GET').toUpperCase();
     const path = url.pathname.replace(new URL(BASE_URL).pathname, '');
     state.requests.push({ method, path });
@@ -235,7 +240,12 @@ export function createFakeCloudflare({
       return address;
     },
 
-    /** Seeds an alias rule for `localPart@domain`. */
+    /**
+     * Seeds an alias rule for `localPart@domain`.
+     * @param {string} localPart
+     * @param {unknown[]} actions
+     * @param {{ enabled?: boolean, name?: string }} [options]
+     */
     addRule(localPart, actions, { enabled = true, name } = {}) {
       const alias = `${localPart}@${domain}`;
       const id = newId('rule');

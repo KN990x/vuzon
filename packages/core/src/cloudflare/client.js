@@ -184,6 +184,16 @@ function buildResponseError({ res, parsed, requestPath, method, retryAfterMs = 0
 }
 
 /**
+ * @typedef {{
+ *   getToken: () => string | Promise<string>,
+ *   baseUrl?: string,
+ *   fetch?: typeof fetch,
+ *   timeoutMs?: number,
+ *   budgetMs?: number,
+ * }} CloudflareClientOptions
+ */
+
+/**
  * Cloudflare API v4 client: timeout, GET retries, pagination and the error normalisation
  * every caller relies on. Runtime-neutral (plain `fetch`, `AbortController`, timers), so it
  * runs the same in Node and in a Worker.
@@ -192,13 +202,7 @@ function buildResponseError({ res, parsed, requestPath, method, retryAfterMs = 0
  * static `CF_API_TOKEN`, and a host that works on behalf of many users passes a function
  * that returns the right token for the request at hand (and may refresh it first).
  *
- * @param {{
- *   getToken: () => string | Promise<string>,
- *   baseUrl?: string,
- *   fetch?: typeof fetch,
- *   timeoutMs?: number,
- *   budgetMs?: number,
- * }} options
+ * @param {CloudflareClientOptions} options
  *   `fetch` defaults to the global one, looked up on every call so a test can stub it.
  * @returns {{
  *   fetchCloudflare: (requestPath: string, method?: string, body?: unknown) => Promise<any>,
@@ -217,7 +221,9 @@ export function createCloudflareClient({
   fetch: fetchImpl,
   timeoutMs = REQUEST_TIMEOUT_MS,
   budgetMs = REQUEST_BUDGET_MS,
-} = {}) {
+  // The empty default only lets a call without options reach the explicit `getToken` check
+  // below; the cast says so, since `{}` alone does not satisfy the required `getToken`.
+} = /** @type {CloudflareClientOptions} */ ({})) {
   if (typeof getToken !== 'function') {
     throw new TypeError('createCloudflareClient: getToken must be a function');
   }

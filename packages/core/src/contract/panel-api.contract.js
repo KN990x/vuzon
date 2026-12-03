@@ -204,12 +204,14 @@ export function runPanelApiContract({ test, assert, createHarness, prefix = 'pan
   test(`${prefix}: the generic rule routes refuse the catch-all`, () => withHost(
     () => {},
     async ({ api, cf }) => {
-      for (const [method, path, body] of [
+      /** @type {Array<[method: string, path: string, body?: unknown]>} */
+      const calls = [
         ['PUT', '/rules/catch_all', { enabled: true }],
         ['POST', '/rules/catch_all/enable'],
         ['DELETE', '/rules/catch_all'],
         ['PUT', `/rules/${cf.state.catchAll.id}`, { enabled: true }],
-      ]) {
+      ];
+      for (const [method, path, body] of calls) {
         const res = await api.request(method, path, body);
         assertError(res, 400, ERROR_CODES.RULES_CATCH_ALL_READONLY);
       }

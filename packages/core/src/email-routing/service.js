@@ -63,7 +63,7 @@ function notEditableRuleError() {
  * @param {unknown} err
  */
 function isDiagnosableClientError(err) {
-  const status = Number(err?.status);
+  const status = Number(/** @type {{ status?: unknown } | null | undefined} */ (err)?.status);
   return err instanceof CloudflareApiError
     && Number.isFinite(status)
     && status >= 400

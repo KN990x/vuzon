@@ -14,14 +14,7 @@ import { PanelRequestError } from '../http/panel-request-error.js';
  * write the resulting message ourselves. The invariant still holds: no Cloudflare text reaches the client.
  */
 
-/**
- * Mirror of `isVerifiedStatus` in packages/panel/src/lib/verification.ts.
- * Cloudflare has returned this field as a boolean, a string and a timestamp depending
- * on the API version, so any of those shapes is accepted. Both sides are checked
- * against ./verified-status-cases.json.
- * @param {unknown} value
- * @returns {boolean}
- */
+/** Strings Cloudflare has used for a verified destination (see `isVerifiedAddress`). */
 const POSITIVE_VERIFICATION_STRINGS = new Set([
   'true',
   '1',
@@ -49,6 +42,14 @@ function isIsoTimestampString(value) {
   return !Number.isNaN(Date.parse(trimmed));
 }
 
+/**
+ * Mirror of `isVerifiedStatus` in packages/panel/src/lib/verification.ts.
+ * Cloudflare has returned this field as a boolean, a string and a timestamp depending
+ * on the API version, so any of those shapes is accepted. Both sides are checked
+ * against ./verified-status-cases.json.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
 export function isVerifiedAddress(value) {
   if (value === true || value === 1) {
     return true;
@@ -61,7 +62,8 @@ export function isVerifiedAddress(value) {
     return isIsoTimestampString(value);
   }
   if (typeof value === 'object' && value !== null) {
-    return value.status === 'verified' || value.verification_status === 'active';
+    const record = /** @type {{ status?: unknown, verification_status?: unknown }} */ (value);
+    return record.status === 'verified' || record.verification_status === 'active';
   }
   return false;
 }
@@ -72,7 +74,10 @@ export function isVerifiedAddress(value) {
  * @returns {{ exists: boolean, verified: boolean, email: string | null }}
  */
 export function inspectDestination(addresses, email) {
-  const list = Array.isArray(addresses) ? addresses : [];
+  // Entries are untrusted JSON: every field is read as `unknown` and checked before use.
+  const list = /** @type {Array<{ email?: unknown, verified?: unknown } | null | undefined>} */ (
+    Array.isArray(addresses) ? addresses : []
+  );
   const target = email.trim().toLowerCase();
   const match = list.find(
     (address) => typeof address?.email === 'string' && address.email.trim().toLowerCase() === target,
@@ -127,7 +132,9 @@ export function resolvePanelAction(action, addresses) {
  * @returns {number}
  */
 export function countRulesForAlias(rules, aliasEmail) {
-  const list = Array.isArray(rules) ? rules : [];
+  const list = /** @type {Array<{ matchers?: unknown } | null | undefined>} */ (
+    Array.isArray(rules) ? rules : []
+  );
   const target = aliasEmail.trim().toLowerCase();
   let count = 0;
 
