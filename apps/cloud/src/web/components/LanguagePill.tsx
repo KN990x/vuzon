@@ -1,30 +1,22 @@
-import { LOCALES, menuItemClass, useI18n, useMenu } from '@vuzon/panel'
-import type { Locale } from '@vuzon/panel'
-import { Check, Globe } from 'lucide-react'
+import { LanguageOptions, LOCALES, useI18n, useLocaleLabel, useMenu } from '@vuzon/panel'
+import { Globe } from 'lucide-react'
 import { useId } from 'react'
-
-const LABEL_KEY = { en: 'language.en', es: 'language.es' } as const
 
 /**
  * Language picker on the screens without the panel (sign-in, onboarding): a globe with the code
  * ("EN", "ES") instead of the icon-only `LanguageMenu`, which on phones was not recognised as the
- * language. Same menu (`useMenu`, `menuItemClass` rows) and the same accessible text as the panel's.
+ * language. Same menu (`useMenu`, the panel's `LanguageOptions` rows) and the same accessible text as the panel's.
  *
  * It lives in the app because only its screens use it; if vuzon self-hosted wanted it on its login,
  * it would move to @vuzon/panel.
  */
 export function LanguagePill() {
-  const { locale, setLocale, t } = useI18n()
+  const { locale, t } = useI18n()
   const menuId = useId()
   const { open, toggle, onTriggerKeyDown, close, containerRef, triggerRef, menuRef } = useMenu({
     initialFocus: () => LOCALES.indexOf(locale),
   })
-  const current = t(LABEL_KEY[locale])
-
-  const choose = (next: Locale) => {
-    setLocale(next)
-    close()
-  }
+  const current = useLocaleLabel()(locale)
 
   return (
     <div ref={containerRef} className="relative flex">
@@ -53,23 +45,7 @@ export function LanguagePill() {
           aria-label={t('header.language')}
           className="glass glass-menu fade-in absolute right-0 top-11 z-50 min-w-40 overflow-hidden rounded-panel py-1 pointer-coarse:top-12"
         >
-          {LOCALES.map((option) => {
-            const active = option === locale
-            return (
-              <button
-                key={option}
-                type="button"
-                role="menuitemradio"
-                aria-checked={active}
-                lang={option}
-                onClick={() => choose(option)}
-                className={`${menuItemClass} ${active ? 'text-accent' : 'text-cream/75 hover:text-cream'}`}
-              >
-                <span className="flex size-3.5 flex-none items-center justify-center">{active && <Check size={13} aria-hidden />}</span>
-                {t(LABEL_KEY[option])}
-              </button>
-            )
-          })}
+          <LanguageOptions onChoose={close} />
         </div>
       )}
     </div>

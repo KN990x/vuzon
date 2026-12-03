@@ -176,3 +176,9 @@ export function GitHubIcon({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
+
+/** Menu rows: 44 px tall on touch screens (pointer: coarse), the denser 36 px elsewhere. */
+export const menuItemClass =
+  'flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left text-[13px] no-underline '
+  + 'transition-colors duration-200 hover:bg-white/[0.06] focus-visible:bg-white/[0.06] '
+  + 'pointer-coarse:min-h-11';

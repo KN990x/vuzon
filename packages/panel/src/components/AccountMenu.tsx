@@ -1,12 +1,12 @@
 import { Fragment, useId } from 'react';
 import type { ReactNode } from 'react';
-import { Check, User } from 'lucide-react';
+import { User } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useI18n } from '../i18n/context';
 import { LOCALES } from '../i18n/locale';
-import type { Locale } from '../i18n/locale';
 import { useMenu } from '../lib/use-menu';
-import { iconButtonClass } from './primitives';
+import { LanguageOptions } from './LanguageOptions';
+import { iconButtonClass, menuItemClass } from './primitives';
 
 /**
  * One entry of the header's account menu, supplied by the host.
@@ -48,16 +48,6 @@ interface AccountMenuProps {
   footer?: ReactNode;
 }
 
-const LOCALE_LABEL_KEY = {
-  en: 'language.en',
-  es: 'language.es',
-} as const;
-
-/** Menu rows: 44 px tall on touch screens (pointer: coarse), the denser 36 px elsewhere. */
-export const menuItemClass =
-  'flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left text-[13px] no-underline '
-  + 'transition-colors duration-200 hover:bg-white/[0.06] focus-visible:bg-white/[0.06] '
-  + 'pointer-coarse:min-h-11';
 
 const menuLabelClass =
   'px-3.5 pb-1 pt-2 font-mono text-[10.5px] uppercase tracking-[0.12em] text-cream/50';
@@ -101,7 +91,7 @@ function toSections(items: AccountMenuItem[]) {
  * may only contain items, groups and separators, and they are context, not choices.
  */
 export function AccountMenu({ items, summary, footer }: AccountMenuProps) {
-  const { locale, setLocale, t } = useI18n();
+  const { locale, t } = useI18n();
   const {
     open, toggle, onTriggerKeyDown, close, containerRef, triggerRef, menuRef,
   } = useMenu({
@@ -117,11 +107,6 @@ export function AccountMenu({ items, summary, footer }: AccountMenuProps) {
     // "restore previousActive" lands back on this button when the dialog closes.
     close();
     action?.();
-  }
-
-  function chooseLocale(next: Locale) {
-    setLocale(next);
-    close();
   }
 
   function renderItem(item: AccountMenuItem) {
@@ -206,27 +191,7 @@ export function AccountMenu({ items, summary, footer }: AccountMenuProps) {
               <div id={languageLabelId} className={menuLabelClass}>
                 {t('header.language')}
               </div>
-              {LOCALES.map((option) => {
-                const active = option === locale;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={active}
-                    lang={option}
-                    onClick={() => chooseLocale(option)}
-                    className={`${menuItemClass} gap-2 ${
-                      active ? 'text-accent' : 'text-cream/75 hover:text-cream'
-                    }`}
-                  >
-                    <span className="flex size-3.5 flex-none items-center justify-center">
-                      {active && <Check size={13} aria-hidden />}
-                    </span>
-                    {t(LOCALE_LABEL_KEY[option])}
-                  </button>
-                );
-              })}
+              <LanguageOptions onChoose={close} />
             </div>
             {toSections(items).map((section, index) => {
               const first = section.items[0];
