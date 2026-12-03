@@ -58,7 +58,7 @@
     "TURNSTILE_SITE_KEY": "",
     // The host gate: comma-separated, with the port if any.
     "APP_HOSTS": "app.vuzon.cc",
-    "SITE_HOSTS": "next.vuzon.cc"
+    "SITE_HOSTS": "vuzon.cc,next.vuzon.cc"
   },
   "d1_databases": [
     {
