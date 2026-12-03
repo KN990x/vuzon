@@ -1,0 +1,1178 @@
+---
+import Base from '../../layouts/Base.astro';
+import SiteHeader from '../SiteHeader.astro';
+import Footer from '../Footer.astro';
+import Icon from '../Icon.astro';
+import { localePath, ui, type Locale } from '../../i18n';
+import { brandTitle } from '../../lib/seo';
+import { APP_URL } from '../../lib/product';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+
+/*
+ * Copy. Everything that has a counterpart in the product panel is the panel's own string
+ * (src/web/src/i18n/{en,es}.ts in the vuzon repo), verbatim — the demo used to paraphrase
+ * them and drifted: "search aliases…" for `aliases.search.placeholder`, "Verificada" for
+ * `dests.verified`, and a catch-all description that promised forwarding the product does
+ * not guarantee. Only the strings with no counterpart (the rule-action showcase and the
+ * demo disclaimer) are written here.
+ */
+const copy = {
+  en: {
+    titleSegment: 'interactive demo',
+    description:
+      'Interactive demo of the vuzon panel: aliases, catch-all and destination addresses on a sample domain.',
+    h1: 'Interactive demo of vuzon',
+    panelLabel: 'Routing panel',
+    statAliases: 'active aliases',
+    statCatchall: 'catch-all',
+    aliasesTitle: 'Aliases',
+    countOne: '{count} rule',
+    countOther: '{count} rules',
+    countFiltered: '{shown} of {total}',
+    searchPlaceholder: 'search alias',
+    searchLabel: 'Search aliases',
+    newAlias: 'new-alias',
+    newAliasLabel: 'Local part of the new alias',
+    addAlias: 'Add alias',
+    randomTitle: 'Generate a random alias',
+    destLabel: 'Destination of {alias}',
+    active: 'active',
+    paused: 'paused',
+    pauseAlias: 'Pause alias',
+    enableAlias: 'Enable alias',
+    actionsTitle: 'What a rule can do',
+    actions: [
+      {
+        icon: 'arrow-right' as const,
+        name: 'Forward',
+        desc: 'Deliver to any verified inbox',
+        example: 'hello@ → carlos@gmail.com',
+        tone: 'ok',
+      },
+      {
+        icon: 'ban' as const,
+        name: 'Discard',
+        desc: 'Look valid, receive nothing',
+        example: 'signup@ → discarded',
+        tone: 'warn',
+      },
+      {
+        icon: 'clock' as const,
+        name: 'Pause',
+        desc: 'Keep the rule, stop delivery',
+        example: 'newsletter@ → paused',
+        tone: 'dim',
+      },
+    ],
+    catchallTitle: 'Catch-all',
+    catchallText:
+      'Any mail sent to an address without an alias of its own is handled by this rule. '
+      + 'It always matches every address — only what it does with the mail can be changed.',
+    catchallEnable: 'Enable the catch-all',
+    catchallPause: 'Pause the catch-all',
+    destTitle: 'Verified destinations',
+    verified: 'Verified',
+    pending: 'Pending',
+    demoNote: 'This is a demo with sample data: nothing you change is saved.',
+    startLink: 'Start free at app.vuzon.cc →',
+    selfHostPre: 'or',
+    selfHostLink: 'self-host it',
+  },
+  es: {
+    titleSegment: 'demo interactiva',
+    description:
+      'Demo interactiva del panel de vuzon: alias, catch-all y direcciones de destino sobre un dominio de ejemplo.',
+    h1: 'Demo interactiva de vuzon',
+    panelLabel: 'Panel de enrutamiento',
+    statAliases: 'alias activos',
+    statCatchall: 'catch-all',
+    aliasesTitle: 'Alias',
+    countOne: '{count} regla',
+    countOther: '{count} reglas',
+    countFiltered: '{shown} de {total}',
+    searchPlaceholder: 'buscar alias',
+    searchLabel: 'Buscar alias',
+    newAlias: 'nuevo-alias',
+    newAliasLabel: 'Parte local del alias nuevo',
+    addAlias: 'Añadir alias',
+    randomTitle: 'Generar alias aleatorio',
+    destLabel: 'Destino de {alias}',
+    active: 'activo',
+    paused: 'pausado',
+    pauseAlias: 'Pausar alias',
+    enableAlias: 'Activar alias',
+    actionsTitle: 'Qué puede hacer una regla',
+    actions: [
+      {
+        icon: 'arrow-right' as const,
+        name: 'Reenviar',
+        desc: 'Entregar en cualquier buzón verificado',
+        example: 'hola@ → carlos@gmail.com',
+        tone: 'ok',
+      },
+      {
+        icon: 'ban' as const,
+        name: 'Descartar',
+        desc: 'Parecer válida sin recibir nada',
+        example: 'registro@ → descartado',
+        tone: 'warn',
+      },
+      {
+        icon: 'clock' as const,
+        name: 'Pausar',
+        desc: 'Conservar la regla, detener la entrega',
+        example: 'newsletter@ → pausado',
+        tone: 'dim',
+      },
+    ],
+    catchallTitle: 'Catch-all',
+    catchallText:
+      'De todo el correo enviado a una dirección sin alias propio se encarga esta regla. '
+      + 'Siempre coincide con cualquier dirección: solo se puede cambiar qué hace con el correo.',
+    catchallEnable: 'Activar el catch-all',
+    catchallPause: 'Pausar el catch-all',
+    destTitle: 'Destinos verificados',
+    verified: 'Verificado',
+    pending: 'Pendiente',
+    demoNote: 'Esto es una demo con datos de ejemplo: los cambios no se guardan.',
+    startLink: 'Empieza gratis en app.vuzon.cc →',
+    selfHostPre: 'o',
+    selfHostLink: 'autoalójalo',
+  },
+} as const;
+
+const t = copy[locale];
+const title = brandTitle(t.titleSegment);
+const fallbackDomain = ui[locale].demoDomainFallback;
+
+const aliases =
+  locale === 'es'
+    ? [
+        { local: 'hola', to: 'carlos@gmail.com', on: true },
+        { local: 'facturas', to: 'carlos@gmail.com', on: true },
+        { local: 'amazon', to: 'compras@proton.me', on: true },
+        { local: 'newsletter', to: 'compras@proton.me', on: false },
+        { local: 'soporte', to: 'carlos@gmail.com', on: true },
+      ]
+    : [
+        { local: 'hello', to: 'carlos@gmail.com', on: true },
+        { local: 'invoices', to: 'carlos@gmail.com', on: true },
+        { local: 'amazon', to: 'shopping@proton.me', on: true },
+        { local: 'newsletter', to: 'shopping@proton.me', on: false },
+        { local: 'support', to: 'carlos@gmail.com', on: true },
+      ];
+
+const destinations =
+  locale === 'es'
+    ? [
+        { email: 'carlos@gmail.com', verified: true },
+        { email: 'compras@proton.me', verified: true },
+        { email: 'lectura@proton.me', verified: false },
+      ]
+    : [
+        { email: 'carlos@gmail.com', verified: true },
+        { email: 'shopping@proton.me', verified: true },
+        { email: 'reading@proton.me', verified: false },
+      ];
+
+const verifiedEmails = destinations.filter((d) => d.verified).map((d) => d.email);
+const activeCount = aliases.filter((a) => a.on).length;
+// Same shape as the panel's `tn` helper: the number lives inside the string so Spanish
+// can agree with it ("1 regla" / "5 reglas").
+const initialCount = (aliases.length === 1 ? t.countOne : t.countOther).replace(
+  '{count}',
+  String(aliases.length),
+);
+---
+
+<Base locale={locale} title={title} description={t.description} path="/demo/">
+  <SiteHeader locale={locale} path="/demo/" contentId="demo-main">
+    <span slot="badge" class="demo-badge">{ui[locale].demoBadge}</span>
+    <span slot="right" class="header-domain">
+      <span class="dot"></span>
+      <span data-domain-text>{fallbackDomain}</span>
+    </span>
+  </SiteHeader>
+
+  <main
+    id="demo-main"
+    data-fallback-domain={fallbackDomain}
+    data-label-active={t.active}
+    data-label-paused={t.paused}
+    data-label-pause-alias={t.pauseAlias}
+    data-label-enable-alias={t.enableAlias}
+    data-label-catchall-enable={t.catchallEnable}
+    data-label-catchall-pause={t.catchallPause}
+    data-count-one={t.countOne}
+    data-count-other={t.countOther}
+    data-count-filtered={t.countFiltered}
+    data-dest-label={t.destLabel}
+  >
+    <div class="head-row">
+      <div>
+        <div class="mono-label head-label">{t.panelLabel}</div>
+        {/*
+          The panel makes the domain its <h1>. Here it stays a <p> behind a descriptive,
+          visually hidden <h1>: this is an indexable marketing page, and "yourdomain.com"
+          is neither what the page is about nor what a screen-reader user landing on it
+          needs to hear first. The card titles below are real <h2>s either way.
+        */}
+        <h1 class="sr-only">{t.h1}</h1>
+        <p class="domain-heading" data-domain-text>{fallbackDomain}</p>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-num" id="stat-active">{activeCount}</span>{t.statAliases}
+        </div>
+        {/*
+          Two stats, like the panel. There used to be a third — "verified inboxes" — that
+          the product does not have.
+
+          The catch-all figure is the translated state label uppercased by CSS, not a
+          hardcoded ON/OFF: the Spanish demo used to read "ON" too.
+        */}
+        <div class="stat">
+          <span class="stat-num accent" id="stat-catchall">{t.active}</span>{t.statCatchall}
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-grid">
+      <div class="col-main">
+        <!-- aliases -->
+        <section class="card" aria-labelledby="aliases-title">
+          <div class="card-head">
+            <div class="card-title">
+              <span class="chip-icon"><Icon name="mail" size={14} /></span>
+              <h2 class="title-text" id="aliases-title">{t.aliasesTitle}</h2>
+            </div>
+            <div class="search">
+              <Icon name="search" size={13} style="color: var(--ink-65); flex: none" />
+              <input
+                id="alias-search"
+                class="field"
+                placeholder={t.searchPlaceholder}
+                aria-label={t.searchLabel}
+                autocomplete="off"
+              />
+            </div>
+            {/* While a search is active the plain total read as a lie: "5 rules" over a
+                one-row list. The script swaps in "{shown} of {total}" instead. */}
+            <span class="count" id="alias-count">{initialCount}</span>
+          </div>
+          <ul class="alias-list" id="alias-list" role="list">
+            {
+              aliases.map((a) => (
+                <li class="alias-row" data-on={a.on ? '1' : '0'} data-local={a.local}>
+                  <span class="a-from">
+                    {a.local}@<span data-domain-text>{fallbackDomain}</span>
+                  </span>
+                  <Icon name="arrow-right" size={14} style="color: var(--ink-65); flex: none" />
+                  <span class="a-to">
+                    <select
+                      class="dest-select"
+                      aria-label={t.destLabel.replace('{alias}', `${a.local}@${fallbackDomain}`)}
+                    >
+                      {verifiedEmails.map((email) => (
+                        <option value={email} selected={email === a.to}>
+                          {email}
+                        </option>
+                      ))}
+                    </select>
+                    <Icon name="chevron-down" size={12} class="sel-chev" />
+                  </span>
+                  <span class="a-state">{a.on ? t.active : t.paused}</span>
+                  <button
+                    class="switch"
+                    type="button"
+                    role="switch"
+                    aria-checked={a.on ? 'true' : 'false'}
+                    aria-label={a.on ? t.pauseAlias : t.enableAlias}
+                  >
+                    <span class="knob" />
+                  </button>
+                </li>
+              ))
+            }
+          </ul>
+          <div class="add-row">
+            <span class="add-icon"><Icon name="plus" size={15} /></span>
+            <input
+              id="new-alias"
+              class="field"
+              placeholder={t.newAlias}
+              aria-label={t.newAliasLabel}
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <span class="add-domain">@<span data-domain-text>{fallbackDomain}</span></span>
+            <button
+              class="dice"
+              id="random-alias"
+              type="button"
+              title={t.randomTitle}
+              aria-label={t.randomTitle}
+            >
+              <Icon name="shuffle" size={14} />
+            </button>
+            <button class="add-btn hover-scale" id="add-alias" type="button">{t.addAlias}</button>
+          </div>
+        </section>
+
+        <!-- rule actions showcase (demo-only: the panel has no such card) -->
+        <section class="card" aria-labelledby="actions-title">
+          <div class="card-head">
+            <div class="card-title">
+              <span class="chip-icon"><Icon name="activity" size={14} /></span>
+              <h2 class="title-text" id="actions-title">{t.actionsTitle}</h2>
+            </div>
+          </div>
+          {
+            t.actions.map((a) => (
+              <div class="action-row">
+                <span class="chip-icon">
+                  <Icon name={a.icon} size={14} />
+                </span>
+                <span class="ac-name">{a.name}</span>
+                <span class="ac-desc">{a.desc}</span>
+                <span class:list={['ac-example', a.tone]}>{a.example}</span>
+              </div>
+            ))
+          }
+        </section>
+      </div>
+
+      <div class="col-side" data-sidecol>
+        <!-- catch-all -->
+        <section class="side-glass glass" id="catchall-card" data-on="1" aria-labelledby="catchall-title">
+          <div class="sg-head">
+            <div class="card-title">
+              <span class="chip-icon"><Icon name="activity" size={14} /></span>
+              <h2 class="title-text" id="catchall-title">{t.catchallTitle}</h2>
+            </div>
+            <div class="sg-controls">
+              <span class="ca-state" id="ca-state">{t.active}</span>
+              <button
+                class="switch"
+                id="ca-switch"
+                type="button"
+                role="switch"
+                aria-checked="true"
+                aria-label={t.catchallPause}
+              >
+                <span class="knob"></span>
+              </button>
+            </div>
+          </div>
+          <p class="sg-text">{t.catchallText}</p>
+          <div class="ca-dest" id="ca-dest">
+            <Icon name="arrow-right" size={13} style="flex: none" />
+            carlos@gmail.com
+          </div>
+        </section>
+
+        <!-- destinations -->
+        <section class="card" aria-labelledby="dests-title">
+          <div class="card-head">
+            <div class="card-title">
+              <span class="chip-icon"><Icon name="shield-check" size={14} /></span>
+              <h2 class="title-text" id="dests-title">{t.destTitle}</h2>
+            </div>
+          </div>
+          <ul class="dest-list" role="list">
+            {
+              destinations.map((d) => (
+                <li class="dest-row">
+                  <span class="d-email">{d.email}</span>
+                  {d.verified ? (
+                    <span class="d-state ok">
+                      <Icon name="check" size={12} />
+                      {t.verified}
+                    </span>
+                  ) : (
+                    <span class="d-state dim">
+                      <Icon name="clock" size={12} />
+                      {t.pending}
+                    </span>
+                  )}
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+
+        <!-- demo note -->
+        <section class="side-glass glass glass-neutral note">
+          <div class="note-inner">
+            <Icon name="info" size={16} style="color: var(--ink-70); flex: none; margin-top: 2px" />
+            <div class="note-text">
+              {t.demoNote}{' '}
+              <a class="note-cta" href={APP_URL}>{t.startLink}</a>{' '}
+              {t.selfHostPre}{' '}
+              <a href={localePath(locale, '/quickstart/')}>{t.selfHostLink}</a>.
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <Footer locale={locale} />
+</Base>
+
+<style>
+  .demo-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: rgba(255, 138, 30, 0.1);
+  }
+  .header-domain {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-60);
+  }
+  /* The chip repeats the heading below it: it only shows where the header has room for
+     it beside the inline nav and the CTA. */
+  @media (max-width: 1100px) {
+    .header-domain {
+      display: none;
+    }
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--green);
+  }
+
+  /* Same box as the product's <main>: max-w-[1180px] px-6 pb-12 pt-[104px]. */
+  main {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 104px 24px 48px;
+    animation: fadeIn 0.2s ease;
+  }
+  .head-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  .head-label {
+    margin-bottom: 10px;
+    color: var(--ink-65);
+  }
+  .domain-heading {
+    margin: 0;
+    /* Any domain the visitor typed on the landing: long ones break instead of overflowing. */
+    overflow-wrap: anywhere;
+    font-size: clamp(26px, 7vw, 34px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+  .stats {
+    display: flex;
+    gap: 16px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-65);
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
+  }
+  .stat-num {
+    font-size: 22px;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-weight: 700;
+  }
+  .stat-num.accent {
+    color: var(--accent);
+    /* Uppercase from CSS, not from the string: the label is translated. */
+    text-transform: uppercase;
+  }
+
+  .panel-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    align-items: stretch;
+  }
+  .col-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .col-side {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .card {
+    border-radius: var(--radius);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .chip-icon {
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border-radius: 999px;
+    background: rgba(255, 138, 30, 0.1);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* One size for every card title; the panel unified 15px vs 15.5px on purpose. */
+  .title-text {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  /* Fields carry a visible border and fill, like the panel's textFieldClass — the global
+     reset leaves inputs bare, which stopped them reading as controls at all. */
+  .field {
+    border: 1px solid rgba(244, 239, 230, 0.2);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    padding: 7px 10px;
+    font-family: var(--font-mono);
+    color: var(--ink);
+    transition:
+      border-color 0.2s,
+      background-color 0.2s;
+  }
+  .field:focus {
+    border-color: rgba(244, 239, 230, 0.4);
+    background: rgba(255, 255, 255, 0.07);
+  }
+  .field::placeholder {
+    color: var(--ink-60);
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: auto;
+  }
+  .search input {
+    width: 112px;
+    min-width: 0;
+    font-size: 12px;
+  }
+  .count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-60);
+    flex: none;
+  }
+
+  .alias-list,
+  .dest-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .alias-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 18px;
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  }
+  /*
+   * A paused row is NOT dimmed. The `opacity: 0.45` this used to carry took the alias
+   * itself (13px, --accent-soft) down to about 3.1:1, below AA — and paused aliases are
+   * exactly the ones a user scans for. The state is already carried by the label and the
+   * switch beside it. The product removed the same rule for the same reason.
+   */
+  .alias-row.is-hidden {
+    display: none;
+  }
+  .a-from {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent-soft);
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .a-to {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+  .dest-select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 1px solid rgba(244, 239, 230, 0.2);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-75);
+    width: 100%;
+    padding: 4px 24px 4px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .dest-select:hover {
+    color: var(--ink);
+  }
+  .dest-select:focus {
+    border-color: rgba(244, 239, 230, 0.4);
+    background: rgba(255, 255, 255, 0.07);
+  }
+  .dest-select option {
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .a-to :global(.sel-chev) {
+    position: absolute;
+    right: 8px;
+    color: var(--ink-60);
+    pointer-events: none;
+  }
+  .a-state {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    flex: none;
+    width: 72px;
+    text-align: right;
+    color: var(--green);
+  }
+  .alias-row[data-on='0'] .a-state {
+    color: var(--ink-60);
+  }
+
+  .switch {
+    flex: none;
+    width: 36px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--accent);
+    cursor: pointer;
+    position: relative;
+    transition: background 0.2s;
+  }
+  .switch[aria-checked='false'] {
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .knob {
+    position: absolute;
+    top: 3px;
+    left: 19px;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--ink);
+    transition: left 0.2s;
+  }
+  .switch[aria-checked='false'] .knob {
+    left: 3px;
+  }
+
+  .add-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 18px;
+  }
+  .add-icon {
+    color: var(--ink-65);
+    display: flex;
+  }
+  #new-alias {
+    font-size: 13px;
+    width: 130px;
+  }
+  .add-domain {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-60);
+  }
+  .dice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    color: var(--ink-65);
+    transition: color 0.2s;
+  }
+  .dice:hover {
+    color: var(--accent);
+  }
+  .add-btn {
+    margin-left: auto;
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--accent);
+    background: rgba(255, 138, 30, 0.08);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.06);
+  }
+
+  .action-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 18px;
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .action-row:last-child {
+    box-shadow: none;
+  }
+  .ac-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    flex: none;
+    width: 84px;
+  }
+  .ac-desc {
+    font-size: 12.5px;
+    color: var(--ink-60);
+    flex: 1;
+    min-width: 0;
+  }
+  .ac-example {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    flex: none;
+  }
+  .ac-example.ok {
+    color: var(--green);
+  }
+  /* --accent-dark at 11.5px on #111 is below AA; the panel reserves it for error copy on
+     its own tinted panel, never for plain text. */
+  .ac-example.warn {
+    color: var(--accent-soft);
+  }
+  .ac-example.dim {
+    color: var(--ink-60);
+  }
+
+  /* The panel's catch-all card is rounded-card (16px), not a 20px glass panel. */
+  .side-glass {
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .side-glass::before {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 180, 110, 0.35),
+      transparent 55%,
+      rgba(255, 180, 110, 0.12)
+    );
+  }
+  .sg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .sg-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+  }
+  .ca-state {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--green);
+  }
+  #catchall-card[data-on='0'] .ca-state {
+    color: var(--ink-60);
+  }
+  .sg-text {
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--ink-60);
+  }
+  .ca-dest {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--ink-75);
+    transition: color 0.2s;
+  }
+  #catchall-card[data-on='0'] .ca-dest {
+    color: var(--ink-65);
+  }
+
+  .dest-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .dest-row:last-child {
+    box-shadow: none;
+  }
+  .d-email {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-75);
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .d-state {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .d-state.ok {
+    color: var(--green);
+  }
+  .d-state.dim {
+    color: var(--ink-60);
+  }
+
+  .note.glass-neutral {
+    padding: 18px 20px;
+  }
+  .note-inner {
+    display: flex;
+    gap: 12px;
+  }
+  .note-text {
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--ink-60);
+  }
+  /* Underlined: inside running text a link can't rely on colour alone (WCAG 1.4.1). */
+  .note-text a {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    text-underline-offset: 3px;
+  }
+  .note-text a:hover {
+    text-decoration-color: currentColor;
+  }
+  .note-text .note-cta {
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  /*
+   * The panel goes side-by-side from `lg` (min-width: 1024px), so the demo has to stack
+   * BELOW that, not at it — the two used to disagree at exactly 1024px.
+   */
+  @media (min-width: 1024px) {
+    .panel-grid {
+      flex-direction: row;
+      align-items: flex-start;
+    }
+    .col-side {
+      width: 320px;
+      flex: none;
+    }
+  }
+
+  /* Under `sm` the panel stacks the stats under the domain and hides the redundant
+     active/paused label — never the destination, which is the row's only other control. */
+  @media (max-width: 639px) {
+    /*
+     * The header's own overflow, not the page's: <header> is fixed, so its content ran
+     * 66px past the right edge on a phone and took the language menu with it. The demo is
+     * the only page that hangs two extra things off the header, and this chip is the
+     * redundant one — the domain is the heading immediately below it.
+     */
+    .stats {
+      width: 100%;
+    }
+    .a-state {
+      display: none;
+    }
+    /* The alias gets its own line, whole, and the destination + switch the next one. */
+    .alias-row {
+      flex-wrap: wrap;
+      row-gap: 8px;
+    }
+    .a-from {
+      flex: 1 1 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    /* Rule actions: name on the first line, then what it does and the example. */
+    .action-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 14px;
+      row-gap: 2px;
+      align-items: center;
+    }
+    .ac-name {
+      width: auto;
+    }
+    .ac-desc,
+    .ac-example {
+      grid-column: 2;
+      overflow-wrap: anywhere;
+    }
+    /* The field takes the line and pushes @domain + the dice onto the next one, the way
+       the panel's create form reflows. */
+    #new-alias {
+      flex: 1 1 auto;
+      width: auto;
+      min-width: 0;
+    }
+    .add-btn {
+      width: 100%;
+      margin-left: 0;
+    }
+  }
+  @media (min-width: 640px) {
+    .stats {
+      gap: 24px;
+    }
+    .stat {
+      align-items: flex-end;
+    }
+  }
+</style>
+
+<script>
+  const main = document.getElementById('demo-main');
+  const list = document.getElementById('alias-list');
+
+  if (main && list) {
+    const labels = {
+      active: main.dataset.labelActive ?? 'active',
+      paused: main.dataset.labelPaused ?? 'paused',
+      pauseAlias: main.dataset.labelPauseAlias ?? 'Pause alias',
+      enableAlias: main.dataset.labelEnableAlias ?? 'Enable alias',
+      catchallEnable: main.dataset.labelCatchallEnable ?? 'Enable the catch-all',
+      catchallPause: main.dataset.labelCatchallPause ?? 'Pause the catch-all',
+      countOne: main.dataset.countOne ?? '{count} rule',
+      countOther: main.dataset.countOther ?? '{count} rules',
+      countFiltered: main.dataset.countFiltered ?? '{shown} of {total}',
+      destLabel: main.dataset.destLabel ?? 'Destination of {alias}',
+    };
+
+    // --- domain from the landing card -----------------------------------
+    let domain = main.dataset.fallbackDomain ?? 'yourdomain.com';
+    try {
+      domain = localStorage.getItem('vuzon-demo-domain') || domain;
+    } catch {}
+    document.querySelectorAll('[data-domain-text]').forEach((el) => {
+      el.textContent = domain;
+    });
+
+    const statActive = document.getElementById('stat-active');
+    const aliasCount = document.getElementById('alias-count');
+    const search = document.getElementById('alias-search') as HTMLInputElement | null;
+
+    /**
+     * A pristine copy of a row, taken before anything can touch the rendered ones.
+     *
+     * Adding an alias used to clone the FIRST row live, which copied whatever state that
+     * row happened to be in: the `is-hidden` class the search had just put on it (so the
+     * new alias was created invisible while the counter went up), and its `selected`
+     * destination attribute rather than the default.
+     */
+    const rowTemplate = list.querySelector('.alias-row')?.cloneNode(true) as HTMLElement | null;
+
+    const setSwitchState = (row: HTMLElement, on: boolean) => {
+      row.dataset.on = on ? '1' : '0';
+      const sw = row.querySelector('.switch');
+      sw?.setAttribute('aria-checked', on ? 'true' : 'false');
+      sw?.setAttribute('aria-label', on ? labels.pauseAlias : labels.enableAlias);
+      const state = row.querySelector<HTMLElement>('.a-state');
+      if (state) state.textContent = on ? labels.active : labels.paused;
+    };
+
+    const rows = () => Array.from(list.querySelectorAll<HTMLElement>('.alias-row'));
+
+    const refreshCounts = () => {
+      const all = rows();
+      const shown = all.filter((row) => !row.classList.contains('is-hidden'));
+      if (statActive) {
+        statActive.textContent = String(all.filter((row) => row.dataset.on === '1').length);
+      }
+      if (!aliasCount) return;
+      const filtering = (search?.value ?? '').trim() !== '';
+      aliasCount.textContent = filtering
+        ? labels.countFiltered
+            .replace('{shown}', String(shown.length))
+            .replace('{total}', String(all.length))
+        : (all.length === 1 ? labels.countOne : labels.countOther).replace(
+            '{count}',
+            String(all.length),
+          );
+    };
+
+    const applyFilter = () => {
+      // The panel matches the alias and the rule's free-form name, never the domain —
+      // searching "com" here used to match every single row.
+      const q = (search?.value ?? '').trim().toLowerCase();
+      for (const row of rows()) {
+        const hay = (row.dataset.local ?? '').toLowerCase();
+        row.classList.toggle('is-hidden', q !== '' && !hay.includes(q));
+      }
+      refreshCounts();
+    };
+
+    const wireRow = (row: HTMLElement) => {
+      row.querySelector('.switch')?.addEventListener('click', () => {
+        setSwitchState(row, row.dataset.on !== '1');
+        refreshCounts();
+      });
+    };
+    rows().forEach(wireRow);
+
+    // --- add alias --------------------------------------------------------
+    const input = document.getElementById('new-alias') as HTMLInputElement | null;
+    const addBtn = document.getElementById('add-alias');
+    const randomBtn = document.getElementById('random-alias');
+
+    const addAlias = () => {
+      const name = (input?.value ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9._-]/g, '');
+      if (!name || !input || !rowTemplate) return;
+      const row = rowTemplate.cloneNode(true) as HTMLElement;
+      row.dataset.local = name;
+      const from = row.querySelector<HTMLElement>('.a-from');
+      if (from) from.textContent = `${name}@${domain}`;
+      const dest = row.querySelector<HTMLSelectElement>('.dest-select');
+      if (dest) {
+        dest.selectedIndex = 0;
+        dest.setAttribute('aria-label', labels.destLabel.replace('{alias}', `${name}@${domain}`));
+      }
+      setSwitchState(row, true);
+      list.appendChild(row);
+      wireRow(row);
+      input.value = '';
+      // Re-run the filter rather than assume the new row is visible: with a search active
+      // it may legitimately not match, and the "{shown} of {total}" counter says so.
+      applyFilter();
+    };
+    addBtn?.addEventListener('click', addAlias);
+    input?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addAlias();
+    });
+
+    /**
+     * The product's recipe, this time actually the same one (lib/rules.ts): 8 characters
+     * from [0-9a-z] over `crypto.getRandomValues`, with rejection sampling so the modulo
+     * does not favour the first characters of the alphabet. The old version here used a
+     * plain `% 36` over a Uint32Array and claimed parity in a comment.
+     */
+    const ALIAS_CHARS = '0123456789abcdefghijklmnopqrstuvwxyz';
+    const generateRandomLocalPart = () => {
+      const limit = 256 - (256 % ALIAS_CHARS.length);
+      let result = '';
+      while (result.length < 8) {
+        const bytes = new Uint8Array(8);
+        crypto.getRandomValues(bytes);
+        for (const byte of bytes) {
+          if (byte < limit) {
+            result += ALIAS_CHARS.charAt(byte % ALIAS_CHARS.length);
+            if (result.length === 8) break;
+          }
+        }
+      }
+      return result;
+    };
+    randomBtn?.addEventListener('click', () => {
+      if (!input) return;
+      input.value = generateRandomLocalPart();
+      input.focus();
+    });
+
+    // --- search ----------------------------------------------------------
+    search?.addEventListener('input', applyFilter);
+
+    // --- catch-all --------------------------------------------------------
+    const caCard = document.getElementById('catchall-card');
+    const caSwitch = document.getElementById('ca-switch');
+    const caState = document.getElementById('ca-state');
+    const caStat = document.getElementById('stat-catchall');
+    caSwitch?.addEventListener('click', () => {
+      const on = caCard?.dataset.on !== '1';
+      if (caCard) caCard.dataset.on = on ? '1' : '0';
+      caSwitch.setAttribute('aria-checked', on ? 'true' : 'false');
+      caSwitch.setAttribute('aria-label', on ? labels.catchallPause : labels.catchallEnable);
+      const label = on ? labels.active : labels.paused;
+      if (caState) caState.textContent = label;
+      if (caStat) caStat.textContent = label;
+    });
+  }
+</script>

@@ -1,0 +1,433 @@
+---
+import Icon from './Icon.astro';
+import LangMenu from './LangMenu.astro';
+import { langNames, locales, localePath, ui, type Locale } from '../i18n';
+import { APP_URL } from '../lib/product';
+
+interface Props {
+  locale: Locale;
+  /** Locale-less path of the current page (for the language switch and the current link). */
+  path: string;
+  /** id of the page's main landmark, the skip link's target. */
+  contentId?: string;
+}
+
+const { locale, path, contentId = 'content' } = Astro.props;
+const t = ui[locale];
+
+/*
+ * The one header of every page but the landing (whose card carries its own pills).
+ * Before 2026-12-03 there were four variants and none linked to the app; now every page
+ * offers the same three destinations and the one filled "Start free" pill, so the hosted
+ * service is always one click away and self-hosting lives under "Self-host".
+ */
+// aria-current: 'page' on the link to this very page, 'true' on the link of its section
+// (a doc page under Docs).
+type Current = 'page' | 'true' | undefined;
+const nav: { href: string; label: string; current: (p: string) => Current }[] = [
+  { href: '/cloud/', label: t.howItWorks, current: (p) => (p === '/cloud/' ? 'page' : undefined) },
+  {
+    href: '/docs/',
+    label: t.docs,
+    current: (p) => (p === '/docs/' ? 'page' : p.startsWith('/docs/') ? 'true' : undefined),
+  },
+  {
+    href: '/quickstart/',
+    label: t.selfHost,
+    current: (p) => (p === '/quickstart/' ? 'page' : undefined),
+  },
+];
+// One header per page, so a fixed id (a random one changed every page's HTML on each build).
+const navId = 'site-nav';
+---
+
+<a class="skip-link" href={`#${contentId}`}>{t.skipToContent}</a>
+<header class="site-header glass" data-site-header>
+  <slot name="menu" />
+  <a class="logo" href={localePath(locale, '/')}>vuzon</a>
+  <slot name="badge" />
+  <div class="spacer"></div>
+  <slot name="right" />
+
+  <nav class="nav-inline" aria-label={t.mainNav}>
+    {
+      nav.map((item) => (
+        <a
+          class="nav-link"
+          href={localePath(locale, item.href)}
+          aria-current={item.current(path)}
+          data-astro-prefetch
+        >
+          {item.label}
+        </a>
+      ))
+    }
+  </nav>
+  <div class="lang-inline">
+    <LangMenu locale={locale} path={path} />
+  </div>
+  <a class="header-cta" href={APP_URL}>{t.startFree}</a>
+
+  <button
+    class="nav-toggle"
+    type="button"
+    aria-expanded="false"
+    aria-controls={navId}
+    aria-label={t.menuOpen}
+    data-label-open={t.menuOpen}
+    data-label-close={t.menuClose}
+    data-nav-toggle
+  >
+    <span class="icon-open"><Icon name="menu" size={20} /></span>
+    <span class="icon-close"><Icon name="x" size={20} /></span>
+  </button>
+
+  <div class="nav-panel" id={navId} data-nav-panel>
+    <nav aria-label={t.mainNav}>
+      {
+        nav.map((item) => (
+          <a
+            class="panel-link"
+            href={localePath(locale, item.href)}
+            aria-current={item.current(path)}
+          >
+            {item.label}
+            <Icon name="chevron-right" size={16} />
+          </a>
+        ))
+      }
+    </nav>
+    <div class="panel-lang" role="group" aria-label={t.language}>
+      <Icon name="globe" size={15} />
+      {
+        locales.map((opt) => (
+          <a
+            class="panel-lang-item"
+            lang={opt}
+            href={localePath(opt, path)}
+            aria-current={opt === locale ? 'true' : undefined}
+            data-lang={opt}
+          >
+            {langNames[opt]}
+          </a>
+        ))
+      }
+    </div>
+    <a class="panel-cta" href={APP_URL}>
+      <Icon name="mail" size={15} />
+      {t.startFree}
+    </a>
+  </div>
+</header>
+
+<style>
+  .skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 100;
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 500;
+    transform: translateY(-200%);
+    transition: transform 0.2s;
+  }
+  .skip-link:focus-visible {
+    transform: none;
+    color: var(--bg);
+  }
+
+  .site-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 24px;
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+  }
+  .site-header::before {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 180, 110, 0.28),
+      transparent 55%,
+      rgba(255, 180, 110, 0.1)
+    );
+  }
+  .logo {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    color: var(--ink);
+  }
+  .logo:hover {
+    color: var(--ink);
+  }
+  .spacer {
+    margin-left: auto;
+  }
+
+  .nav-inline {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 14px;
+    color: var(--ink-75);
+    transition:
+      color 0.2s,
+      background 0.2s;
+  }
+  .nav-link:hover,
+  .nav-link:focus-visible {
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .nav-link[aria-current] {
+    color: var(--accent);
+  }
+  .lang-inline {
+    display: flex;
+  }
+
+  .header-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--bg);
+    background: var(--accent);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18);
+    transition: background 0.2s;
+  }
+  .header-cta:hover,
+  .header-cta:focus-visible {
+    color: var(--bg);
+    background: var(--accent-dark);
+  }
+
+  .nav-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    border-radius: 999px;
+    color: var(--ink);
+  }
+  .nav-toggle .icon-close,
+  .nav-toggle[aria-expanded='true'] .icon-open {
+    display: none;
+  }
+  .nav-toggle[aria-expanded='true'] .icon-close {
+    display: inline-flex;
+  }
+  .nav-toggle span {
+    display: inline-flex;
+  }
+
+  .nav-panel {
+    display: none;
+  }
+
+  /* Below 820px the inline nav no longer fits beside the logo, the language and the CTA
+     (the docs add their drawer button, the demo its badge): it folds into a panel. */
+  @media (max-width: 820px) {
+    .nav-inline,
+    .lang-inline {
+      display: none;
+    }
+    .nav-toggle {
+      display: inline-flex;
+    }
+    /* Without JavaScript the toggle cannot open the panel: hide it rather than leave a dead
+       button. The same links are in the footer. */
+    :global(html:not(.js)) .nav-toggle {
+      display: none;
+    }
+    .site-header {
+      gap: 10px;
+      padding: 0 16px;
+    }
+    .header-cta {
+      min-height: 40px;
+      padding: 0 14px;
+      font-size: 13px;
+    }
+    .nav-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: absolute;
+      top: 64px;
+      left: 0;
+      right: 0;
+      padding: 8px 16px 18px;
+      background: rgba(10, 10, 10, 0.97);
+      -webkit-backdrop-filter: blur(24px);
+      backdrop-filter: blur(24px);
+      border-bottom: 1px solid rgba(255, 180, 110, 0.16);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      max-height: calc(100dvh - 64px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      /* Same reveal as the language menu; visibility takes the links out of the tab
+         order while closed. */
+      opacity: 0;
+      transform: translateY(-8px);
+      visibility: hidden;
+      transition:
+        opacity 0.22s ease,
+        transform 0.24s ease,
+        visibility 0s linear 0.24s;
+    }
+    .nav-panel.open {
+      opacity: 1;
+      transform: none;
+      visibility: visible;
+      transition-delay: 0s;
+    }
+  }
+  .panel-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 6px;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink-85);
+    border-bottom: 1px solid rgba(244, 239, 230, 0.07);
+  }
+  .panel-link:hover,
+  .panel-link:focus-visible {
+    color: var(--ink);
+  }
+  .panel-link[aria-current] {
+    color: var(--accent);
+  }
+  .panel-lang {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 6px 4px;
+    color: var(--ink-50);
+  }
+  .panel-lang-item {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 14px;
+    color: var(--ink-70);
+  }
+  .panel-lang-item[aria-current='true'] {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  .panel-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    margin-top: 6px;
+    border-radius: 999px;
+    font-weight: 500;
+    color: var(--bg);
+    background: var(--accent);
+  }
+  .panel-cta:hover {
+    color: var(--bg);
+    background: var(--accent-dark);
+  }
+
+  /* Phones: the logo, the CTA and the menu button. */
+  @media (max-width: 400px) {
+    .site-header {
+      gap: 8px;
+      padding: 0 12px;
+    }
+    .header-cta {
+      padding: 0 12px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-panel {
+      transition: visibility 0s;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-site-header]').forEach((header) => {
+    const toggle = header.querySelector<HTMLButtonElement>('[data-nav-toggle]');
+    const panel = header.querySelector<HTMLElement>('[data-nav-panel]');
+    if (!toggle || !panel) return;
+
+    const setOpen = (open: boolean, refocus = false) => {
+      // Only one overlay at a time: opening this menu closes the docs drawer, and the other way
+      // round, so a single Escape never closes two layers.
+      if (open) document.dispatchEvent(new CustomEvent('vuzon:overlay', { detail: 'site-nav' }));
+      panel.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute(
+        'aria-label',
+        (open ? toggle.dataset.labelClose : toggle.dataset.labelOpen) ?? '',
+      );
+      if (open) panel.querySelector<HTMLElement>('a')?.focus();
+      if (!open && refocus) toggle.focus();
+    };
+
+    toggle.addEventListener('click', () => {
+      setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        setOpen(false, true);
+      }
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (!header.contains(e.target as Node)) setOpen(false);
+    });
+    document.addEventListener('vuzon:overlay', (e) => {
+      if ((e as CustomEvent<string>).detail !== 'site-nav') setOpen(false);
+    });
+    // Tabbing out of the open panel closes it, so focus never lands behind it.
+    header.addEventListener('focusout', (e) => {
+      const next = e.relatedTarget as Node | null;
+      if (next && !header.contains(next)) setOpen(false);
+    });
+    // Back to the inline nav: never leave a stale open panel behind.
+    matchMedia('(min-width: 821px)').addEventListener('change', (e) => {
+      if (e.matches) setOpen(false);
+    });
+    panel.querySelectorAll<HTMLAnchorElement>('[data-lang]').forEach((a) =>
+      a.addEventListener('click', () => {
+        try {
+          localStorage.setItem('vuzon-lang', a.dataset.lang ?? 'en');
+        } catch {}
+      }),
+    );
+  });
+</script>

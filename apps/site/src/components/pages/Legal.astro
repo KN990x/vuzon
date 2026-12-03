@@ -1,0 +1,204 @@
+---
+import Base from '../../layouts/Base.astro';
+import SiteHeader from '../SiteHeader.astro';
+import Footer from '../Footer.astro';
+import { localePath, type Locale } from '../../i18n';
+import { brandTitle } from '../../lib/seo';
+import { APP_URL } from '../../lib/product';
+import {
+  LEGAL_DOC_KEYS,
+  LEGAL_OWNER,
+  LEGAL_UPDATED_AT,
+  legalDocument,
+  type LegalDocKey,
+} from '../../lib/legal';
+
+interface Props {
+  locale: Locale;
+  doc: LegalDocKey;
+}
+
+const { locale, doc } = Astro.props;
+const d = legalDocument(locale, doc);
+const others = LEGAL_DOC_KEYS.filter((key) => key !== doc).map((key) => legalDocument(locale, key));
+
+const labels = {
+  en: {
+    updated: 'Last updated',
+    see: 'See also',
+  },
+  es: {
+    updated: 'Última actualización',
+    see: 'Ver también',
+  },
+}[locale];
+
+const updated = new Intl.DateTimeFormat(locale === 'es' ? 'es-ES' : 'en-GB', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+}).format(new Date(`${LEGAL_UPDATED_AT}T00:00:00Z`));
+
+/** Section anchors (#datos, #cookies…), so a section can be linked from the app or the docs. */
+const slugify = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+const cookiesHref = localePath(locale, '/cookies/');
+const cookiesPhrase = locale === 'es' ? 'política de cookies' : 'cookies policy';
+
+/**
+ * Escape the text, then turn `x` into <code>x</code>, the contact address into a mailto link,
+ * app.vuzon.cc into a link to the app and the cookies policy into a link to it.
+ * The sources are the strings in src/lib/legal.ts.
+ */
+function inline(text: string): string {
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+  const email = LEGAL_OWNER.legalEmail;
+  return escaped
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replaceAll(email, `<a href="mailto:${email}">${email}</a>`)
+    .replace(/(?<![\w./@-])app\.vuzon\.cc(?![\w/-])/g, `<a href="${APP_URL}">app.vuzon.cc</a>`)
+    .replace(
+      cookiesPhrase,
+      doc === 'cookies' ? cookiesPhrase : `<a href="${cookiesHref}">${cookiesPhrase}</a>`,
+    );
+}
+---
+
+<Base locale={locale} title={brandTitle(d.title)} description={d.description} path={d.path}>
+  <SiteHeader locale={locale} path={d.path} />
+
+  <main id="content" class="legal">
+    <header class="head">
+      <h1>{d.title}</h1>
+      <p class="updated">
+        {labels.updated}: <time datetime={LEGAL_UPDATED_AT}>{updated}</time>
+      </p>
+    </header>
+
+    {
+      d.sections.map((section) => (
+        <section id={slugify(section.title)}>
+          <h2>{section.title}</h2>
+          {section.items && (
+            <ul>
+              {section.items.map((item) => (
+                <li set:html={inline(item)} />
+              ))}
+            </ul>
+          )}
+          {section.paragraphs?.map((p) => <p set:html={inline(p)} />)}
+        </section>
+      ))
+    }
+
+    <nav class="see" aria-label={labels.see}>
+      <span>{labels.see}:</span>
+      <ul class="dots">
+        {
+          others.map((o) => (
+            <li>
+              <a href={localePath(locale, o.path)} data-astro-prefetch>
+                {o.title}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </main>
+
+  <Footer locale={locale} />
+</Base>
+
+<style>
+  .legal {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 128px 24px 72px;
+  }
+  .head {
+    margin-bottom: 40px;
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-size: clamp(32px, 4.4vw, 44px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.08;
+  }
+  .updated {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-50);
+  }
+  section {
+    margin-top: 36px;
+    scroll-margin-top: 88px;
+  }
+  h2 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  p,
+  section li {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--ink-70);
+    text-wrap: pretty;
+  }
+  section p {
+    margin: 0 0 12px;
+  }
+  /* Links inside running text are underlined (WCAG 1.4.1). */
+  section :global(a) {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    text-underline-offset: 3px;
+  }
+  /* Section lists only: the "see also" row is a .dots list. */
+  section ul {
+    margin: 0 0 12px;
+    padding-left: 20px;
+    display: grid;
+    gap: 8px;
+  }
+  section li::marker {
+    color: var(--accent);
+  }
+  .legal :global(code) {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    color: var(--ink-85);
+  }
+  .see {
+    margin: 48px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid rgba(244, 239, 230, 0.08);
+    font-size: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 0.4em;
+    color: var(--ink-60);
+  }
+  .see .dots {
+    row-gap: 6px;
+  }
+  .see a {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    text-underline-offset: 3px;
+  }
+</style>

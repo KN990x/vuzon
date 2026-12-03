@@ -1,0 +1,36 @@
+---
+title: Troubleshooting
+description: Startup errors name the exact variable to fix. The common cases, what they mean and how to get unstuck.
+---
+
+import CodeBlock from '../../../components/CodeBlock.astro';
+import Callout from '../../../components/Callout.astro';
+
+## First stop: the logs
+
+<CodeBlock filename="terminal" lang="shell" code={`$ docker compose logs -f vuzon`} />
+
+vuzon **refuses to start** with an obviously unsafe config instead of coming up in a broken state, and each startup error names the variable to fix.
+
+## Common cases
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Container exits right after start | `DOMAIN` or `CF_API_TOKEN` empty, or still a template value | Fill both in `.env` and `docker compose up -d` again. |
+| Startup error asks for zone/account IDs | Autodetection from `DOMAIN` failed, or two zones share the same name | Add `CF_ZONE_ID` **and** `CF_ACCOUNT_ID` to `.env`. |
+| "data directory not writable" | The data volume/path can't be written | Check the `vuzon-data` volume mount, or `VUZON_DATA_DIR` if you changed it. |
+| Locked out after failed logins | Login is rate-limited to **10 attempts / 15 min** | Wait out the window. Behind a proxy, set `TRUST_PROXY` so the limit tracks real client IPs. |
+| Panel answers **502** on Cloudflare actions | Upstream Cloudflare error — 401/403 are normalised to 502 on purpose | Check the token's three scopes and its zone/account restrictions. The detailed Cloudflare error is in the server log, never in the browser. |
+| Setup wizard reappeared | The `vuzon-data` volume was lost or replaced | Restore it from a backup — see [Updates and backups](None/docs/maintenance/). |
+| A destination refuses to be deleted | An alias or the catch-all still forwards to it — the answer names them | Repoint or delete those rules first — see [Destination addresses](/docs/destinations/). |
+| "Could not verify whether this destination is still in use" | The usage scan could not reach Cloudflare; vuzon never deletes blindly | Retry once Cloudflare answers again. Nothing was deleted. |
+| Signed out without touching anything | Sessions expire **7 days** after sign-in (checked server-side), or a username/password change in another session revoked the rest | Sign in again — see [Install with Docker](None/docs/install-docker/). |
+
+<Callout>
+  Cloudflare's error text is **logged server-side and never returned to the
+  browser**, so the log is where the real answer lives.
+</Callout>
+
+## Still stuck?
+
+Using vuzon at app.vuzon.cc? Write to [support@kn990x.dev](mailto:support@kn990x.dev). Self-hosting? Open an issue on [GitHub](https://github.com/KN990x/vuzon/issues). Found a security problem? **Do not open a public issue** — see [Security](/docs/security/) for how to report it privately.

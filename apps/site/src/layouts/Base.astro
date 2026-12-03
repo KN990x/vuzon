@@ -1,0 +1,119 @@
+---
+// Latin subset only — Spanish (ñ á é í ó ú ¿ ¡) and the punctuation we use all
+// live in the latin subset, so we skip the cyrillic/greek/vietnamese/latin-ext
+// @font-face blocks the browser would never download anyway.
+import '@fontsource/space-grotesk/latin-400.css';
+import '@fontsource/space-grotesk/latin-500.css';
+import '@fontsource/space-grotesk/latin-700.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import '../styles/global.css';
+// Hashed URLs of the two fonts most visible above the fold, for <link rel=preload>.
+import sg700 from '@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2?url';
+import jm400 from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url';
+import KofiDialog from '../components/KofiDialog.astro';
+import { localePath, type Locale } from '../i18n';
+import {
+  SITE_NAME,
+  OG_IMAGE_PATH,
+  OG_IMAGE_WIDTH,
+  OG_IMAGE_HEIGHT,
+  absUrl,
+  ogLocale,
+  ogAlternateLocale,
+  jsonLdScript,
+} from '../lib/seo';
+
+interface Props {
+  locale: Locale;
+  title: string;
+  description: string;
+  /** Locale-less path of this page, e.g. "/" or "/docs/introduction/". */
+  path: string;
+  /** When set, emits <meta name="robots">. Omit for default indexability. */
+  robots?: string;
+  /** Skip canonical / hreflang / og:url (e.g. soft 404 page). */
+  noCanonical?: boolean;
+  /** Schema.org objects rendered as JSON-LD in <head>. */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const { locale, title, description, path, robots, noCanonical = false, jsonLd } = Astro.props;
+const site = Astro.site;
+const abs = (p: string) => (site ? new URL(p, site).href : absUrl(p));
+const canonicalPath = localePath(locale, path);
+const canonicalHref = abs(canonicalPath);
+const ogImage = abs(OG_IMAGE_PATH[locale]);
+const jsonLdPayload = jsonLd
+  ? Array.isArray(jsonLd)
+    ? jsonLd
+    : [jsonLd]
+  : undefined;
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* `js` on <html> before the first paint: CSS falls back to plain links where a control
+         only works with JavaScript (menus, the docs drawer, the feature cards). */}
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE_NAME} />
+    {robots && <meta name="robots" content={robots} />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={sg700} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={jm400} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#0a0a0a" />
+
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content={String(OG_IMAGE_WIDTH)} />
+    <meta property="og:image:height" content={String(OG_IMAGE_HEIGHT)} />
+    <meta property="og:image:alt" content={title} />
+    <meta property="og:locale" content={ogLocale(locale)} />
+    <meta property="og:locale:alternate" content={ogAlternateLocale(locale)} />
+    {!noCanonical && <meta property="og:url" content={canonicalHref} />}
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    {
+      !noCanonical && site && (
+        <>
+          <link rel="canonical" href={canonicalHref} />
+          <link rel="alternate" hreflang="en" href={abs(localePath('en', path))} />
+          <link rel="alternate" hreflang="es" href={abs(localePath('es', path))} />
+          <link rel="alternate" hreflang="x-default" href={abs(localePath('en', path))} />
+        </>
+      )
+    }
+
+    {
+      jsonLdPayload?.map((item) => (
+        <script is:inline type="application/ld+json" set:html={jsonLdScript(item)} />
+      ))
+    }
+
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+    {/*
+      One Ko-fi dialog per page, mounted as a direct child of <body> on purpose: the
+      component marks the overlay's siblings inert while it is open, and the footer that
+      triggers it sits at a different depth on every page. Nothing is fetched from
+      ko-fi.com until someone actually opens it.
+    */}
+    <KofiDialog locale={locale} />
+  </body>
+</html>

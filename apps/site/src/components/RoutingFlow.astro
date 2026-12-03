@@ -1,0 +1,932 @@
+---
+import Icon from './Icon.astro';
+import type { Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+
+type Target = 'inbox' | 'discard';
+type Action = 'forward' | 'discard' | 'catchall';
+
+type Scenario = {
+  alias: string;
+  action: Action;
+  target: Target;
+};
+
+// The hub is Cloudflare, not vuzon: mail is routed by Cloudflare Email Routing and never
+// passes through vuzon (self-hosted or the service), which only writes the rules.
+const copy = {
+  en: {
+    label: 'Live routing',
+    domain: 'example.com',
+    hub: 'Cloudflare',
+    inbox: 'Inbox',
+    discard: 'Discard',
+    actions: {
+      forward: 'Forward',
+      discard: 'Discard',
+      catchall: 'Catch-all',
+    },
+    scenarios: [
+      { alias: 'shopping@example.com', action: 'forward', target: 'inbox' },
+      { alias: 'spam@example.com', action: 'discard', target: 'discard' },
+      // An address with no alias of its own: the catch-all picks it up.
+      { alias: 'anything@example.com', action: 'catchall', target: 'inbox' },
+      { alias: 'github@example.com', action: 'forward', target: 'inbox' },
+      { alias: 'news@example.com', action: 'discard', target: 'discard' },
+      { alias: 'support@example.com', action: 'forward', target: 'inbox' },
+      { alias: 'billing@example.com', action: 'forward', target: 'inbox' },
+      { alias: 'promo@example.com', action: 'discard', target: 'discard' },
+      { alias: 'jobs@example.com', action: 'forward', target: 'inbox' },
+      { alias: 'ads@example.com', action: 'discard', target: 'discard' },
+      { alias: 'hello@example.com', action: 'forward', target: 'inbox' },
+      { alias: 'tracker@example.com', action: 'discard', target: 'discard' },
+    ] satisfies Scenario[],
+  },
+  es: {
+    label: 'Enrutamiento en vivo',
+    domain: 'example.com',
+    hub: 'Cloudflare',
+    inbox: 'Buzón',
+    discard: 'Descartar',
+    actions: {
+      forward: 'Reenviar',
+      discard: 'Descartar',
+      catchall: 'Catch-all',
+    },
+    scenarios: [
+      { alias: 'compras@example.com', action: 'forward', target: 'inbox' },
+      { alias: 'spam@example.com', action: 'discard', target: 'discard' },
+      { alias: 'loquesea@example.com', action: 'catchall', target: 'inbox' },
+      { alias: 'github@example.com', action: 'forward', target: 'inbox' },
+      { alias: 'news@example.com', action: 'discard', target: 'discard' },
+      { alias: 'soporte@example.com', action: 'forward', target: 'inbox' },
+      { alias: 'facturas@example.com', action: 'forward', target: 'inbox' },
+      { alias: 'promo@example.com', action: 'discard', target: 'discard' },
+      { alias: 'empleo@example.com', action: 'forward', target: 'inbox' },
+      { alias: 'ads@example.com', action: 'discard', target: 'discard' },
+      { alias: 'hola@example.com', action: 'forward', target: 'inbox' },
+      { alias: 'tracker@example.com', action: 'discard', target: 'discard' },
+    ] satisfies Scenario[],
+  },
+} as const;
+
+const t = copy[locale];
+const n = t.scenarios.length;
+const first = t.scenarios[0];
+// The queue is the list three times over: the script walks the middle copy and, at its
+// end, jumps back one copy without a transition, so the rows around the active one are
+// always filled.
+const rows = [...t.scenarios, ...t.scenarios, ...t.scenarios];
+// Every row is as wide as the longest alias (monospace, so in `ch`): the queue never
+// resizes when the alias changes, which would move the hub and the wires mid-cycle.
+const longest = Math.max(...t.scenarios.map((s) => s.alias.length));
+---
+
+<div
+  class="flow glass-strong"
+  data-flow
+  data-scenarios={JSON.stringify(t.scenarios)}
+  data-actions={JSON.stringify(t.actions)}
+  role="img"
+  aria-label={`${t.actions[first.action]}: ${first.alias}`}
+  style={`--alias-ch: ${longest}; --p: ${n}`}
+>
+  <div class="flow-head" aria-hidden="true">
+    <span class="flow-title"><i class="live"></i>{t.label}</span>
+    <span class="flow-domain">{t.domain}</span>
+  </div>
+
+  <div class="stage" data-stage aria-hidden="true">
+    <div class="queue">
+      <span class="from" data-from></span>
+      <div class="track" data-track>
+        {
+          rows.map((s, i) => (
+            <div class:list={['q-row', i === n && 'active']}>
+              <Icon name="mail" size={14} />
+              <span class="q-addr">{s.alias}</span>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="hub-wrap">
+      <div class="hub" data-hub>
+        <span class="hub-mark">{t.hub}</span>
+      </div>
+      <span class="chip action" data-action-badge data-kind={first.action}>
+        <span class="chip-text" data-action-text>{t.actions[first.action]}</span>
+      </span>
+    </div>
+
+    <div class="dests">
+      <div class="end to" data-to="inbox">
+        <span class="icon"><Icon name="inbox" size={15} /></span>
+        <span class="addr">{t.inbox}</span>
+        <span class="count" data-count>0</span>
+      </div>
+      <div class="end to dim" data-to="discard">
+        <span class="icon"><Icon name="ban" size={15} /></span>
+        <span class="addr">{t.discard}</span>
+        <span class="count" data-count>0</span>
+      </div>
+    </div>
+
+    <svg class="wires" data-wires viewBox="0 0 100 100" preserveAspectRatio="none">
+      <path class="wire" data-wire="in" d=""></path>
+      <path class="wire live" data-wire="inbox" d=""></path>
+      <path class="wire dim" data-wire="discard" d=""></path>
+      <path class="streak" data-streak="in" d="" pathLength="100"></path>
+      <path class="streak" data-streak="inbox" d="" pathLength="100"></path>
+      <path class="streak" data-streak="discard" d="" pathLength="100"></path>
+    </svg>
+
+    <span class="dot" data-dot="in"></span>
+    <span class="dot" data-dot="inbox"></span>
+    <span class="dot" data-dot="discard"></span>
+  </div>
+</div>
+
+<style>
+  /* The layout follows the card's own width, not the screen's: the same card is 400px
+     wide in a 1024px desktop column and 700px on a tablet. */
+  .flow {
+    --row: 38px;
+    --run: 0.8s;
+    container: flow / inline-size;
+    width: 100%;
+    border-radius: 28px;
+    padding: 20px 24px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .flow::before {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-soft) 28%, transparent),
+      transparent 55%,
+      color-mix(in srgb, var(--accent-soft) 12%, transparent)
+    );
+  }
+
+  /* ---- head: what this is, and that it is moving ---- */
+  .flow-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .flow-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--ink-60);
+  }
+  .flow-domain {
+    color: var(--ink-35);
+    letter-spacing: 0.06em;
+    text-transform: none;
+  }
+  .live {
+    position: relative;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+  .live::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--accent);
+    animation: live-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+  @keyframes live-ping {
+    75%,
+    100% {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+
+  /* ---- stage: queue → Cloudflare → destinations ---- */
+  .stage {
+    position: relative;
+    display: grid;
+    /* The queue sizes to its text and the wires take what is left (28px at least): only a
+       column narrower than the alias truncates it. */
+    grid-template-columns:
+      minmax(0, max-content) minmax(28px, 1fr) auto minmax(28px, 1fr)
+      minmax(0, max-content);
+    align-items: center;
+    pointer-events: none;
+  }
+
+  /* The queue is a ticker: the active alias sits in the accent frame in the middle row,
+     the previous one fades out above it and the next one waits below. */
+  .queue {
+    grid-column: 1;
+    position: relative;
+    z-index: 2;
+    min-width: 0;
+    height: calc(var(--row) * 3);
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
+    mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
+  }
+  .from {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--row);
+    height: var(--row);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+  .track {
+    position: relative;
+    transform: translateY(calc(var(--row) * (1 - var(--p))));
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .track.jump {
+    transition: none;
+  }
+  .q-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: var(--row);
+    padding: 0 16px;
+    color: var(--ink-40);
+    transition: color 0.35s ease;
+  }
+  .q-row :global(svg) {
+    flex: none;
+  }
+  .q-row.active {
+    color: var(--accent);
+  }
+  .q-addr {
+    width: calc(var(--alias-ch) * (1ch + 0.01em));
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.01em;
+  }
+
+  .hub-wrap {
+    grid-column: 3;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+  }
+  .hub {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 18px;
+    border-radius: 999px;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent),
+      0 0 28px color-mix(in srgb, var(--accent) 10%, transparent);
+    transition:
+      background 0.28s ease,
+      transform 0.28s ease;
+  }
+  /* The ripple Cloudflare sends out when a message reaches it. */
+  .hub::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 0 1px var(--accent);
+    opacity: 0;
+  }
+  .hub.pulse {
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+    transform: scale(1.04);
+  }
+  .hub.pulse::after {
+    animation: hub-ripple 0.75s ease-out;
+  }
+  @keyframes hub-ripple {
+    from {
+      opacity: 0.8;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.35, 1.7);
+    }
+  }
+  .hub-mark {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: lowercase;
+  }
+
+  /* The rule Cloudflare applies, hanging under the hub. */
+  .chip.action {
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 6.5rem;
+    height: 24px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
+    transition:
+      background 0.28s ease,
+      box-shadow 0.28s ease,
+      color 0.28s ease;
+  }
+  .chip.action[data-kind='discard'] {
+    color: #e8a0a0;
+    background: color-mix(in srgb, #e07070 12%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #e07070 32%, transparent);
+  }
+  .chip.action[data-kind='catchall'] {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  .chip-text {
+    display: inline-block;
+  }
+  .chip-text.swap {
+    animation: chip-swap 0.28s ease;
+  }
+
+  .dests {
+    grid-column: 5;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .end {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 10px 12px 10px 14px;
+    border-radius: 999px;
+    color: var(--ink-70);
+    background: rgba(255, 255, 255, 0.03);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    transition:
+      background 0.28s ease,
+      box-shadow 0.28s ease,
+      color 0.28s ease,
+      opacity 0.28s ease;
+  }
+  .icon {
+    display: flex;
+    flex: none;
+  }
+  .addr {
+    flex: 1;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  /* How many messages each destination got while the page was open. */
+  .count {
+    min-width: 2.4em;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--ink-50);
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .count.bump {
+    animation: count-bump 0.4s ease;
+  }
+  @keyframes count-bump {
+    40% {
+      transform: scale(1.25);
+    }
+  }
+  .end.dim {
+    opacity: 0.4;
+  }
+  .end.hit {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent);
+  }
+  .end.hit .count {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .end[data-to='discard'].hit {
+    color: #e8a0a0;
+    background: color-mix(in srgb, #e07070 12%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #e07070 34%, transparent);
+  }
+  .end[data-to='discard'].hit .count {
+    color: #e8a0a0;
+    background: color-mix(in srgb, #e07070 14%, transparent);
+  }
+
+  /* ---- wires, the streak a message leaves and its glowing head ---- */
+  .wires {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    z-index: 1;
+  }
+  .wire,
+  .streak {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .wire {
+    stroke: color-mix(in srgb, var(--accent) 40%, transparent);
+    stroke-width: 1.25;
+    stroke-dasharray: 3 5;
+    opacity: 0.6;
+    transition:
+      stroke 0.28s ease,
+      opacity 0.28s ease;
+  }
+  .wire.live {
+    stroke: color-mix(in srgb, var(--accent) 65%, transparent);
+    opacity: 0.9;
+  }
+  .wire.dim {
+    opacity: 0.25;
+  }
+  .streak {
+    stroke: var(--accent);
+    stroke-width: 2.25;
+    /* pathLength is 100: a 22-unit dash, then nothing for the rest of the path. */
+    stroke-dasharray: 22 200;
+    stroke-dashoffset: 22;
+    opacity: 0;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 70%, transparent));
+  }
+  .streak[data-streak='discard'] {
+    stroke: #e07070;
+    filter: drop-shadow(0 0 4px rgba(224, 112, 112, 0.6));
+  }
+  .streak.run {
+    animation: streak-run var(--run) cubic-bezier(0.45, 0, 0.25, 1) forwards;
+  }
+  /* The dash covers [head − 22, head]; the head goes from 0 to 100 with the dot. */
+  @keyframes streak-run {
+    0% {
+      opacity: 1;
+      stroke-dashoffset: 22;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      stroke-dashoffset: -78;
+    }
+  }
+  .dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    background: #fff4e6;
+    box-shadow:
+      0 0 0 2px var(--accent),
+      0 0 14px 2px color-mix(in srgb, var(--accent) 70%, transparent);
+    opacity: 0;
+    z-index: 3;
+    offset-rotate: 0deg;
+  }
+  .dot[data-dot='discard'] {
+    box-shadow:
+      0 0 0 2px #e07070,
+      0 0 14px 2px rgba(224, 112, 112, 0.6);
+  }
+  .dot.run {
+    animation: dot-run var(--run) cubic-bezier(0.45, 0, 0.25, 1) forwards;
+  }
+  @keyframes dot-run {
+    0% {
+      opacity: 0;
+      offset-distance: 0%;
+    }
+    8% {
+      opacity: 1;
+    }
+    92% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      offset-distance: 100%;
+    }
+  }
+
+  @keyframes chip-swap {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+  }
+
+  @media (max-width: 720px) {
+    .flow {
+      padding: 18px 16px 20px;
+      border-radius: 24px;
+      gap: 14px;
+    }
+  }
+
+  /* ---- wide card: a little more room for everything ---- */
+  @container flow (min-width: 760px) {
+    .stage {
+      --row: 42px;
+    }
+    .q-addr,
+    .addr,
+    .hub-mark {
+      font-size: 13.5px;
+    }
+    .hub {
+      padding: 13px 22px;
+    }
+    .end {
+      padding: 11px 13px 11px 16px;
+    }
+  }
+
+  /* ---- narrow card (a 1280px laptop): tighter, without the row icons ---- */
+  @container flow (max-width: 620px) {
+    .stage {
+      --row: 36px;
+      grid-template-columns:
+        minmax(0, max-content) minmax(20px, 1fr) auto minmax(20px, 1fr)
+        minmax(0, max-content);
+    }
+    .q-row {
+      padding: 0 12px;
+    }
+    .q-row :global(svg) {
+      display: none;
+    }
+    .q-addr,
+    .addr,
+    .hub-mark {
+      font-size: 11.5px;
+    }
+    .hub {
+      padding: 10px 14px;
+    }
+    .end {
+      gap: 7px;
+      padding: 8px 9px 8px 12px;
+    }
+  }
+
+  /* ---- phones and the narrowest desktop column: top to bottom ---- */
+  @container flow (max-width: 440px) {
+    .stage {
+      --vertical: 1;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 34px auto 40px auto;
+    }
+    /* Two rows: the previous alias above and the active one, whose wire leaves from the
+       bottom edge; a next row below would sit on that wire. */
+    .queue {
+      grid-row: 1;
+      justify-self: center;
+      width: 100%;
+      max-width: 340px;
+      height: calc(var(--row) * 2);
+      -webkit-mask-image: linear-gradient(transparent, #000 55%);
+      mask-image: linear-gradient(transparent, #000 55%);
+    }
+    .q-row {
+      justify-content: center;
+    }
+    .hub-wrap {
+      grid-column: 1;
+      grid-row: 3;
+    }
+    /* Beside the hub, not under it: the wires to the destinations leave from its bottom. */
+    .chip.action {
+      top: 50%;
+      left: calc(50% + 74px);
+      transform: translateY(-50%);
+      min-width: 0;
+    }
+    .dests {
+      grid-column: 1;
+      grid-row: 5;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .end {
+      justify-content: center;
+      padding: 9px 10px;
+      gap: 7px;
+    }
+    .addr {
+      flex: 0 1 auto;
+      font-size: 11.5px;
+    }
+    .q-addr {
+      font-size: 11.5px;
+    }
+  }
+  @container flow (max-width: 440px) {
+    .q-row :global(svg) {
+      display: block;
+    }
+  }
+  @container flow (max-width: 330px) {
+    .chip.action {
+      left: calc(50% + 66px);
+      padding: 0 9px;
+    }
+    .hub {
+      padding: 11px 14px;
+    }
+  }
+
+  /* ---- reduced motion: one still frame, the catch-all ---- */
+  .flow[data-static] .count {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flow *,
+    .flow *::before,
+    .flow *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  type Scenario = {
+    alias: string;
+    action: 'forward' | 'discard' | 'catchall';
+    target: 'inbox' | 'discard';
+  };
+
+  type WireKey = 'in' | 'inbox' | 'discard';
+  const WIRES: WireKey[] = ['in', 'inbox', 'discard'];
+
+  // One cycle: the queue moves up, the message runs to Cloudflare, the rule is applied
+  // and it runs on to its destination, which counts it.
+  const QUEUE_MS = 480;
+  const RUN_MS = 800;
+  const HOLD_MS = 900;
+  const CYCLE_MS = QUEUE_MS + RUN_MS * 2 + 60 + HOLD_MS;
+
+  const flow = document.querySelector<HTMLElement>('[data-flow]');
+  if (flow) {
+    const q = <T extends Element>(sel: string) => flow.querySelector<T>(sel);
+    const stage = q<HTMLElement>('[data-stage]');
+    const track = q<HTMLElement>('[data-track]');
+    const from = q<HTMLElement>('[data-from]');
+    const hub = q<HTMLElement>('[data-hub]');
+    const badge = q<HTMLElement>('[data-action-badge]');
+    const badgeText = q<HTMLElement>('[data-action-text]');
+    const svg = q<SVGSVGElement>('[data-wires]');
+    const ends = {
+      inbox: q<HTMLElement>('[data-to="inbox"]'),
+      discard: q<HTMLElement>('[data-to="discard"]'),
+    };
+    const wire = (k: WireKey) => q<SVGPathElement>(`[data-wire="${k}"]`);
+    const streak = (k: WireKey) => q<SVGPathElement>(`[data-streak="${k}"]`);
+    const dot = (k: WireKey) => q<HTMLElement>(`[data-dot="${k}"]`);
+    const rows = track ? [...track.children] : [];
+
+    const scenarios: Scenario[] = JSON.parse(flow.dataset.scenarios ?? '[]');
+    const actions: Record<string, string> = JSON.parse(flow.dataset.actions ?? '{}');
+    const n = scenarios.length;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const counts = { inbox: 0, discard: 0 };
+    const paths: Record<WireKey, string> = { in: '', inbox: '', discard: '' };
+
+    const r = (v: number) => Math.round(v * 10) / 10;
+    const line = (pts: [number, number][]) =>
+      'M ' + pts.map(([x, y]) => `${r(x)} ${r(y)}`).join(' L ');
+
+    // Wires are measured from the boxes, so they follow any layout and any language.
+    const layout = () => {
+      if (!stage || !svg || !from || !hub || !ends.inbox || !ends.discard) return;
+      const s = stage.getBoundingClientRect();
+      if (s.width < 8 || s.height < 8) return;
+      const box = (el: Element) => {
+        const b = el.getBoundingClientRect();
+        return { l: b.left - s.left, t: b.top - s.top, r: b.right - s.left, b: b.bottom - s.top, w: b.width, h: b.height };
+      };
+      const f = box(from);
+      const h = box(hub);
+      const i = box(ends.inbox);
+      const d = box(ends.discard);
+      svg.setAttribute('viewBox', `0 0 ${s.width} ${s.height}`);
+
+      // Set by the container query that stacks the stage.
+      if (getComputedStyle(stage).getPropertyValue('--vertical').trim() === '1') {
+        const cx = h.l + h.w / 2;
+        const midY = h.b + (Math.min(i.t, d.t) - h.b) / 2;
+        paths.in = line([[f.l + f.w / 2, f.b], [cx, h.t]]);
+        paths.inbox = line([[cx, h.b], [cx, midY], [i.l + i.w / 2, midY], [i.l + i.w / 2, i.t]]);
+        paths.discard = line([[cx, h.b], [cx, midY], [d.l + d.w / 2, midY], [d.l + d.w / 2, d.t]]);
+      } else {
+        const cy = h.t + h.h / 2;
+        const midX = h.r + (Math.min(i.l, d.l) - h.r) / 2;
+        paths.in = line([[f.r, f.t + f.h / 2], [h.l, cy]]);
+        paths.inbox = line([[h.r, cy], [midX, cy], [midX, i.t + i.h / 2], [i.l, i.t + i.h / 2]]);
+        paths.discard = line([[h.r, cy], [midX, cy], [midX, d.t + d.h / 2], [d.l, d.t + d.h / 2]]);
+      }
+      WIRES.forEach((k) => {
+        wire(k)?.setAttribute('d', paths[k]);
+        streak(k)?.setAttribute('d', paths[k]);
+      });
+    };
+
+    const restart = (el: Element | null, cls: string) => {
+      if (!el) return;
+      el.classList.remove(cls);
+      void (el as HTMLElement).getBoundingClientRect();
+      el.classList.add(cls);
+    };
+
+    // The message: a streak along the wire with a glowing head (CSS offset-path).
+    const run = (k: WireKey) => {
+      const d = dot(k);
+      if (d) d.style.offsetPath = `path('${paths[k]}')`;
+      restart(streak(k), 'run');
+      restart(d, 'run');
+    };
+
+    const setTarget = (target: Scenario['target']) => {
+      (['inbox', 'discard'] as const).forEach((k) => {
+        ends[k]?.classList.toggle('dim', k !== target);
+        wire(k)?.classList.toggle('live', k === target);
+        wire(k)?.classList.toggle('dim', k !== target);
+      });
+    };
+
+    const setBadge = (s: Scenario, animate: boolean) => {
+      if (badge) badge.dataset.kind = s.action;
+      if (badgeText) {
+        badgeText.textContent = actions[s.action] ?? s.action;
+        if (animate) restart(badgeText, 'swap');
+      }
+    };
+    const setLabel = (s: Scenario) =>
+      flow.setAttribute('aria-label', `${actions[s.action] ?? s.action}: ${s.alias}`);
+
+    // Queue position: row p of the tripled list sits in the frame, p in [n, 2n).
+    let p = n;
+    const show = (pos: number, jump: boolean) => {
+      if (!track) return;
+      track.classList.toggle('jump', jump);
+      flow.style.setProperty('--p', String(pos));
+      rows.forEach((row, idx) => row.classList.toggle('active', idx === pos));
+      if (jump) void track.getBoundingClientRect();
+    };
+
+    layout();
+    addEventListener('resize', layout);
+    if (stage && 'ResizeObserver' in window) new ResizeObserver(layout).observe(stage);
+    document.fonts?.ready.then(layout);
+
+    if (reduced || n === 0) {
+      flow.dataset.static = '1';
+      const k = Math.max(0, scenarios.findIndex((s) => s.action === 'catchall'));
+      const s = scenarios[k];
+      show(n + k, true);
+      if (s) {
+        setLabel(s);
+        setBadge(s, false);
+        setTarget(s.target);
+      }
+      wire('in')?.classList.add('live');
+    } else {
+      let timers: number[] = [];
+      let running = false;
+      let onScreen = true;
+      const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+
+      const reset = () => {
+        timers.forEach(clearTimeout);
+        timers = [];
+        hub?.classList.remove('pulse');
+        wire('in')?.classList.remove('live');
+        ends.inbox?.classList.remove('hit');
+        ends.discard?.classList.remove('hit');
+        WIRES.forEach((k) => {
+          streak(k)?.classList.remove('run');
+          dot(k)?.classList.remove('run');
+        });
+      };
+
+      const cycle = (advance: boolean) => {
+        reset();
+        if (advance) {
+          // At the end of the middle copy, jump back one copy (same alias, no motion).
+          if (p === 2 * n - 1) {
+            p -= n;
+            show(p, true);
+          }
+          p += 1;
+          show(p, false);
+        }
+        const s = scenarios[p - n]!;
+        setLabel(s);
+        layout();
+
+        at(QUEUE_MS, () => {
+          wire('in')?.classList.add('live');
+          run('in');
+        });
+        at(QUEUE_MS + RUN_MS - 60, () => {
+          restart(hub, 'pulse');
+          setBadge(s, true);
+          setTarget(s.target);
+        });
+        at(QUEUE_MS + RUN_MS + 60, () => run(s.target));
+        at(QUEUE_MS + RUN_MS * 2 + 60, () => {
+          const end = ends[s.target];
+          end?.classList.add('hit');
+          counts[s.target] += 1;
+          const c = end?.querySelector('[data-count]');
+          if (c) {
+            c.textContent = String(counts[s.target]);
+            restart(c, 'bump');
+          }
+        });
+        at(CYCLE_MS, () => cycle(true));
+      };
+
+      const start = () => {
+        if (running || document.hidden || !onScreen) return;
+        running = true;
+        cycle(false);
+      };
+      const stop = () => {
+        if (!running) return;
+        running = false;
+        reset();
+      };
+
+      document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+      new IntersectionObserver((entries) => {
+        onScreen = entries[0]?.isIntersecting ?? true;
+        if (onScreen) start();
+        else stop();
+      }).observe(flow);
+    }
+  }
+</script>

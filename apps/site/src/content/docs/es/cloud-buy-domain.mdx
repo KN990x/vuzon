@@ -1,0 +1,64 @@
+---
+title: Comprar un dominio
+description: Busca y registra un dominio desde vuzon con Cloudflare Registrar — al precio de Cloudflare, cobrado a tu propia cuenta de Cloudflare y registrado a tu nombre.
+---
+
+import Callout from '../../../components/Callout.astro';
+import { CLOUD } from '../../../lib/cloudFacts';
+
+## Cómo funciona
+
+vuzon puede comprarte un dominio **con Cloudflare Registrar, en tu propia cuenta de Cloudflare**. Cloudflare cobra a la tarjeta de tu cuenta y registra el dominio con tu contacto de registrante: el dominio es **tuyo**, vuzon nunca lo tiene y no añade ningún recargo. Cuando queda registrado, vuzon lo añade a tus dominios y sigue con Email Routing, como en [Primeros pasos](/es/docs/cloud-getting-started/).
+
+<Callout type="warning">
+  Es una compra real: Cloudflare cobra a tu método de pago en el momento y los
+  registros de dominio **no se reembolsan**. vuzon siempre muestra el precio
+  exacto y te pide confirmación antes de comprar.
+</Callout>
+
+## Autorizar Registrar
+
+Comprar necesita un permiso que vuzon no pide al entrar. Cuando pulsas **Comprar un dominio**, vuzon te lleva a Cloudflare para autorizar:
+
+- **Registrar Domains Admin** (`registrar-domains.admin`), para buscar, consultar el precio y registrar el dominio.
+- **Account Settings Read** (`account-settings.read`), opcional, para listar tus cuentas de Cloudflare y poder comprar aunque aún no tengas ningún dominio en Cloudflare. Sin él, vuzon solo ofrece las cuentas de los dominios que ya tienes.
+
+Usa la misma cuenta de Cloudflare con la que entraste. La pantalla de Cloudflare vuelve a listar los permisos de entrada: déjalos marcados. Si desmarcas Registrar, o cancelas, no cambia nada.
+
+Reconectar con la sesión abierta (la pantalla **Reconectar**) pide los permisos de entrada más los de Registrar que ya tenías, así que los conservas salvo que los desmarques en la pantalla de Cloudflare. Volver a entrar cuando tu sesión ya terminó solo pide los permisos de entrada: la siguiente compra te pide autorizar Registrar otra vez.
+
+## Antes de empezar
+
+Cloudflare necesita tres cosas en tu cuenta antes de registrar un dominio por su API:
+
+- Un **método de pago** por defecto.
+- Un **contacto de registrante** por defecto (los datos del titular del dominio).
+- El **acuerdo de registro de dominios**, aceptado.
+
+Si falta alguna, Cloudflare rechaza la compra y **no se cobra nada**. vuzon te dice qué falta y enlaza a la página del panel de Cloudflare donde se arregla: los datos de pago para el método de pago, y tus registros de dominios para el contacto y el acuerdo. Después, vuelve a comprobar el precio y confirma.
+
+## Buscar y confirmar
+
+1. **Elige la cuenta de Cloudflare** en la que comprar, si tienes más de una.
+2. **Busca** un nombre. vuzon muestra sugerencias con su disponibilidad y precio.
+3. **Elige uno.** vuzon lo comprueba con Cloudflare y muestra el **precio exacto del primer año y de cada renovación**, con la moneda.
+4. **Confirma.** La confirmación dice que el dominio se registra por un año y que se cobra a la tarjeta de tu cuenta de Cloudflare, no vuzon, y te pide aceptar el acuerdo de registro de dominios de Cloudflare.
+5. vuzon **vuelve a comprobar el precio** justo antes de comprar. Si ha cambiado entretanto, no se cobra nada y ves el precio nuevo para confirmarlo otra vez.
+
+El registro suele tardar un minuto o dos, a veces más. Puedes cerrar la página: vuzon lo sigue y lo termina solo. Nunca reintenta una compra: si Cloudflare no responde a tiempo, vuzon le pregunta el estado del registro en vez de comprar dos veces.
+
+## Límites
+
+- **{CLOUD.purchaseLimit} compras cada {CLOUD.purchaseWindowHours} horas** por usuario, como límite de seguridad. Cuenta cada compra enviada a Cloudflare, aunque falle; consultar precios no.
+- **Dominios premium**: su precio no es el estándar, así que vuzon no los ofrece.
+- **Algunas extensiones**: la API de Cloudflare no registra todos los TLD. vuzon te lo dice cuando pasa; puedes intentarlo en el panel de Cloudflare.
+
+## Qué guarda vuzon
+
+De cada compra: el dominio, la cuenta de Cloudflare, el precio de registro y de renovación con su moneda, el estado y sus fechas. Nunca tus datos de contacto ni de pago: esos los guarda Cloudflare. Un precio que pides y no llegas a confirmar se borra a las {CLOUD.quoteRetentionHours} horas. Ver [Permisos y datos](/es/docs/cloud-permissions/).
+
+## Después de comprar
+
+- **La renovación** es cosa tuya y de Cloudflare. Revisa la renovación automática del dominio en el panel de Cloudflare: los registros hechos por la API empiezan con ella desactivada.
+- **Privacidad en WHOIS**: Cloudflare oculta tus datos de contacto cuando la extensión lo permite.
+- Si dejas de usar vuzon, no cambia nada: el dominio y sus alias siguen en tu cuenta de Cloudflare.

@@ -1,0 +1,29 @@
+---
+title: Destination addresses
+description: Add the inboxes your aliases forward to, verify them once, and manage them from the panel.
+---
+
+import Callout from '../../../components/Callout.astro';
+
+## Add a destination
+
+Destination addresses are the real inboxes your aliases forward to (`carlos@gmail.com`, `me@proton.me`, …). Add one from the panel and Cloudflare sends it a **verification email**; the address stays **Pending** until its owner clicks the link.
+
+## Verified vs. pending
+
+The verified / pending status is always visible in the panel. Only **verified** destinations can be picked for an alias — **the server enforces it, not just the UI**, so a rule can never point at an inbox nobody confirmed.
+
+<Callout>
+  The verification email comes from Cloudflare, not from vuzon. If it does not
+  arrive, check the spam folder — and make sure the address is typed exactly
+  right before resending.
+</Callout>
+
+## Removing a destination
+
+**A destination still in use cannot be removed.** Before deleting, vuzon scans every rule *and* the catch-all; if any of them forwards there, the panel refuses and **names the aliases** holding it. Repoint them from the dropdown on the alias row — or delete them — and try again.
+
+The check fails closed, on purpose:
+
+- If the scan itself cannot be completed (Cloudflare unreachable, a partial answer), vuzon returns an error and deletes **nothing**. Retry later.
+- If the destination is already gone — removed from another tab, or from the Cloudflare dashboard — the panel says so and asks you to refresh, instead of suggesting a retry that could never work.

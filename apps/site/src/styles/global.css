@@ -1,0 +1,306 @@
+/* ==========================================================================
+   vuzon brand system — see the design project's notes
+   Background #0A0A0A · ink #F4EFE6 (warm white) · accent #FF8A1E
+   Space Grotesk (headings) · JetBrains Mono (code, labels, metadata)
+   ========================================================================== */
+
+:root {
+  --accent: #ff8a1e;
+  --accent-dark: #d96d00;
+  --accent-soft: #ffb46e;
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --ink: #f4efe6;
+  --ink-85: rgba(244, 239, 230, 0.85);
+  --ink-80: rgba(244, 239, 230, 0.8);
+  --ink-75: rgba(244, 239, 230, 0.75);
+  --ink-72: rgba(244, 239, 230, 0.72);
+  --ink-70: rgba(244, 239, 230, 0.7);
+  --ink-65: rgba(244, 239, 230, 0.65);
+  --ink-60: rgba(244, 239, 230, 0.6);
+  --ink-55: rgba(244, 239, 230, 0.55);
+  --ink-50: rgba(244, 239, 230, 0.5);
+  --ink-45: rgba(244, 239, 230, 0.45);
+  --ink-40: rgba(244, 239, 230, 0.4);
+  --ink-35: rgba(244, 239, 230, 0.35);
+  --green: #7bc97e;
+  --radius: 1rem; /* 16px — solid cards */
+  --radius-panel: 1.25rem; /* 20px — glass panels, matches the product's --radius-panel */
+  --font-sans: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--accent-dark);
+}
+
+input {
+  outline: none;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+}
+
+button {
+  outline: none;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+
+/*
+ * Keyboard focus, everywhere — the same rule the product panel carries. The `input` and
+ * `button` resets above drop the UA outline for pointer clicks; `:focus-visible` only
+ * matches when the browser decides the user is navigating by keyboard, so this puts a
+ * real indicator back without reintroducing the ring on every mouse press.
+ */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Fields already carry a radius; matching it keeps the ring flush with the control. */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: inherit;
+}
+
+::selection {
+  background: rgba(255, 138, 30, 0.35);
+}
+
+/* Visually hidden, still announced. Was declared locally in Demo.astro; it belongs here. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A wrapping row of items separated by middle dots (footer line, legal "see also", the
+   landing's trust line). Every item carries its dot in front, and the list is pulled left
+   by one dot and clipped there, so the dot of whichever item starts a line is cut off.
+   Before this, a phone left "·" dangling at the end or the start of a line. The clip
+   stops 3px short of the text so a focus ring on the first link of a line still shows. */
+.dots {
+  --dot: 1.2em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 4px;
+  margin: 0 0 0 calc(-1 * var(--dot));
+  padding: 0;
+  list-style: none;
+  clip-path: inset(-8px -8px -8px calc(var(--dot) - 3px));
+}
+.dots > * {
+  display: inline-flex;
+  align-items: center;
+}
+.dots > *::before {
+  content: '·';
+  display: inline-block;
+  width: var(--dot);
+  text-align: center;
+  color: var(--ink-35);
+}
+/* Small mono links on a touch screen: 6px above and below lift them past the 24px target
+   size of WCAG 2.5.8 without changing how the line looks. */
+@media (pointer: coarse) {
+  .dots a {
+    padding-block: 6px;
+  }
+  .dots {
+    row-gap: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Liquid glass — subtle glass panel with a masked gradient border (::before).
+   Internal pages use it sparingly: fixed header, active sidebar item,
+   callout cards. The landing uses .glass-strong for its hero panels.
+   -------------------------------------------------------------------------- */
+
+.glass,
+.glass-strong {
+  position: relative;
+  background: rgba(255, 138, 30, 0.02);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.06);
+}
+
+.glass::before,
+.glass-strong::before,
+.glass-border::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 180, 110, 0.3),
+    transparent 55%,
+    rgba(255, 180, 110, 0.1)
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.glass-strong {
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+  -webkit-backdrop-filter: blur(50px);
+  backdrop-filter: blur(50px);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.09),
+    0 24px 70px rgba(0, 0, 0, 0.45);
+}
+
+.glass-strong::before {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent-soft) 50%, transparent),
+    color-mix(in srgb, var(--accent-soft) 6%, transparent) 45%,
+    color-mix(in srgb, var(--accent-soft) 24%, transparent)
+  );
+}
+
+/* Border-only variant: gradient border without the glass background/blur
+   (code blocks per the brand spec: backdrop-filter none). */
+.glass-border {
+  position: relative;
+}
+
+/* Neutral (white) border variant, used by note callouts. */
+.glass-neutral::before {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.22),
+    transparent 55%,
+    rgba(255, 255, 255, 0.08)
+  );
+}
+
+/* Accent-heavy border variant, used by warning callouts. */
+.glass-accent {
+  background: rgba(255, 138, 30, 0.03);
+}
+.glass-accent::before {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 138, 30, 0.5),
+    transparent 55%,
+    rgba(255, 138, 30, 0.15)
+  );
+}
+
+/* --------------------------------------------------------------------------
+   Shared micro-interactions and helpers
+   -------------------------------------------------------------------------- */
+
+.hover-scale {
+  transition: transform 0.2s;
+}
+.hover-scale:hover,
+.hover-scale:focus-visible {
+  transform: scale(1.05);
+}
+
+.mono-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-50);
+}
+
+code.inline {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * Reduced motion. This used to reset `scroll-behavior` alone, so every transition and
+ * keyframe on the site still ran.
+ *
+ * Durations collapse to 0.01ms rather than `animation: none`: KofiDialog unmounts on
+ * `animationend`, and killing the animation outright would strand the dialog open for
+ * anyone who asked for less motion. `transform: none` is separate because a *duration* of
+ * zero still applies the scale — the hover growth has to be removed, not just hurried.
+ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .hover-scale:hover,
+  .hover-scale:focus-visible {
+    transform: none;
+  }
+}

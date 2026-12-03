@@ -1,0 +1,41 @@
+---
+title: Introducción
+description: vuzon es un panel gratuito para Cloudflare Email Routing en app.vuzon.cc — alias, catch-all y direcciones de destino en tu propio dominio. Entras con Cloudflare y el código es abierto.
+---
+
+## ¿Qué es vuzon?
+
+**vuzon** es un panel gratuito para gestionar los **alias**, el **catch-all** y las **direcciones de destino** de [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/) en tu propio dominio.
+
+Da a cada servicio su propia dirección (`netflix@tudominio.com`, `tienda@tudominio.com`), mira de un vistazo cuáles siguen activos y **pausa o borra el que empiece a recibir spam** — sin rebuscar en el panel de Cloudflare.
+
+## Empieza en un minuto
+
+Abre [app.vuzon.cc](https://app.vuzon.cc/) y **entra con Cloudflare**: no hay nada que instalar ni cuenta de vuzon que crear. Necesitas una cuenta de Cloudflare (basta el plan gratuito) y un dominio en Cloudflare. [Primeros pasos con la app](/es/docs/cloud-getting-started/) lo explica paso a paso.
+
+vuzon escribe **reglas de Email Routing en tu propia cuenta de Cloudflare**. Cloudflare recibe el correo de tu dominio y lo reenvía a tu buzón: **tu correo nunca pasa por vuzon**, y si vuzon cae tus alias siguen funcionando. Qué guarda y los permisos exactos que pide están en [Permisos y datos](/es/docs/cloud-permissions/).
+
+## Qué hace el panel
+
+- **Alias** — crea, pausa, renombra y borra reglas; apunta cada una a un buzón verificado o descarta su correo. La búsqueda filtra la lista según crece, un clic copia la dirección antes de crearla, y el generador de alias aleatorios usa `crypto.getRandomValues`, nunca `Math.random`. Ver [Usar el panel](/es/docs/using-the-panel/).
+- **Catch-all** — páusalo o cambia lo que hace. Siempre coincide con cualquier dirección y no se puede borrar, así que la regla de reserva no puede dejar de capturar correo sin que te enteres.
+- **Destinos** — añade y elimina direcciones de destino, con el estado **verificado / pendiente** siempre a la vista. Solo pueden elegirse destinos verificados para un alias, y un destino al que aún apunta un alias no se puede eliminar por descuido. Ver [Direcciones de destino](/es/docs/destinations/).
+- **Reglas que no creó vuzon** — una ruta a un Email Worker muestra su script y una regla de reenvío múltiple todas sus direcciones. Ambas quedan en solo lectura: editarlas sustituiría su acción, así que el panel **pregunta antes**.
+- **Inglés y español** — cambia el idioma desde el panel; tu elección se recuerda en el navegador.
+
+## Dos formas de usarlo
+
+| | vuzon (app.vuzon.cc) | Autoalojado |
+| --- | --- | --- |
+| Dónde | [app.vuzon.cc](https://app.vuzon.cc/) | Tu servidor, con Docker |
+| Acceso | Con tu cuenta de Cloudflare | Tu propio usuario y contraseña |
+| Acceso a Cloudflare | Permisos que autorizas y puedes revocar cuando quieras | Un token de API que creas tú |
+| Dominios | Todos los que añadas | Uno por instancia |
+| Coste | Gratis | Gratis (Apache-2.0) |
+| Empezar | [Primeros pasos con la app](/es/docs/cloud-getting-started/) | [Instalación con Docker](/es/docs/install-docker/) |
+
+Los dos ejecutan **el mismo código abierto**: el panel y la lógica de Email Routing de [KN990x/vuzon](https://github.com/KN990x/vuzon). La [página del autoalojado](/es/quickstart/) resume qué es abierto y qué no.
+
+## Autoalojarlo
+
+¿Prefieres tenerlo todo en tu máquina? El panel autoalojado funciona con **Docker** y un **token de API** de Cloudflare, y está pensado para **uso personal** en un homelab o una red privada. Empieza por [Instalación con Docker](/es/docs/install-docker/), o sigue el [inicio rápido](/es/quickstart/) para el recorrido completo.

@@ -1,0 +1,650 @@
+---
+import DocsShell from './DocsShell.astro';
+import Icon from '../components/Icon.astro';
+import { localePath, ui, type Locale } from '../i18n';
+import { docMeta } from '../lib/docsNav';
+import type { MarkdownHeading } from 'astro';
+import { breadcrumbJsonLd, docsTitle, techArticleJsonLd } from '../lib/seo';
+
+interface Props {
+  locale: Locale;
+  slug: string;
+  title: string;
+  description: string;
+  headings: MarkdownHeading[];
+}
+
+const { locale, slug, title, description, headings } = Astro.props;
+const { item, prev, next, nextBlock } = docMeta(slug);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+// Breadcrumb: Docs (the map) › the block of the sidebar › the page. The block links to its
+// part of the map; the JSON-LD leaves it out (a fragment of /docs/ is not a page of its own).
+const crumb = item?.section.label[locale];
+const crumbPath = item ? `/docs/#${item.section.id}` : undefined;
+const t = ui[locale];
+const path = `/docs/${slug}/`;
+const jsonLd = [
+  breadcrumbJsonLd({
+    locale,
+    site: Astro.site,
+    items: [
+      { name: 'Docs', path: '/docs/' },
+      { name: title, path },
+    ],
+  }),
+  techArticleJsonLd({
+    title,
+    description,
+    locale,
+    path,
+    site: Astro.site,
+  }),
+];
+---
+
+<DocsShell
+  locale={locale}
+  path={path}
+  slug={slug}
+  title={docsTitle(title, locale)}
+  description={description}
+  jsonLd={jsonLd}
+>
+      <article id="docs-article" data-anchor-label={t.anchorTo}>
+        <nav class="crumbs" aria-label={t.breadcrumb}>
+          <a href={localePath(locale, '/docs/')} data-astro-prefetch>Docs</a>
+          <Icon name="chevron-right" size={12} style="opacity: 0.5; flex: none" />
+          {
+            crumbPath ? (
+              <a href={localePath(locale, crumbPath)} data-astro-prefetch>
+                {crumb}
+              </a>
+            ) : (
+              <span>{crumb}</span>
+            )
+          }
+          <Icon name="chevron-right" size={12} style="opacity: 0.5; flex: none" />
+          <span class="crumb-here" aria-current="page">{title}</span>
+        </nav>
+        <h1>{title}</h1>
+        <p class="lede">{description}</p>
+        {
+          toc.length > 0 && (
+            <details class="toc-inline glass">
+              <summary>
+                {t.onThisPage}
+                <Icon name="chevron-down" size={14} />
+              </summary>
+              <nav aria-label={t.onThisPage}>
+                {toc.map((h) => (
+                  <a href={`#${h.slug}`} class:list={['toc-inline-link', { sub: h.depth === 3 }]}>
+                    {h.text}
+                  </a>
+                ))}
+              </nav>
+            </details>
+          )
+        }
+        <slot />
+        <div class="pager">
+          {
+            prev ? (
+              <a
+                href={localePath(locale, `/docs/${prev.slug}/`)}
+                class="pager-card glass"
+                data-astro-prefetch
+              >
+                <Icon name="arrow-left" size={16} style="color: var(--ink-60); flex: none" />
+                <span class="pager-col">
+                  <span class="pager-label">{t.previous}</span>
+                  <span class="pager-title">{prev.title[locale]}</span>
+                </span>
+              </a>
+            ) : (
+              <span class="pager-spacer" />
+            )
+          }
+          {
+            next || nextBlock ? (
+              <a
+                href={localePath(locale, `/docs/${(next ?? nextBlock)!.slug}/`)}
+                class="pager-card right glass"
+                data-astro-prefetch
+              >
+                <span class="pager-col right">
+                  <span class="pager-label">
+                    {next ? t.next : `${t.goTo} ${nextBlock!.section.label[locale]}`}
+                  </span>
+                  <span class="pager-title">{(next ?? nextBlock)!.title[locale]}</span>
+                </span>
+                <Icon name="arrow-right" size={16} style="color: var(--accent); flex: none" />
+              </a>
+            ) : (
+              <span class="pager-spacer" />
+            )
+          }
+        </div>
+      </article>
+    {
+      toc.length > 0 && (
+        <aside class="toc" slot="rail" aria-label={t.onThisPage}>
+          <div class="toc-label">{t.onThisPage}</div>
+          <nav>
+            <span class="toc-marker" aria-hidden="true" />
+            {toc.map((h) => (
+              <a
+                href={`#${h.slug}`}
+                class:list={['toc-link', { sub: h.depth === 3 }]}
+                data-target={h.slug}
+              >
+                {h.text}
+              </a>
+            ))}
+          </nav>
+        </aside>
+      )
+    }
+</DocsShell>
+
+<style>
+  /* article */
+  article {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  /* One line: the current page is the h1 right below, so on a narrow phone its crumb
+     ends in an ellipsis instead of dropping alone onto a second line. */
+  .crumbs {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    white-space: nowrap;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-50);
+    margin-bottom: 20px;
+  }
+  .crumbs a {
+    color: var(--ink-60);
+  }
+  .crumbs a:hover,
+  .crumbs a:focus-visible {
+    color: var(--accent);
+  }
+  .crumb-here {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--ink-80);
+  }
+
+  /* "On this page" inside the article, where the right rail does not fit. */
+  .toc-inline {
+    display: none;
+    margin: -12px 0 32px;
+    border-radius: 14px;
+  }
+  .toc-inline summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 16px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-60);
+    cursor: pointer;
+    list-style: none;
+  }
+  .toc-inline summary::-webkit-details-marker {
+    display: none;
+  }
+  .toc-inline[open] summary :global(svg) {
+    transform: rotate(180deg);
+  }
+  .toc-inline nav {
+    display: flex;
+    flex-direction: column;
+    padding: 0 8px 10px;
+  }
+  .toc-inline-link {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 8px;
+    font-size: 14px;
+    color: var(--ink-70);
+  }
+  .toc-inline-link.sub {
+    padding-left: 22px;
+    font-size: 13px;
+  }
+  .toc-inline-link:hover,
+  .toc-inline-link:focus-visible {
+    color: var(--accent);
+  }
+  h1 {
+    margin: 0 0 16px;
+    font-size: 38px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+  .lede {
+    margin: 0 0 36px;
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--ink-70);
+    text-wrap: pretty;
+  }
+
+  /* MDX content typography */
+  article :global(h2) {
+    margin: 44px 0 14px;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    scroll-margin-top: 88px;
+  }
+  article :global(h3) {
+    margin: 32px 0 10px;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    scroll-margin-top: 88px;
+  }
+  article :global(p) {
+    margin: 0 0 20px;
+    font-size: 15px;
+    line-height: 1.75;
+    color: var(--ink-72);
+    text-wrap: pretty;
+  }
+  article :global(ul),
+  article :global(ol) {
+    margin: 0 0 20px;
+    padding-left: 22px;
+    font-size: 15px;
+    line-height: 1.9;
+    color: var(--ink-72);
+  }
+  article :global(li::marker) {
+    color: var(--ink-40);
+  }
+  article :global(p code),
+  article :global(li code) {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 6px;
+    border-radius: 6px;
+  }
+  article :global(strong) {
+    color: var(--ink-85);
+    font-weight: 500;
+  }
+  article :global(.code-block) {
+    margin: 0 0 20px;
+  }
+  article :global(.callout) {
+    margin: 0 0 20px;
+  }
+
+  /* tables */
+  article :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    background: var(--surface);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 0 0 20px;
+    display: block;
+    overflow-x: auto;
+  }
+  article :global(table th) {
+    text-align: left;
+    padding: 10px 14px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 400;
+    color: var(--ink-50);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    white-space: nowrap;
+  }
+  article :global(table td) {
+    padding: 11px 14px;
+    color: var(--ink-72);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    vertical-align: top;
+  }
+  article :global(table tr:last-child td) {
+    box-shadow: none;
+  }
+  article :global(table td code) {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: #ffb46e;
+    background: transparent;
+    padding: 0;
+    white-space: nowrap;
+  }
+  /* Phones: cells wrap inside a minimum width, and
+     the table still scrolls sideways, with a shade on the edge that has more to show. */
+  @media (max-width: 640px) {
+    article :global(table) {
+      background:
+        linear-gradient(to right, var(--surface) 30%, transparent) left / 24px 100% no-repeat local,
+        linear-gradient(to left, var(--surface) 30%, transparent) right / 24px 100% no-repeat local,
+        radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.5), transparent) left / 12px 100% no-repeat scroll,
+        radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.5), transparent) right / 12px 100% no-repeat scroll,
+        var(--surface);
+    }
+    article :global(table th),
+    article :global(table td) {
+      min-width: 8.5em;
+      white-space: normal;
+    }
+    /* Code wraps at its spaces only: a variable name is never split, the table scrolls. */
+    article :global(table td code) {
+      white-space: normal;
+    }
+  }
+
+  /* Links inside running text are underlined, so they don't rely on colour alone (WCAG 1.4.1). */
+  article :global(:is(p, li, td, blockquote) a:not(.h-anchor)) {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.2s;
+  }
+  article :global(:is(p, li, td, blockquote) a:not(.h-anchor):hover) {
+    text-decoration-color: currentColor;
+  }
+
+  /* heading anchors (added client-side) */
+  article :global(a.h-anchor) {
+    opacity: 0.25;
+    margin-left: 10px;
+    color: var(--accent);
+    vertical-align: middle;
+    display: inline-flex;
+  }
+  article :global(a.h-anchor:hover) {
+    opacity: 1;
+  }
+
+  /* pager */
+  .pager {
+    display: flex;
+    gap: 12px;
+    margin-top: 56px;
+  }
+  .pager-card {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    color: var(--ink);
+    transition: transform 0.2s;
+    min-width: 0;
+  }
+  .pager-card:hover,
+  .pager-card:focus-visible {
+    transform: scale(1.02);
+    color: var(--ink);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pager-card:hover,
+    .pager-card:focus-visible {
+      transform: none;
+    }
+  }
+  .pager-card.right {
+    justify-content: flex-end;
+  }
+  .pager-spacer {
+    flex: 1;
+  }
+  .pager-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .pager-col.right {
+    align-items: flex-end;
+  }
+  .pager-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-50);
+  }
+  .pager-title {
+    font-size: 14.5px;
+    font-weight: 500;
+  }
+
+  /* toc */
+  .toc {
+    width: 224px;
+    flex: none;
+    position: sticky;
+    top: 64px;
+    height: calc(100vh - 64px);
+    overflow-y: auto;
+    padding: 44px 20px 40px;
+  }
+  .toc-label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-50);
+    margin-bottom: 12px;
+    padding-left: 14px;
+  }
+  .toc nav {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  /* Slides between entries instead of a static border on the current link, so
+     h3 entries get an indicator too. Hidden until the spy places it, otherwise
+     it flashes at y=0 on load. */
+  .toc-marker {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--accent);
+    opacity: 0;
+    transition:
+      transform 0.22s ease,
+      height 0.22s ease,
+      opacity 0.2s ease;
+  }
+  .toc-marker[data-ready] {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toc-marker {
+      transition: none;
+    }
+  }
+  .toc-link {
+    display: block;
+    padding: 5px 12px;
+    border-left: 2px solid transparent;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-55);
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+  }
+  .toc-link.sub {
+    padding-left: 26px;
+    font-size: 12px;
+  }
+  .toc-link:hover {
+    color: var(--ink-85);
+  }
+  .toc-link.current {
+    color: var(--accent);
+  }
+
+  @media (max-width: 1100px) {
+    .toc {
+      display: none;
+    }
+    .toc-inline {
+      display: block;
+    }
+  }
+  @media (max-width: 820px) {
+    h1 {
+      font-size: clamp(28px, 8vw, 38px);
+    }
+  }
+</style>
+
+<script>
+  // --- heading anchors ----------------------------------------------------
+  const anchorLabel = document.getElementById('docs-article')?.dataset.anchorLabel ?? '{heading}';
+  const anchorSvg =
+    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="9" y2="9"></line><line x1="4" x2="20" y1="15" y2="15"></line><line x1="10" x2="8" y1="3" y2="21"></line><line x1="16" x2="14" y1="3" y2="21"></line></svg>';
+  document
+    .querySelectorAll<HTMLElement>('#docs-article h2[id], #docs-article h3[id]')
+    .forEach((h) => {
+      const a = document.createElement('a');
+      a.className = 'h-anchor';
+      a.href = `#${h.id}`;
+      a.innerHTML = anchorSvg;
+      a.setAttribute('aria-label', anchorLabel.replace('{heading}', h.textContent?.trim() ?? ''));
+      h.appendChild(a);
+    });
+
+  // --- toc scrollspy ------------------------------------------------------
+  const tocRail = document.querySelector<HTMLElement>('.toc');
+  const tocLinks = Array.from(document.querySelectorAll<HTMLElement>('.toc-link'));
+  const article = document.getElementById('docs-article');
+
+  if (tocRail && article && tocLinks.length) {
+    const headings = Array.from(
+      document.querySelectorAll<HTMLElement>('#docs-article h2[id], #docs-article h3[id]'),
+    );
+    const marker = tocRail.querySelector<HTMLElement>('.toc-marker');
+    // Headings carry scroll-margin-top:88px, so a hash jump parks the target at
+    // exactly 88px. The line sits just below that: after a click the clicked
+    // heading is unambiguously current and nothing above it can win the scan.
+    const LINE = 96;
+    let currentId = '';
+
+    /** Scroll position at which a heading crosses the line. */
+    const crossings = () =>
+      headings.map((h) => h.getBoundingClientRect().top + window.scrollY - LINE);
+
+    const pick = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      // A page short enough not to scroll: the whole article is on screen, so
+      // the first heading is the honest answer.
+      if (max <= 0) return headings[0]?.id;
+
+      const cross = crossings();
+      const byLine = () => {
+        let id = headings[0]?.id;
+        for (let i = 0; i < headings.length; i++) {
+          if (cross[i]! <= window.scrollY) id = headings[i]!.id;
+        }
+        return id;
+      };
+
+      // Any heading whose crossing lies past `max` can never reach the line: it
+      // sits inside the final screenful. That is what made the old spy stick —
+      // on short pages the last heading was mathematically unreachable.
+      const stuck = cross.findIndex((c) => c > max);
+      if (stuck === -1) return byLine();
+
+      // Walk that unreachable tail proportionally across the scroll that is
+      // left, so every heading in the last screenful still gets its turn and
+      // the very bottom always lands on the last one.
+      const first = Math.max(0, stuck - 1);
+      const from = stuck > 0 ? cross[stuck - 1]! : 0;
+      if (window.scrollY < from) return byLine();
+
+      const buckets = headings.length - first;
+      const step = Math.min(
+        buckets - 1,
+        Math.floor(((window.scrollY - from) / Math.max(1, max - from)) * buckets),
+      );
+      return headings[first + step]?.id;
+    };
+
+    const apply = () => {
+      const id = pick();
+      if (!id) return;
+      const changed = id !== currentId;
+      currentId = id;
+
+      let active: HTMLElement | undefined;
+      for (const l of tocLinks) {
+        const on = l.dataset.target === id;
+        l.classList.toggle('current', on);
+        if (on) {
+          l.setAttribute('aria-current', 'location');
+          active = l;
+        } else {
+          l.removeAttribute('aria-current');
+        }
+      }
+      if (!active) return;
+
+      // Repositioned on every pass, not only on change: a resize reflows the
+      // rail without changing which heading is current.
+      if (marker) {
+        marker.style.transform = `translateY(${active.offsetTop}px)`;
+        marker.style.height = `${active.offsetHeight}px`;
+        marker.dataset.ready = '1';
+      }
+      // Only when the rail actually overflows — with six entries it never does,
+      // and calling this needlessly can nudge the page.
+      if (changed && tocRail.scrollHeight > tocRail.clientHeight + 4) {
+        active.scrollIntoView({ block: 'nearest' });
+      }
+    };
+
+    // One coalesced pass per frame: scroll and resize fire far more often than
+    // the answer can change, and reading rects in the handler forces layout.
+    let queued = false;
+    const spy = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        apply();
+      });
+    };
+
+    window.addEventListener('scroll', spy, { passive: true });
+    window.addEventListener('resize', spy);
+    window.addEventListener('hashchange', spy);
+    window.addEventListener('load', spy);
+    // Webfonts, images and the anchor links injected above all move every
+    // heading after first paint; observing the article beats a fixed timeout.
+    new ResizeObserver(spy).observe(article);
+    apply();
+  }
+</script>

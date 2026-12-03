@@ -1,0 +1,61 @@
+---
+title: Actualizaciones y copias
+description: Actualizar vuzon es un comando y hacer copia es copiar un volumen de Docker — todo lo demás vive en Cloudflare.
+---
+
+import CodeBlock from '../../../components/CodeBlock.astro';
+import Callout from '../../../components/Callout.astro';
+import { backupCmd, restoreCmd } from '../../../lib/snippets';
+
+## Actualizar
+
+<CodeBlock filename="terminal" lang="shell" locale="es" code={`$ docker compose pull && docker compose up -d`} />
+
+La imagen se reconstruye y publica en GHCR con cada release, multiarquitectura **amd64 / arm64**. Tu `.env` no se toca; las sesiones sobreviven al reinicio.
+
+Con la etiqueta `latest`, ese comando trae la última imagen publicada — **incluida una nueva versión mayor**, y una mayor es donde viven los cambios incompatibles. Echa un vistazo a las [notas de la release](https://github.com/KN990x/vuzon/releases) antes de ejecutarlo. Para decidir tú cuándo se da ese salto, fija una versión concreta en la línea `image:` y súbela a mano.
+
+### Actualizar desde 1.x
+
+Las credenciales del panel salieron del `.env` en la 2.0:
+
+- `AUTH_USER`, `AUTH_PASS` y `SESSION_SECRET` se **ignoran** a partir de 2.0 — borra los tres de tu `.env`.
+- La primera vez que abras el panel actualizado verás el **asistente de instalación** pidiéndote elegir credenciales de nuevo — esta vez guardadas con hash en el volumen `vuzon-data`.
+- Añade el volumen `vuzon-data` a tu `docker-compose.yml` si reutilizas una copia antigua del fichero.
+
+<Callout>
+  El panel genera su propia clave de firma, así que te desconectará **una vez**
+  al actualizar y nunca más por este motivo.
+</Callout>
+
+## Copias de seguridad
+
+### Qué hay que respaldar
+
+vuzon **no tiene base de datos**. Tus alias, reglas y destinos viven en tu cuenta de Cloudflare — reinstalar vuzon los redescubre. El único estado local es el volumen `vuzon-data`:
+
+- Las credenciales del panel, como **hash scrypt**.
+- La **clave de firma de la cookie**.
+- La **marca de revocación de sesiones**.
+
+Guarda también una copia de tu `.env` (contiene `DOMAIN` y `CF_API_TOKEN`).
+
+<Callout type="warning">
+  **Perder el volumen es perder la contraseña del panel.** El asistente de
+  instalación se vuelve a abrir en la siguiente visita y el primer visitante
+  reclama el panel — trata la copia como cualquier otro estado de tu homelab.
+</Callout>
+
+### Copia del volumen
+
+Desde el directorio con tu `docker-compose.yml`:
+
+<CodeBlock filename="terminal" lang="shell" locale="es" code={backupCmd} />
+
+El nombre del volumen lleva el prefijo del proyecto de Compose (el nombre del directorio por defecto) — comprueba el tuyo con `docker volume ls`.
+
+### Restaurar
+
+<CodeBlock filename="terminal" lang="shell" locale="es" code={restoreCmd} />
+
+Las sesiones sobreviven a la restauración — la clave de firma forma parte de la copia.

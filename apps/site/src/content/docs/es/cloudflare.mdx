@@ -1,0 +1,63 @@
+---
+title: Cloudflare
+description: Las dos cosas que vuzon autoalojado necesita de Cloudflare — un token de API con exactamente tres permisos y Email Routing habilitado en tu zona — y qué escribe vuzon ahí.
+---
+
+import Callout from '../../../components/Callout.astro';
+
+## Token de API
+
+### Crear el token
+
+1. Abre el panel de Cloudflare → **My Profile** (avatar, arriba a la derecha) → [**API Tokens**](https://dash.cloudflare.com/profile/api-tokens).
+2. Pulsa **Create Token** → **Create Custom Token**.
+3. En **Permissions**, añade estas filas (los nombres coinciden con la interfaz en inglés de Cloudflare):
+
+| Ámbito | Permiso | Para qué lo necesita vuzon |
+| --- | --- | --- |
+| **Account** → Email Routing Addresses | **Edit** | Listar, añadir y quitar direcciones de destino. |
+| **Zone** → Email Routing Rules | **Edit** | Listar, crear, actualizar, habilitar/deshabilitar y borrar reglas de enrutamiento. |
+| **Zone** → Zone | **Read** | Al arrancar, resolver `CF_ZONE_ID` y `CF_ACCOUNT_ID` a partir de `DOMAIN`. Omite esta fila solo si defines ambos IDs manualmente en `.env`. |
+
+4. En **Account Resources**, elige la cuenta propietaria de la zona (o **All accounts** si aceptas un acceso más amplio).
+5. En **Zone Resources**, restringe a **Specific zone** → tu dominio (recomendado), o **All zones** de esa cuenta.
+6. Crea el token y copia el valor en `CF_API_TOKEN` de `.env`.
+
+<Callout type="warning">
+  Cloudflare muestra el token **una sola vez**. Cópialo en el momento — si lo
+  pierdes, revócalo y crea uno nuevo.
+</Callout>
+
+### Mínimo privilegio
+
+Usa un **token de API**, no la **Global API Key**. Prioriza el menor privilegio posible — una zona, una cuenta — frente a «todas las zonas» cuando puedas. vuzon nunca registra el token ni lo devuelve al navegador.
+
+Guía oficial: [Crear tokens de API](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/).
+
+## Email Routing
+
+### Habilítalo en tu zona
+
+En el panel de Cloudflare, abre tu zona → **Email** → **Email Routing** y habilítalo. Cloudflare te guía para crear los registros MX y SPF del dominio. vuzon necesita que Email Routing esté **ya habilitado** en la zona — gestiona las reglas, no el alta del DNS.
+
+### Autodetección de zona y cuenta
+
+Al arrancar, vuzon resuelve tu zona y tu cuenta a partir de `DOMAIN` (con el permiso **Zone: Read**), así que normalmente solo hay dos variables que definir. Si la autodetección falla — o dos zonas comparten nombre — añade `CF_ZONE_ID` y `CF_ACCOUNT_ID` a tu `.env`; el error de arranque te lo indica. Ver [Configuración](/es/docs/configuration/).
+
+### Qué escribe vuzon
+
+vuzon solo escribe acciones que entiende del todo: **reenviar a una dirección verificada**, o **descartar**. Todo lo demás lo muestra sin tocarlo:
+
+- Una regla que apunta a un **Email Worker** muestra su script.
+- Una regla de **reenvío múltiple** (fan-out) muestra todas sus direcciones.
+- Ambas se marcan como **solo lectura** en la lista. Se pueden renombrar o pausar — un campo omitido se conserva tal cual lo tiene Cloudflare — pero cambiar la acción sustituye un enrutamiento que configuraste en otro sitio, así que el panel **pregunta antes** en vez de adivinar. Ver [Usar el panel](/es/docs/using-the-panel/).
+
+### El catch-all
+
+El catch-all gestiona el correo enviado a cualquier dirección sin alias. Desde el panel puedes **pausarlo o cambiar lo que hace** — reenviar el correo sobrante a una dirección verificada, o descartarlo.
+
+<Callout>
+  Lo que **no** puedes es romperlo: la API escribe siempre el matcher «todo» y
+  no ofrece borrado, así que la regla de reserva no puede dejar de capturar
+  correo sin que te enteres.
+</Callout>

@@ -1,0 +1,64 @@
+---
+title: Instalación con Docker
+description: Levanta vuzon con Docker Compose en un par de minutos — dos variables, un contenedor — y reclama el panel con tu propio usuario y contraseña en la primera visita.
+---
+
+import CodeBlock from '../../../components/CodeBlock.astro';
+import Callout from '../../../components/Callout.astro';
+import { quickInstall } from '../../../lib/snippets';
+
+## Instalación rápida
+
+Descarga el fichero Compose y la plantilla de entorno desde la rama `main`:
+
+<CodeBlock filename="terminal" lang="shell" locale="es" code={quickInstall} />
+
+Rellena `DOMAIN` y `CF_API_TOKEN` en `.env` — esos dos son todo el fichero — y arranca el panel:
+
+<CodeBlock filename="terminal" lang="shell" locale="es" code={`$ docker compose pull && docker compose up -d`} />
+
+<Callout>
+  **`.env` viene con los valores vacíos a propósito** — vuzon **no arranca**
+  hasta que rellenes `DOMAIN` y `CF_API_TOKEN`. No hay ningún secreto de sesión
+  que generar a mano ni contraseña que apuntar en texto plano.
+</Callout>
+
+## Abre el panel
+
+Abre **http://localhost:8001** (o `http://<server-ip>:<port>` en tu LAN). La primera visita te pide elegir usuario y contraseña, como explica la sección siguiente.
+
+Para publicar el panel en otro puerto del anfitrión, define `VUZON_PORT` en `.env`. Dentro del contenedor Compose fija `PORT=8001` — en Docker sueles omitir `PORT` en `.env`.
+
+Desde la 2.3.0 el panel también se puede instalar como app (Chrome, Edge, Android y **Añadir a pantalla de inicio** de Safari en iOS). Los navegadores solo lo ofrecen con HTTPS o en `localhost`, así que en otra máquina ponlo antes detrás de un [proxy inverso con TLS](/es/docs/reverse-proxy/).
+
+## El asistente de instalación
+
+La primera vez que abres vuzon en un navegador te pide **elegir usuario y contraseña** (repetida). Se guardan en tu servidor como **hash scrypt** en el volumen `vuzon-data` — no hay variable `AUTH_PASS`, y la contraseña no existe en texto plano en ningún sitio.
+
+<Callout type="warning">
+  **Termina la instalación cuanto antes.** Hasta que lo hagas el panel no tiene
+  dueño, así que cualquiera que llegue a él podría reclamarlo — el mismo modelo
+  de confianza en el primer uso que Uptime Kuma o Nextcloud. El servidor repite
+  ese aviso en su log en cada arranque mientras siga sin configurar.
+</Callout>
+
+## Sesiones
+
+El inicio de sesión usa una cookie firmada `vuzon_session`; la clave de firma la genera el propio panel, dentro del volumen de datos. **Cerrar sesión invalida la cookie en el servidor**, no solo la copia del navegador — una cookie capturada antes deja de funcionar, y la revocación se escribe en disco, así que sobrevive a un reinicio. Las sesiones además **caducan a los 7 días, comprobado por el servidor en cada petición**, no solo por el `maxAge` de la cookie. El login está limitado a **10 intentos / 15 min**, y las credenciales se comparan en tiempo constante.
+
+## Cambiar tus credenciales
+
+Para cambiar el usuario o la contraseña más adelante, abre el **menú de cuenta** (el icono de persona) en la cabecera del panel: cambiar contraseña, cambiar usuario, cerrar sesión. Cualquiera de los dos cambios **cierra el resto de sesiones**. Si pierdes el volumen `vuzon-data` pierdes también la contraseña: el asistente se vuelve a abrir en la siguiente visita — ver [Actualizaciones y copias](/es/docs/maintenance/).
+
+## Elegir una buena contraseña
+
+- Mínimo **12 caracteres**; elige algo largo y único.
+- Si el panel es accesible desde internet, sírvelo con **TLS** y activa `COOKIE_SECURE=1` — ver [Reverse proxy y TLS](/es/docs/reverse-proxy/).
+
+## Si algo falla
+
+Los errores de arranque nombran la variable exacta que hay que corregir:
+
+<CodeBlock filename="terminal" lang="shell" locale="es" code={`$ docker compose logs -f vuzon`} />
+
+Más casos en [Solución de problemas](/es/docs/troubleshooting/).

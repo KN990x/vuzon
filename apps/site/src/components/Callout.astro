@@ -1,0 +1,54 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  type?: 'note' | 'warning';
+}
+
+const { type = 'note' } = Astro.props;
+---
+
+<div class:list={['callout', 'glass', type === 'warning' ? 'glass-accent' : 'glass-neutral']}>
+  <Icon
+    name={type === 'warning' ? 'alert-triangle' : 'info'}
+    size={16}
+    class="callout-icon"
+    style={type === 'warning' ? 'color: var(--accent)' : 'color: var(--ink-70)'}
+  />
+  <div class="body"><slot /></div>
+</div>
+
+<style>
+  .callout {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 16px;
+  }
+  .callout :global(.callout-icon) {
+    flex: none;
+    margin-top: 2px;
+  }
+  .body {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink-70);
+  }
+  .body :global(p) {
+    margin: 0;
+  }
+  .body :global(strong) {
+    color: var(--ink-85);
+    font-weight: 500;
+  }
+  .glass-accent .body :global(strong) {
+    color: var(--accent);
+  }
+  .body :global(code) {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 6px;
+    border-radius: 6px;
+  }
+</style>

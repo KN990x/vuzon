@@ -1,0 +1,41 @@
+---
+title: Introduction
+description: vuzon is a free panel for Cloudflare Email Routing at app.vuzon.cc — aliases, catch-all and destination addresses on your own domain. Sign in with Cloudflare; the code is open source.
+---
+
+## What is vuzon?
+
+**vuzon** is a free panel to manage the **aliases**, the **catch-all** and the **destination addresses** of [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/) on your own domain.
+
+Give every service its own address (`netflix@yourdomain.com`, `shop@yourdomain.com`), see at a glance which ones are active, and **pause or delete the one that starts getting spam** — without digging through the Cloudflare dashboard.
+
+## Start in a minute
+
+Open [app.vuzon.cc](https://app.vuzon.cc/) and **sign in with Cloudflare**: there is nothing to install and no vuzon account to create. You need a Cloudflare account (the free plan is enough) and a domain on Cloudflare. [Getting started with the app](/docs/cloud-getting-started/) walks through it step by step.
+
+vuzon writes **Email Routing rules in your own Cloudflare account**. Cloudflare receives the mail for your domain and forwards it to your inbox: **your mail never passes through vuzon**, and if vuzon is down your aliases keep working. What it stores, and the exact permissions it asks for, are in [Permissions and data](/docs/cloud-permissions/).
+
+## What the panel does
+
+- **Aliases** — create, pause, rename and delete rules; point each one at a verified inbox or discard its mail. Search filters the list as it grows, one click copies the address before you create it, and the random-alias generator uses `crypto.getRandomValues`, never `Math.random`. See [Using the panel](/docs/using-the-panel/).
+- **Catch-all** — pause it or change what it does. It always matches every address and cannot be deleted, so the fallback rule cannot quietly stop catching mail.
+- **Destinations** — add and remove destination addresses, with **verified / pending** status always visible. Only verified destinations can be picked for an alias, and a destination an alias still points at cannot be removed by accident. See [Destination addresses](/docs/destinations/).
+- **Rules vuzon did not create** — an Email Worker route shows its script and a fan-out rule shows all its addresses. Both stay read-only: editing one would replace its action, so the panel **asks first**.
+- **English and Spanish** — switch the language from the panel; your choice is remembered in the browser.
+
+## Two ways to use it
+
+| | vuzon (app.vuzon.cc) | Self-hosted |
+| --- | --- | --- |
+| Where | [app.vuzon.cc](https://app.vuzon.cc/) | Your server, with Docker |
+| Sign-in | With your Cloudflare account | Your own user and password |
+| Cloudflare access | Permissions you authorize, revocable at any time | An API token you create |
+| Domains | All the ones you add | One per instance |
+| Cost | Free | Free (Apache-2.0) |
+| Start | [Getting started with the app](/docs/cloud-getting-started/) | [Install with Docker](/docs/install-docker/) |
+
+Both run **the same open code**: the panel and the Email Routing logic of [KN990x/vuzon](https://github.com/KN990x/vuzon). The [self-hosting page](/quickstart/) sums up what is open and what is not.
+
+## Self-hosting
+
+Prefer to keep everything on your own hardware? The self-hosted panel runs with **Docker** and a Cloudflare **API token**, and is meant for **personal use** on a homelab or private network. Start with [Install with Docker](/docs/install-docker/), or follow the [Quickstart](/quickstart/) for the full walkthrough.

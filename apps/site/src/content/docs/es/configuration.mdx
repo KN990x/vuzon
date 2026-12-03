@@ -1,0 +1,92 @@
+---
+title: Configuración
+description: vuzon autoalojado es un archivo Compose y un .env — cada bloque del archivo, cada variable de entorno y qué conviene dejar como está.
+---
+
+import CodeBlock from '../../../components/CodeBlock.astro';
+import Callout from '../../../components/Callout.astro';
+import { composeYaml, envRequired } from '../../../lib/snippets';
+
+## docker-compose.yml
+
+### Estructura del archivo
+
+vuzon corre como un solo servicio: sin base de datos externa y sin colas. Este es el Compose de referencia, el mismo que trae el repositorio:
+
+<CodeBlock filename="docker-compose.yml" lang="yaml" locale="es" code={composeYaml} />
+
+<Callout>
+  **Nota:** guarda `DOMAIN` y `CF_API_TOKEN` en un archivo `.env` junto al
+  compose; Docker lo inyecta automáticamente (`env_file` con `required: false`
+  necesita Compose **v2.24+**).
+</Callout>
+
+#### Etiquetas de imagen
+
+La imagen se publica en `ghcr.io/kn990x/vuzon` con cada release, multiarquitectura **amd64 / arm64**. `latest` apunta siempre a la última imagen publicada — **incluida una nueva versión mayor**, que es donde viven los cambios incompatibles, así que lee las notas de la release antes de actualizar. Para decidir tú cuándo se da ese salto, fija una versión concreta en la línea `image:` — ver [Actualizaciones y copias](/es/docs/maintenance/).
+
+### Puertos y red
+
+vuzon expone un único puerto HTTP para el panel y su API. El compose publica el puerto del anfitrión `VUZON_PORT` (por defecto **8001**) asignado al 8001 del contenedor.
+
+<Callout type="warning">
+  **Advertencia:** no expongas el puerto del panel directamente a internet.
+  Sírvelo detrás de un proxy inverso con TLS (Caddy, Traefik, nginx) o de un
+  túnel de Cloudflare — ver [Reverse proxy y TLS](/es/docs/reverse-proxy/).
+</Callout>
+
+### Volúmenes y persistencia
+
+**No hay base de datos.** La única ruta escribible es el volumen `vuzon-data`, montado en `/app/data`, que contiene:
+
+- Las credenciales del panel, como **hash scrypt**.
+- La **clave de firma de la cookie** que el panel genera para sí mismo.
+- La **marca de revocación de sesiones**, que es lo que hace que un cierre de sesión sobreviva a un reinicio.
+
+Perder este volumen es perder la contraseña del panel: el asistente de instalación se vuelve a abrir y el primer visitante reclama el panel. Haz copia como de cualquier otro estado de tu homelab — ver [Actualizaciones y copias](/es/docs/maintenance/).
+
+### Endurecimiento de serie
+
+El compose viene bloqueado por defecto, y la imagen coopera:
+
+- `read_only: true` — el sistema de ficheros de la imagen queda en solo lectura; `/tmp` vive en tmpfs.
+- `cap_drop: ALL` y `no-new-privileges` — el contenedor se ejecuta como usuario **no root** y sin ninguna capability.
+- `init: true` — el PID 1 recoge zombis y reenvía señales, así que `docker stop` apaga el panel limpiamente.
+- Un healthcheck contra `/healthz` mantiene honesto a `docker ps` sobre el estado del panel — lo declara la **imagen**, así que Compose lo hereda y no hay nada que repetir aquí.
+
+## Variables de entorno
+
+### Obligatorias
+
+El acceso al panel **no** es una variable de entorno — lo eliges en el navegador en la primera visita.
+
+| Variable | Propósito |
+| --- | --- |
+| `CF_API_TOKEN` | Token de API de Cloudflare con los tres permisos que explica [Cloudflare](/es/docs/cloudflare/). |
+| `DOMAIN` | Apex de la zona en Cloudflare; sirve para resolver zona/cuenta si no hay IDs. |
+
+<CodeBlock filename=".env" lang="env" locale="es" code={envRequired.es} />
+
+### Opcionales
+
+Los valores por defecto están pensados para un homelab con HTTP plano.
+
+| Variable | Por defecto | Propósito |
+| --- | --- | --- |
+| `VUZON_PORT` | `8001` | Puerto TCP del anfitrión asignado a la app. |
+| `VUZON_DATA_DIR` | `/app/data` (Docker) | Dónde guarda el panel sus tres ficheros: credenciales (con hash), clave de firma de la cookie y marca de revocación de sesiones. Debe ser escribible y sobrevivir a los reinicios. Desde el código fuente, por defecto `./data`. |
+| `COOKIE_SECURE` | off | Pon `1` para marcar la cookie de sesión como `Secure` (HTTPS / proxy con TLS). Desactivado por defecto para que funcione el HTTP de homelab. |
+| `TRUST_PROXY` | off | Defínelo detrás de un proxy inverso para que la IP real del cliente llegue al rate limit del login. **Déjalo apagado salvo que un proxy de confianza sea la única vía de acceso al panel** — ver [Reverse proxy y TLS](/es/docs/reverse-proxy/). |
+| `CF_ZONE_ID` | auto | Solo hace falta cuando la autodetección desde `DOMAIN` falla; defínelo junto a `CF_ACCOUNT_ID`. |
+| `CF_ACCOUNT_ID` | auto | Ver arriba. |
+
+<Callout>
+  **Si la autodetección a partir de `DOMAIN` falla:** añade `CF_ZONE_ID` y
+  `CF_ACCOUNT_ID` a tu `.env` — no están en la plantilla, solo hacen falta si el
+  error de arranque te los pide. La autodetección también se detiene si hay dos
+  zonas con el mismo nombre.
+</Callout>
+
+### Desarrollo local
+
+Con `pnpm start` fuera de Docker, `PORT` tiene prioridad sobre `VUZON_PORT` para el puerto de escucha. La imagen Docker fija `NODE_ENV=production`; las cookies siguen siendo usables por HTTP salvo que actives `COOKIE_SECURE=1`. Otras variables orientadas a desarrollo (`VUZON_PUBLIC_DIR`) están en el CONTRIBUTING del repositorio.

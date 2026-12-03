@@ -1,0 +1,500 @@
+---
+import Icon from './Icon.astro';
+import { ui, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = ui[locale];
+
+/** Where the "open it yourself" escape hatch points. */
+const KOFI_PAGE_URL = 'https://ko-fi.com/kn990x';
+
+/**
+ * Ko-fi's own embed URL, verbatim — the same one the product panel uses. Every parameter
+ * is theirs and none of them is ours to tune: `widget`/`embed` select the panel layout,
+ * `hidefeed` drops the activity stream and `preview` is what renders the donation form
+ * rather than a profile page.
+ */
+const KOFI_EMBED_URL = 'https://ko-fi.com/kn990x/?hidefeed=true&widget=true&embed=true&preview=true';
+
+/**
+ * The widget's natural height, from Ko-fi's snippet. Kept as the frame's height attribute
+ * rather than a `style=""`, and scrolled inside its container when the viewport cannot
+ * fit it. (The site sends no `style-src`, but the panel does, and the two stay identical.)
+ */
+const KOFI_FRAME_HEIGHT = 712;
+---
+
+{/*
+  Ko-fi support modal: their widget embedded in the page instead of a trip to ko-fi.com.
+  A port of the product panel's KofiDialog.tsx to Astro + vanilla JS, deliberately kept
+  behaviour-for-behaviour identical — the panel is where this design was decided.
+
+  Base.astro renders exactly one of these, as a direct child of <body>: the script below
+  marks the overlay's SIBLINGS inert, so the overlay has to sit next to the page content
+  rather than inside it. The footer's trigger lives at a different depth on every page
+  (inside .right-stack on the landing, beside <main> on the demo), which is why the state
+  lives here and the trigger only carries `data-kofi-open`.
+
+  The iframe ships with no `src`: it is copied from `data-src` the first time the dialog
+  opens, so a visitor who never asks for it never talks to ko-fi.com.
+*/}
+<div class="kofi-overlay" data-kofi-overlay hidden>
+  {/* Outer scrolls; inner centres. Same-node flex+scroll clips the top on short viewports. */}
+  <div class="kofi-center" data-kofi-backdrop>
+    <div
+      class="kofi-panel glass"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="kofi-dialog-title"
+      aria-describedby="kofi-dialog-subtitle"
+      data-kofi-panel
+    >
+      <div class="kofi-head">
+        <div>
+          <h2 class="kofi-title" id="kofi-dialog-title">{t.kofiTitle}</h2>
+          <p class="kofi-subtitle" id="kofi-dialog-subtitle">{t.kofiSubtitle}</p>
+        </div>
+        <button type="button" class="kofi-close" aria-label={t.kofiClose} data-kofi-close>
+          <Icon name="x" size={18} strokeWidth={1.6} />
+        </button>
+      </div>
+
+      {/*
+        The widget paints its own near-white surface, which no CSS of ours can reach
+        through the frame boundary. Framing it as a light card is the alternative to
+        looking like a broken theme.
+      */}
+      <div class="kofi-frame-wrap">
+        {/* Laid over the frame rather than swapped with it: the frame keeps its full
+            height from the first paint, so nothing jumps when the widget arrives. */}
+        <p
+          class="kofi-skeleton"
+          data-kofi-skeleton
+          data-loading={t.kofiLoading}
+          data-blocked={t.kofiBlocked}
+        >
+          {t.kofiLoading}
+        </p>
+        <iframe
+          title={t.kofiFrameTitle}
+          height={KOFI_FRAME_HEIGHT}
+          class="kofi-frame"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
+          data-kofi-frame
+          data-src={KOFI_EMBED_URL}></iframe>
+      </div>
+
+      <a class="kofi-external" href={KOFI_PAGE_URL} target="_blank" rel="noreferrer">
+        {t.kofiOpenExternal}
+        <Icon name="external-link" size={12} strokeWidth={1.6} />
+      </a>
+
+      {/*
+        Focus that walks off the end of the widget comes back here.
+
+        Once focus is inside a cross-origin frame the parent document sees only the
+        <iframe> as its activeElement and receives none of the key events, so the Tab trap
+        cannot act on the last Tab of the widget's own order — the browser simply moves on
+        to whatever follows the frame. The sentinel is that "whatever follows".
+      */}
+      <div tabindex="0" class="sr-only" data-kofi-sentinel></div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .kofi-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: rgba(10, 10, 10, 0.7);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    animation: dialogBackdropIn 0.28s ease-out;
+  }
+  /* Spelled out because the rule above would otherwise beat the `hidden` attribute. */
+  .kofi-overlay[hidden] {
+    display: none;
+  }
+  .kofi-overlay[data-closing='true'] {
+    animation: dialogBackdropOut 0.22s ease-in forwards;
+  }
+
+  .kofi-center {
+    display: flex;
+    min-height: 100%;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  /* .glass brings the gradient rim; the fill and blur are the dialog's own, so the rule
+     is written with both classes to win regardless of stylesheet order. */
+  .kofi-panel.glass {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 520px;
+    max-height: 92dvh;
+    padding: 24px;
+    border-radius: var(--radius-panel);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background: rgba(17, 17, 17, 0.94);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    animation: dialogPanelIn 0.28s ease-out;
+  }
+  .kofi-panel[data-closing='true'] {
+    animation: dialogPanelOut 0.22s ease-in forwards;
+  }
+
+  .kofi-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .kofi-title {
+    margin: 0 0 6px;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .kofi-subtitle {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--ink-60);
+  }
+  .kofi-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    margin: -4px -8px 0 0;
+    color: var(--ink-80);
+    transition:
+      transform 0.2s,
+      color 0.2s;
+  }
+  .kofi-close:hover {
+    transform: scale(1.05);
+    color: var(--ink);
+  }
+
+  .kofi-frame-wrap {
+    position: relative;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px;
+    border-radius: 12px;
+    /* Ko-fi's own surface colour, not a vuzon token. */
+    background: #f9f9f9;
+    max-height: min(712px, calc(92dvh - 9rem));
+  }
+  .kofi-skeleton {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 24px;
+    background: #f9f9f9;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+    color: rgba(10, 10, 10, 0.5);
+  }
+  .kofi-skeleton[hidden] {
+    display: none;
+  }
+  .kofi-frame {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: #f9f9f9;
+  }
+
+  .kofi-external {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: 6px;
+    margin-top: 16px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-50);
+    text-underline-offset: 4px;
+    transition: color 0.2s;
+  }
+  /* The global a:hover is --accent-dark, so both states need an override here. */
+  .kofi-external:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  /*
+   * Entrance and exit.
+   *
+   * The exit gets its OWN keyframes rather than replaying the entrance with `reverse`.
+   * Same name means the same animation to the browser: changing only direction and fill
+   * on a declaration whose `animation-name` list has not changed updates the running
+   * animation in place instead of starting a new one — and the entrance has long
+   * finished, so the panel would jump straight to the reversed end state and fire no
+   * `animationend` at all.
+   *
+   * Deliberately NOT disabled under prefers-reduced-motion: the rule in global.css
+   * collapses the duration to 0.01ms and `animationend` still fires, which is the whole
+   * reason it uses 0.01ms rather than `animation: none`.
+   */
+  @keyframes dialogBackdropIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes dialogBackdropOut {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes dialogPanelIn {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes dialogPanelOut {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(16px) scale(0.97);
+    }
+  }
+
+  /* Below 640px the panel is a bottom sheet: it rises from the edge and drops back to it
+     instead of scaling through the middle, which is the gesture the shape is promising. */
+  @media (max-width: 639px) {
+    @keyframes dialogPanelIn {
+      from {
+        opacity: 0;
+        transform: translateY(100%);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+    @keyframes dialogPanelOut {
+      from {
+        opacity: 1;
+        transform: none;
+      }
+      to {
+        opacity: 0;
+        transform: translateY(100%);
+      }
+    }
+  }
+
+  @media (min-width: 640px) {
+    .kofi-center {
+      align-items: center;
+      padding: 40px 24px;
+    }
+    .kofi-panel.glass {
+      max-height: none;
+      padding: 28px;
+      border-radius: var(--radius-panel);
+    }
+    .kofi-frame-wrap {
+      max-height: min(712px, calc(100dvh - 12rem));
+    }
+  }
+</style>
+
+<script>
+  const overlay = document.querySelector<HTMLElement>('[data-kofi-overlay]');
+  const panel = overlay?.querySelector<HTMLElement>('[data-kofi-panel]');
+  const backdrop = overlay?.querySelector<HTMLElement>('[data-kofi-backdrop]');
+  const closeButton = overlay?.querySelector<HTMLButtonElement>('[data-kofi-close]');
+  const frame = overlay?.querySelector<HTMLIFrameElement>('[data-kofi-frame]');
+  const skeleton = overlay?.querySelector<HTMLElement>('[data-kofi-skeleton]');
+  const sentinel = overlay?.querySelector<HTMLElement>('[data-kofi-sentinel]');
+
+  if (overlay && panel && backdrop && closeButton && frame && skeleton && sentinel) {
+    // `iframe` is in the list because the dialog embeds one: without it the Tab trap wraps
+    // straight past the widget and a keyboard user can never reach the donation form.
+    const FOCUSABLE_SELECTOR =
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), '
+      + 'select:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])';
+
+    /** Matches the leaving animation in the stylesheet; the timer is only the net under it. */
+    const CLOSE_ANIMATION_MS = 350;
+
+    /**
+     * A cross-origin frame reports `load` for its error pages too, and reports nothing at
+     * all when an extension removes it — so a timer is the only way to stop showing a
+     * skeleton forever over a rectangle that is never going to fill.
+     */
+    const LOAD_TIMEOUT_MS = 6000;
+
+    let open = false;
+    let closing = false;
+    let previousActive: HTMLElement | null = null;
+    let previousOverflow = '';
+    let inerted: HTMLElement[] = [];
+    let closeTimer = 0;
+    let loadTimer = 0;
+
+    /**
+     * The trap's own list. The sentinel is deliberately NOT in it: it exists to catch
+     * focus the browser moves out of the cross-origin frame, which never passes through
+     * this handler. Counting it as the last focusable made Shift+Tab from the close
+     * button land on the sentinel, whose focus handler sent it straight back — the top of
+     * the dialog had no way backwards at all.
+     */
+    const listFocusable = () =>
+      Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (el) =>
+          el !== sentinel && (el.offsetParent !== null || el === document.activeElement),
+      );
+
+    const openDialog = () => {
+      if (open) return;
+      open = true;
+      closing = false;
+      window.clearTimeout(closeTimer);
+
+      previousActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+
+      overlay.removeAttribute('data-closing');
+      panel.removeAttribute('data-closing');
+      overlay.hidden = false;
+
+      // Mark every sibling of the overlay inert so Tab and assistive tech stay inside the
+      // dialog. Base.astro mounts the overlay as a direct child of <body>.
+      inerted = [];
+      for (const child of Array.from(overlay.parentElement?.children ?? [])) {
+        if (child !== overlay && child instanceof HTMLElement) {
+          child.inert = true;
+          inerted.push(child);
+        }
+      }
+
+      // First open only: nothing is fetched from ko-fi.com until someone asks for it.
+      if (!frame.src) {
+        frame.src = frame.dataset.src ?? '';
+        loadTimer = window.setTimeout(() => {
+          skeleton.textContent = skeleton.dataset.blocked ?? '';
+        }, LOAD_TIMEOUT_MS);
+      }
+
+      closeButton.focus();
+    };
+
+    const finishClose = () => {
+      window.clearTimeout(closeTimer);
+      overlay.hidden = true;
+      overlay.removeAttribute('data-closing');
+      panel.removeAttribute('data-closing');
+      document.body.style.overflow = previousOverflow;
+      for (const el of inerted) {
+        el.inert = false;
+      }
+      inerted = [];
+      open = false;
+      closing = false;
+      // Escape must not leave focus stranded on a node that has just gone inert.
+      if (previousActive?.isConnected) {
+        previousActive.focus();
+      }
+      previousActive = null;
+    };
+
+    // Closing is one-way: a second Escape while the exit animation runs must not restart it.
+    const requestClose = () => {
+      if (!open || closing) return;
+      closing = true;
+      overlay.setAttribute('data-closing', 'true');
+      panel.setAttribute('data-closing', 'true');
+      // `animationend` does the hiding; this only covers the case where it never fires.
+      closeTimer = window.setTimeout(finishClose, CLOSE_ANIMATION_MS);
+    };
+
+    document.addEventListener('click', (event) => {
+      const trigger = (event.target as Element | null)?.closest?.('[data-kofi-open]');
+      if (trigger) openDialog();
+    });
+
+    closeButton.addEventListener('click', requestClose);
+
+    // `mousedown`, not `click`: what matters is where the press STARTED. A selection
+    // dragged out of the panel and released over the backdrop must not throw the dialog
+    // away, and a `click` handler cannot tell that case from a real backdrop press.
+    backdrop.addEventListener('mousedown', (event) => {
+      if (event.target === backdrop) requestClose();
+    });
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && open) requestClose();
+    });
+
+    panel.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab') return;
+      const focusable = listFocusable();
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    // Only the panel's own animation ends the dialog. Anything animating inside it bubbles
+    // its `animationend` through here too.
+    panel.addEventListener('animationend', (event) => {
+      if (event.target === panel && closing) finishClose();
+    });
+
+    sentinel.addEventListener('focus', () => {
+      closeButton.focus();
+    });
+
+    frame.addEventListener('load', () => {
+      window.clearTimeout(loadTimer);
+      skeleton.hidden = true;
+    });
+  }
+</script>

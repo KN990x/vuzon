@@ -1,0 +1,61 @@
+<p align="center">
+  <img src="./public/favicon.svg" alt="vuzon" width="120"/>
+</p>
+
+# vuzon website
+
+Website of **vuzon** ([vuzon.cc](https://vuzon.cc)): a free panel for Cloudflare Email Routing,
+hosted at [app.vuzon.cc](https://app.vuzon.cc), whose panel and Cloudflare logic are open source
+in [KN990x/vuzon](https://github.com/KN990x/vuzon) for anyone who prefers to self-host it.
+Static site built with [Astro](https://astro.build), deployed to Cloudflare Workers (static
+assets).
+
+## Pages
+
+| Route | Description |
+| --- | --- |
+| `/` · `/es/` | Landing — one screen: the service first, routing diagram, feature drawer, demo dialog. |
+| `/cloud/` · `/es/cloud/` | How the service works: what it stores, permissions, revoking, limits. |
+| `/demo/` · `/es/demo/` | Interactive mock of the routing panel (aliases, catch-all, destinations). |
+| `/docs/` · `/es/docs/` | The docs map: every page of the three blocks with its description, and the search (Ctrl/⌘ K or `/`: titles, descriptions and section headings). |
+| `/docs/*` · `/es/docs/*` | 15-page documentation in three blocks (Get started, Using vuzon, Self-hosted), with a foldable sidebar index. |
+| `/quickstart/` · `/es/quickstart/` | The self-host page: 4 steps with a sticky progress rail, and what is open. `/open-source/` redirects here. |
+| `/legal/`, `/privacy/`, `/cookies/`, `/terms/`, `/accessibility/` | Legal pages (also under `/es/`). |
+| `404` · `/es/404` | Not found, one per language (Workers serves the nearest `404.html`). |
+
+English is the default locale (root); Spanish lives under `/es/`. The chosen
+language is remembered in `localStorage` and the landing redirects to it.
+
+## Development
+
+```bash
+pnpm install
+pnpm dev          # http://127.0.0.1:3040
+```
+
+## Build & deploy
+
+`pnpm build` starts with `astro check`, so a change that fails it is never published.
+`pnpm check:all` adds the facts check: the numbers and labels the docs quote must match the
+hosted app's constants and catalogues, and the self-hosted facts must match the latest release.
+
+```bash
+pnpm build        # astro check + static output → dist/
+pnpm preview      # serve the build through wrangler on :3041
+pnpm check:all    # build + facts check
+```
+
+## Stack
+
+- **Astro 7** (`output: 'static'`), MDX content collections for docs.
+- Vanilla `<script>` islands for the canvas animations, toggles, scrollspy and
+  copy buttons — no client framework at runtime.
+- Self-hosted fonts via `@fontsource` (Space Grotesk, JetBrains Mono).
+- Cloudflare Workers assets-only deploy (`wrangler.jsonc`).
+
+The raster brand assets (`og.png`, `og-es.png`, `apple-touch-icon.png`, `icon-192.png`,
+`icon-512.png`) are rendered from `public/favicon.svg` by `scripts/brand-assets.ts`, by hand when
+the copy or the logo changes (it needs Playwright, which is not a dependency of this repo).
+
+Content and design mirror the product: values shown (env vars, ports, the
+`docker-compose.yml`) are the real ones from this repository.

@@ -1,0 +1,292 @@
+---
+import DocsShell from '../../layouts/DocsShell.astro';
+import Icon from '../Icon.astro';
+import { ui, type Locale } from '../../i18n';
+import { docsNavSections } from '../../lib/docsNav';
+import { docsIndex } from '../../lib/docsIndex';
+import { brandTitle, breadcrumbJsonLd } from '../../lib/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = ui[locale];
+const index = await docsIndex(locale);
+const path = '/docs/';
+const jsonLd = breadcrumbJsonLd({ locale, site: Astro.site, items: [{ name: 'Docs', path }] });
+const count = (n: number) => t.pagesCount.replace('{n}', String(n));
+---
+
+{/*
+  The docs map (/docs/, since 2026-12-03): every page of the three blocks with its one-line
+  description, so a reader sees the whole set at a glance and jumps straight in. The header's
+  "Docs" link and the "Docs" crumb lead here; the sidebar marks it as "Overview".
+*/}
+<DocsShell
+  locale={locale}
+  path={path}
+  title={brandTitle(t.docsHomeTitle)}
+  description={t.docsHomeDescription}
+  jsonLd={jsonLd}
+>
+  <div class="home">
+    <header class="hero">
+      <p class="eyebrow">Docs</p>
+      <h1>{t.docsHomeTitle}</h1>
+      <p class="lede">{t.docsHomeLede}</p>
+      <button type="button" class="search-big glass" data-docs-search aria-haspopup="dialog">
+        <Icon name="search" size={16} style="color: var(--accent); flex: none" />
+        <span class="search-text">{t.searchPlaceholder}</span>
+        <kbd data-kbd hidden></kbd>
+      </button>
+    </header>
+
+    {
+      docsNavSections.map((section) => {
+        const pages = index.filter((e) => e.sec === section.id);
+        const groups = section.groups.map((g) => ({
+          label: g.label?.[locale],
+          pages: pages.filter((p) => p.g === g.label?.[locale]),
+        }));
+        return (
+          <section class="block" id={section.id} aria-labelledby={`${section.id}-title`}>
+            <div class="block-head">
+              <span class="block-icon">
+                <Icon name={section.icon} size={18} />
+              </span>
+              <div class="block-text">
+                <h2 id={`${section.id}-title`}>
+                  {section.label[locale]}
+                  <span class="count">{count(pages.length)}</span>
+                </h2>
+                <p>{section.intro[locale]}</p>
+              </div>
+            </div>
+            <div class:list={['groups', { split: groups.length > 1 }]}>
+              {groups.map((g) => (
+                <div class="group">
+                  {g.label && <h3 class="group-label">{g.label}</h3>}
+                  <ul class={`cols-${g.pages.length === 4 ? 2 : Math.min(g.pages.length, 3)}`}>
+                    {g.pages.map((p) => (
+                      <li>
+                        <a class="page glass" href={p.u} data-astro-prefetch>
+                          <span class="page-text">
+                            <span class="page-title">{p.t}</span>
+                            <span class="page-desc">{p.d}</span>
+                          </span>
+                          <Icon name="arrow-right" size={15} style="flex: none" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })
+    }
+  </div>
+</DocsShell>
+
+<style>
+  .home {
+    max-width: 880px;
+    margin: 0 auto;
+  }
+  .hero {
+    margin-bottom: 48px;
+  }
+  .eyebrow {
+    margin: 0 0 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 {
+    margin: 0 0 14px;
+    font-size: clamp(30px, 6vw, 44px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+  .lede {
+    max-width: 640px;
+    margin: 0 0 28px;
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--ink-70);
+    text-wrap: pretty;
+  }
+  .search-big {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 560px;
+    min-height: 52px;
+    padding: 0 12px 0 18px;
+    border-radius: 999px;
+    font-size: 15px;
+    color: var(--ink-50);
+    text-align: left;
+    transition:
+      color 0.2s,
+      box-shadow 0.2s;
+  }
+  .search-big:hover,
+  .search-big:focus-visible {
+    color: var(--ink-80);
+    box-shadow: 0 0 0 1px rgba(255, 138, 30, 0.35);
+  }
+  .search-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .search-big kbd {
+    padding: 3px 8px;
+    border: 1px solid rgba(244, 239, 230, 0.14);
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-50);
+    white-space: nowrap;
+  }
+  @media (pointer: coarse) {
+    .search-big kbd {
+      display: none;
+    }
+  }
+  :global(html:not(.js)) .search-big {
+    display: none;
+  }
+
+  .block {
+    container-type: inline-size;
+    padding-top: 36px;
+    margin-top: 36px;
+    border-top: 1px solid rgba(244, 239, 230, 0.08);
+    scroll-margin-top: 88px;
+  }
+  .block-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .block-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    color: var(--accent);
+    background: rgba(255, 138, 30, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(255, 138, 30, 0.2);
+  }
+  h2 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 2px 0 6px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .count {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(244, 239, 230, 0.06);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--ink-50);
+  }
+  .block-text p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink-65);
+  }
+  .groups {
+    display: grid;
+    gap: 24px;
+  }
+  .group-label {
+    margin: 0 0 10px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-50);
+  }
+  /* Columns by count, so a row never ends with one card alone: 4 pages go 2 + 2, 3 go in one
+     row of 3, 2 in one row of 2; narrower, one column. */
+  ul {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @container (min-width: 520px) {
+    ul.cols-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @container (min-width: 760px) {
+    ul.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .page {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 100%;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    color: var(--ink-45);
+    transition:
+      color 0.2s,
+      box-shadow 0.2s;
+  }
+  .page:hover,
+  .page:focus-visible {
+    color: var(--accent);
+    box-shadow: 0 0 0 1px rgba(255, 138, 30, 0.3);
+  }
+  .page-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+  .page-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .page-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-55);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+</style>

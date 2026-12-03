@@ -1,0 +1,407 @@
+---
+import { GITHUB_URL, localePath, ui, type Locale } from '../i18n';
+import { APP_URL, SUPPORT_EMAIL } from '../lib/product';
+
+interface Props {
+  locale: Locale;
+  /**
+   * "landing" sits under the landing's feature cards: the four legal links in a row that
+   * lines up with the cards, then © and Ko-fi. "page" is the full footer of every other
+   * page: the brand and three groups of links, so a visitor who scrolled to the end always
+   * has the app, the docs, self-hosting and the legal pages at hand.
+   *
+   * Both keep the same shape at every width: no line that wraps one link
+   * onto its own row, no button that jumps under the text on some screens and not others.
+   */
+  variant?: 'page' | 'landing';
+}
+
+const { locale, variant = 'page' } = Astro.props;
+const t = ui[locale];
+// Static build: the year is baked in at build time, so it advances on the next
+// deploy rather than at midnight on Jan 1. Cheaper than shipping JS for it.
+const year = new Date().getFullYear();
+const legal = {
+  en: [
+    ['/legal/', 'Legal notice'],
+    ['/privacy/', 'Privacy'],
+    ['/cookies/', 'Cookies'],
+    ['/terms/', 'Terms'],
+    ['/accessibility/', 'Accessibility'],
+  ],
+  es: [
+    ['/legal/', 'Aviso legal'],
+    ['/privacy/', 'Privacidad'],
+    ['/cookies/', 'Cookies'],
+    ['/terms/', 'Condiciones'],
+    ['/accessibility/', 'Accesibilidad'],
+  ],
+}[locale];
+type Link = { href: string; label: string; external?: boolean };
+const groups: { title: string; links: Link[] }[] = [
+  {
+    title: t.footerProduct,
+    links: [
+      { href: APP_URL, label: t.app, external: true },
+      { href: localePath(locale, '/cloud/'), label: t.howItWorks },
+      { href: localePath(locale, '/demo/'), label: t.demo },
+    ],
+  },
+  {
+    title: t.footerResources,
+    links: [
+      { href: localePath(locale, '/docs/'), label: t.docs },
+      { href: localePath(locale, '/quickstart/'), label: t.selfHost },
+      { href: GITHUB_URL, label: t.github, external: true },
+      { href: `mailto:${SUPPORT_EMAIL}`, label: t.support, external: true },
+    ],
+  },
+  {
+    title: t.footerLegal,
+    links: legal.map(([path, label]) => ({ href: localePath(locale, path), label })),
+  },
+];
+// The landing keeps only the legal pages: the app, the demo, the docs, how it works and the
+// self-host page all sit on that same screen already. Four links, one per feature card
+// above them, so the row lines up with the cards at every width.
+const compact: Link[] = [
+  ...legal.slice(1, 4).map(([path, label]) => ({ href: localePath(locale, path), label })),
+  { href: localePath(locale, '/legal/'), label: legal[0][1] },
+];
+---
+
+<footer class:list={['footer', variant]}>
+  {
+    variant === 'page' && (
+      <div class="top">
+        <div class="brand">
+          <a class="brand-logo" href={localePath(locale, '/')}>vuzon</a>
+          <p class="brand-tag">{t.footerTagline}</p>
+        </div>
+        <nav class="groups" aria-label={t.footerNav}>
+          {groups.map((g) => (
+            <div class="group">
+              <h2 class="group-title">{g.title}</h2>
+              <ul>
+                {g.links.map((l) => (
+                  <li>
+                    <a class="flink" href={l.href} rel={l.external ? 'noopener' : undefined}>
+                      {l.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </div>
+    )
+  }
+  {/* One row of pills of the same make: (on the landing) the legal links, Ko-fi, and © always
+       last. See the landing grid below for how it folds. */}
+  <div class="bottom">
+    {
+      variant === 'landing' && (
+        <nav class="legal-row" aria-label={t.footerLegalNav}>
+          {compact.map((l) => (
+            <a class="fpill" href={l.href}>
+              {l.label}
+            </a>
+          ))}
+        </nav>
+      )
+    }
+  {/*
+    Support control. It used to be a local recreation of Ko-fi's badge — brand red
+    #ff5e5b, 7px radius, hard drop shadow — which was the loudest thing on a page whose
+    footer is deliberately quiet, and the only off-palette colour in the repo. It is now
+    the product panel's own pill: mono 11px at the same weight as the © line opposite it,
+    with the brand's warmth showing only in the cup and on hover.
+
+    A button, not a link: it opens the Ko-fi widget in a modal (KofiDialog.astro, mounted
+    by Base.astro) instead of navigating away. The aria-label says so, because a control
+    that reads like a link owes a screen reader the difference.
+
+    The cup is the same inline SVG the panel draws — there it is inline because the CSP is
+    `img-src 'self' data:`; here it is inline so the two drawings cannot drift apart.
+  */}
+  <button
+    type="button"
+    class="fpill kofi-trigger"
+    aria-haspopup="dialog"
+    aria-label={ui[locale].kofiAria}
+    data-kofi-open
+  >
+    <svg viewBox="0 0 24 16" width="20" height="13" fill="none" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M8.15 3.35c0-.95.74-1.7 1.68-1.7.54 0 1.03.25 1.35.66.32-.41.81-.66 1.35-.66.94 0 1.68.75 1.68 1.7 0 1.85-3.03 3.35-3.03 3.35S8.15 5.2 8.15 3.35Z"
+      ></path>
+      <path
+        fill="currentColor"
+        d="M3.2 8.15h12.4c.44 0 .8.36.8.8v2.55c0 2.26-1.83 4.1-4.1 4.1H7.3c-2.27 0-4.1-1.84-4.1-4.1V8.95c0-.44.36-.8.8-.8Z"
+      ></path>
+      <path
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-width="1.7"
+        d="M16.4 9.15h1.35a2.45 2.45 0 0 1 0 4.9H16.5"
+      ></path>
+    </svg>
+    {ui[locale].kofi}
+  </button>
+  <a class="fpill copy" href="https://kn990x.dev" target="_blank" rel="noreferrer">
+    © {year}&nbsp;KN990x
+  </a>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    container-type: inline-size;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-60);
+  }
+  /* © on the left, Ko-fi on the right, on every width; stacked and centred only where
+     the two cannot share a line (a 320px phone). */
+  .bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  @container (max-width: 300px) {
+    .bottom {
+      flex-direction: column;
+      gap: 14px;
+    }
+  }
+
+  /* ---- page ---- */
+  /* width: 100% because a size container has no intrinsic width: inside a flex column
+     (the 404 page) it would otherwise shrink to nothing. */
+  .footer.page {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 24px 40px;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 32px 48px;
+    padding: 40px 0 32px;
+    margin-bottom: 20px;
+    border-top: 1px solid rgba(244, 239, 230, 0.08);
+    border-bottom: 1px solid rgba(244, 239, 230, 0.08);
+  }
+  .brand-logo {
+    font-family: var(--font-sans);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    color: var(--ink);
+  }
+  .brand-logo:hover,
+  .brand-logo:focus-visible {
+    color: var(--accent);
+  }
+  .brand-tag {
+    margin: 12px 0 0;
+    max-width: 32ch;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink-55);
+    text-wrap: pretty;
+  }
+  .groups {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .group-title {
+    margin: 0 0 10px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-45);
+  }
+  .group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .flink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--ink-70);
+    transition: color 0.2s;
+  }
+  .flink:hover,
+  .flink:focus-visible {
+    color: var(--accent);
+  }
+  /* Tablet: the brand takes its own row, the three groups share the next one. */
+  @media (max-width: 860px) {
+    .top {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .brand-tag {
+      max-width: 52ch;
+    }
+  }
+  /* Phone: two columns. Legal spans both and lays its five links over the same two
+     columns, so the whole footer reads as one grid instead of two groups and a leftover. */
+  @media (max-width: 560px) {
+    .groups {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 28px;
+    }
+    .group:last-child {
+      grid-column: 1 / -1;
+    }
+    .group:last-child ul {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+  }
+  @media (pointer: coarse) {
+    .flink {
+      min-height: 44px;
+    }
+  }
+
+  /* ---- the pills ---- */
+  /* ©, the legal links and Ko-fi share one make, so the bottom of the page reads as one
+     set: mono 11px, a hairline border, the accent only on hover. */
+  .fpill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 6px 12px;
+    border: 1px solid rgba(244, 239, 230, 0.12);
+    border-radius: 9999px;
+    background: rgba(255, 138, 30, 0.02);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.2;
+    color: var(--ink-60);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+  /* Invisible hit area: ~44px tall for touch, keeping the slim pill. */
+  .fpill::before {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
+  .fpill:hover,
+  .fpill:focus-visible {
+    border-color: rgba(255, 138, 30, 0.35);
+    background: rgba(255, 138, 30, 0.07);
+    color: var(--accent);
+  }
+  .kofi-trigger svg {
+    flex: none;
+    display: block;
+    color: var(--accent);
+  }
+
+  /* ---- landing ---- */
+  .footer.landing {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+  }
+  /*
+   * One grid for all six pills, on the feature cards' columns (14px card padding, 12px
+   * gap), so whatever the width the footer stays symmetric:
+   *   wide    © | Privacy | Cookies | Terms | Legal notice | Ko-fi      (one line)
+   *   default the four legal links under the four cards, © and Ko-fi under two each
+   *   phone   the legal links two by two, © and Ko-fi side by side (or one per row)
+   * The nav is a subgrid, so its links sit on the same columns as © and Ko-fi.
+   */
+  .footer.landing .bottom {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 12px;
+    padding: 0 14px;
+  }
+  .footer.landing .fpill {
+    width: 100%;
+  }
+  .legal-row {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: subgrid;
+    row-gap: 16px;
+  }
+  .footer.landing .kofi-trigger {
+    grid-row: 2;
+    grid-column: 1 / 3;
+  }
+  .footer.landing .copy {
+    grid-row: 2;
+    grid-column: 3 / 5;
+  }
+  /* The ends are wider than the legal columns ("Buy me a coffee" is the longest label),
+     and equal to each other, so the line stays symmetric around its middle. */
+  @container (min-width: 830px) {
+    .footer.landing .bottom {
+      grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr)) minmax(0, 1.6fr);
+    }
+    .footer.landing .fpill {
+      padding-inline: 8px;
+    }
+    .legal-row {
+      grid-column: 2 / 6;
+    }
+    .footer.landing .kofi-trigger {
+      grid-row: 1;
+      grid-column: 1;
+    }
+    .footer.landing .copy {
+      grid-row: 1;
+      grid-column: 6;
+    }
+  }
+  @container (max-width: 480px) {
+    .footer.landing .bottom {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .footer.landing .kofi-trigger {
+      grid-row: 2;
+      grid-column: 1;
+    }
+    .footer.landing .copy {
+      grid-row: 2;
+      grid-column: 2;
+    }
+  }
+  /* Too narrow for "Invítame a un café" in half a row: Ko-fi and © take a row each. */
+  @container (max-width: 400px) {
+    .footer.landing .kofi-trigger,
+    .footer.landing .copy {
+      grid-column: 1 / -1;
+    }
+    .footer.landing .copy {
+      grid-row: 3;
+    }
+  }
+</style>

@@ -1,0 +1,171 @@
+---
+import Base from '../../layouts/Base.astro';
+import SiteHeader from '../SiteHeader.astro';
+import Footer from '../Footer.astro';
+import Icon from '../Icon.astro';
+import { localePath, type Locale } from '../../i18n';
+import { APP_URL } from '../../lib/product';
+import { brandTitle } from '../../lib/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+
+/*
+ * One 404 per language: Workers Assets (`not_found_handling: "404-page"`) serves the
+ * 404.html nearest to the requested path, so /es/… gets es/404.html.
+ */
+const copy = {
+  en: {
+    description: 'Page not found.',
+    h1: 'Page not found',
+    text: 'The page you are looking for does not exist or has moved.',
+    home: 'Home',
+    start: 'Start free',
+  },
+  es: {
+    description: 'Página no encontrada.',
+    h1: 'Página no encontrada',
+    text: 'La página que buscas no existe o ha cambiado de sitio.',
+    home: 'Inicio',
+    start: 'Empezar gratis',
+  },
+} as const;
+const t = copy[locale];
+---
+
+<Base
+  locale={locale}
+  title={brandTitle('404')}
+  description={t.description}
+  path="/"
+  robots="noindex, nofollow"
+  noCanonical={true}
+>
+  <SiteHeader locale={locale} path="/" />
+  <div class="shell">
+    <main id="content" class="wrap">
+      <div class="card glass-strong">
+        <div class="code">404</div>
+        <h1>{t.h1}</h1>
+        <p class="text">{t.text}</p>
+        <div class="links">
+          <a class="pill primary" href={APP_URL}>
+            {t.start}
+            <Icon name="arrow-right" size={14} />
+          </a>
+          <a class="pill glass" href={localePath(locale, '/')}>
+            <Icon name="arrow-left" size={14} style="color: var(--accent)" />
+            {t.home}
+          </a>
+          <a class="pill glass" href={localePath(locale, '/docs/')}>
+            <Icon name="book-open" size={14} style="color: var(--accent)" />
+            Docs
+          </a>
+        </div>
+      </div>
+    </main>
+    <Footer locale={locale} />
+  </div>
+</Base>
+
+<style>
+  /* Sticky-footer column: the card takes the free space and the footer sits at
+     the bottom, so a page with nothing to scroll never gets a scrollbar. */
+  .shell {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-top: 64px;
+  }
+  .wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(16px, 4vw, 24px);
+  }
+  .card {
+    width: min(100%, 560px);
+    border-radius: 28px;
+    padding: clamp(36px, 8vw, 56px) clamp(20px, 6vw, 64px);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(28px, 7vw, 34px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+  .text {
+    margin: 0 0 16px;
+    max-width: 36ch;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink-60);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink);
+    transition: transform 0.2s;
+  }
+  .pill.primary {
+    color: var(--bg);
+    background: var(--accent);
+  }
+  /* On a phone the three pills do not fit one row: the main action takes the first row
+     and the two ways back share the second, instead of one pill left alone at the end. */
+  @media (max-width: 480px) {
+    .links {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+    }
+    .pill {
+      justify-content: center;
+    }
+    .pill.primary {
+      grid-column: 1 / -1;
+    }
+  }
+  .pill:hover,
+  .pill:focus-visible {
+    transform: scale(1.05);
+  }
+  .pill.primary:hover,
+  .pill.primary:focus-visible {
+    color: var(--bg);
+    background: var(--accent-dark);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pill:hover,
+    .pill:focus-visible {
+      transform: none;
+    }
+  }
+</style>

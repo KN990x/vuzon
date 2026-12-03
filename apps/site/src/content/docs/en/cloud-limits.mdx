@@ -1,0 +1,41 @@
+---
+title: Limits
+description: The limits that apply to vuzon — Cloudflare Email Routing's own (200 rules per domain, 200 destinations per account) and the service's fair-use ones.
+---
+
+import { CLOUD } from '../../../lib/cloudFacts';
+
+## Cloudflare Email Routing
+
+vuzon manages Cloudflare Email Routing, so its [limits](https://developers.cloudflare.com/email-routing/limits/) are yours too:
+
+| Limit | Value | Notes |
+| --- | --- | --- |
+| Routing rules per domain | **200** | Each alias is one rule. |
+| Destination addresses per account | **200** | Shared by every domain of the Cloudflare account. |
+| Inbound message size | **25 MiB** | Larger messages are rejected. |
+
+Email Routing **receives and forwards** mail: an alias cannot be used to send. Replies go out from your own inbox.
+
+## Domains and aliases
+
+- vuzon lists the domains (zones) your Cloudflare account can see; aliases are created **on the domain itself**, like `shop@yourdomain.com`.
+- Email Routing on **subdomains** (`shop@mail.yourdomain.com`) is set up in the Cloudflare dashboard; vuzon does not manage it.
+- Alias names follow the same rules as in the self-hosted panel — see [Using the panel](/docs/using-the-panel/).
+
+## Fair use
+
+vuzon is free. To keep it that way, each user has these limits:
+
+| Limit | Value |
+| --- | --- |
+| Domains in vuzon | **{CLOUD.maxDomainsPerUser}** |
+| New destination addresses | **{CLOUD.maxDestinationsPerDay} per day** |
+| Domain purchases | **{CLOUD.purchaseLimit} in any {CLOUD.purchaseWindowHours} hours** |
+| Requests | **{CLOUD.requestsPerIpPerMinute} per minute** per IP address; **{CLOUD.requestsPerUserPerMinute} per minute** per user for changes and domain searches |
+
+The daily limits count per Cloudflare account, so deleting your vuzon account does not reset them. When you reach a limit, the panel tells you which and, for the per-minute ones, to wait a moment. Your aliases keep working in Cloudflare.
+
+## Availability
+
+There is no uptime guarantee. If vuzon is down, **your mail keeps arriving**: the rules run in Cloudflare. Meanwhile you can manage them from the Cloudflare dashboard, or [self-host](/quickstart/) the same panel.

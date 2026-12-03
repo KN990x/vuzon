@@ -1,0 +1,972 @@
+---
+import Base from '../../layouts/Base.astro';
+import SiteHeader from '../SiteHeader.astro';
+import Footer from '../Footer.astro';
+import Icon from '../Icon.astro';
+import { localePath, type Locale } from '../../i18n';
+import { APP_URL, PACKAGES_URL, SUPPORT_EMAIL } from '../../lib/product';
+import { CLOUD } from '../../lib/cloudFacts';
+import {
+  brandTitle,
+  breadcrumbJsonLd,
+  cloudApplicationJsonLd,
+  organizationJsonLd,
+} from '../../lib/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+
+/*
+ * "How vuzon works". Every fact here mirrors the docs (cloud-permissions,
+ * cloud-revoke-and-delete, cloud-limits) and the privacy policy (src/lib/legal.ts), which in
+ * turn describe the real app (apps/cloud). Change them together.
+ */
+const copy = {
+  en: {
+    titleSegment: 'How it works and what it stores',
+    description:
+      'How vuzon manages Cloudflare Email Routing in your own account: your mail never passes through it, what it stores and what it does not, the exact permissions, how to revoke them and the limits.',
+    label: 'app.vuzon.cc',
+    h1: 'Your aliases, in your own Cloudflare account',
+    sub: 'vuzon is a ready-to-use panel for your email aliases: sign in with Cloudflare and manage the aliases of your domain. Free, with nothing to install.',
+    cta: 'Start free',
+    docsCta: 'Read the guide',
+    howLabel: 'How it works',
+    howTitle: 'vuzon writes the rules. Cloudflare delivers the mail.',
+    flow: {
+      sender: 'Someone writes to',
+      senderAddr: 'shop@yourdomain.com',
+      cloudflare: 'Cloudflare Email Routing',
+      cloudflareSub: 'in your Cloudflare account',
+      inbox: 'Your inbox',
+      inboxSub: 'Gmail, Proton, iCloud…',
+      vuzon: 'vuzon',
+      api: 'Cloudflare API · rules only',
+      mail: 'mail',
+    },
+    flowAria:
+      'Diagram: mail sent to your domain goes from Cloudflare Email Routing, in your Cloudflare account, straight to your inbox. vuzon is off that path: it only writes the routing rules through the Cloudflare API.',
+    howPoints: [
+      'Your aliases are Email Routing rules in your Cloudflare account. vuzon creates and changes them through the Cloudflare API, with the permissions you grant when you sign in.',
+      'The mail itself goes from Cloudflare to your inbox. vuzon is not on that path: it never receives, reads or stores a message.',
+      'If vuzon is down, your mail keeps flowing. The rules live in Cloudflare, and you can always manage them from the Cloudflare dashboard or the self-hosted panel.',
+    ],
+    dataLabel: 'Your data',
+    storedTitle: 'What it stores',
+    stored: [
+      'Your Cloudflare user id — an opaque identifier, not your name or email address',
+      'The permissions you granted',
+      'Cloudflare’s access tokens, encrypted with AES-256-GCM and keys kept outside the database',
+      'The domains you added (zone id, account id and name)',
+      `Sessions as a SHA-256 hash: ${CLOUD.sessionIdleDays} days without use, ${CLOUD.sessionMaxDays} at most`,
+      `An activity log without email addresses, kept ${CLOUD.auditRetentionDays} days`,
+      `If you buy a domain: the domain, the account, the price and the state of the purchase. A price you never confirm is deleted after ${CLOUD.quoteRetentionHours} hours`,
+    ],
+    notStoredTitle: 'What it never stores',
+    notStored: [
+      'Your email address: Cloudflare does not even give it to vuzon',
+      'Your aliases, rules and destination inboxes: they are read live from Cloudflare',
+      'Your mail',
+    ],
+    dataMore: 'Every table, with retention',
+    permsLabel: 'Permissions',
+    permsTitle: 'Exactly what it asks Cloudflare for',
+    permsIntro:
+      'These are the permissions on Cloudflare’s consent screen, with the id Cloudflare uses for each. Only the domains you choose are managed.',
+    permsHead: ['Permission', 'Id', 'For'],
+    perms: [
+      ['Zone Read', 'zone.read', 'List your domains'],
+      ['DNS Read', 'dns.read', 'See whether the domain already receives mail elsewhere'],
+      ['Zone Settings Read', 'zone-settings.read', 'Read the state of Email Routing'],
+      ['Zone Settings Write (optional)', 'zone-settings.write', 'Turn on Email Routing for you'],
+      ['Email Routing Rules Write', 'email-routing-rule.write', 'Your aliases and the catch-all'],
+      ['Email Routing Addresses Write', 'email-routing-address.write', 'Your destination inboxes'],
+      ['Offline access', 'offline_access', 'Renew the one-hour access token'],
+    ],
+    permsNote:
+      'Zone Settings Write is broad, so you can uncheck it on Cloudflare’s screen and turn on Email Routing yourself. To buy a domain, vuzon asks separately for Registrar Domains Admin (registrar-domains.admin) and Account Settings Read (account-settings.read), and asks again after you sign in anew.',
+    permsMore: 'Permissions in detail',
+    revokeLabel: 'Leaving',
+    revokeTitle: 'Revoke access at any time',
+    revoke: [
+      ['Disconnect Cloudflare', 'In the account menu: vuzon revokes its tokens and deletes them.'],
+      ['From Cloudflare', 'Remove vuzon from the applications connected to your Cloudflare account.'],
+      ['Delete your account', 'Deletes everything vuzon stores about you.'],
+    ],
+    revokeNote: 'Whatever you choose, your aliases stay in Cloudflare and keep working.',
+    revokeMore: 'Revoke access and delete',
+    limitsLabel: 'Limits',
+    limitsTitle: 'Cloudflare’s limits, not vuzon’s',
+    limits: [
+      ['200', 'routing rules (aliases) per domain'],
+      ['200', 'destination addresses per Cloudflare account'],
+      ['25 MiB', 'per message received'],
+    ],
+    limitsNote:
+      'Email Routing only receives and forwards: to send from your aliases you need another service. vuzon manages the root domain of each zone, not subdomains.',
+    limitsMore: 'All the limits',
+    openLabel: 'Open source',
+    openTitle: 'The same code you can run yourself',
+    openText:
+      'The Email Routing logic and the panel of vuzon are packages/core and packages/panel of the open repository KN990x/vuzon, under the Apache-2.0 license. Prefer your own server? Self-host it.',
+    openCode: 'See the code',
+    selfHost: 'Self-host it',
+    finalTitle: 'Ready in a minute',
+    finalText:
+      'A Cloudflare account and a domain on Cloudflare are all you need. Install it as an app on your phone or computer from the account menu.',
+    finalHelp: 'Questions or problems? Write to',
+    crumbHome: 'Home',
+  },
+  es: {
+    titleSegment: 'Cómo funciona y qué guarda',
+    description:
+      'Cómo gestiona vuzon Cloudflare Email Routing en tu propia cuenta: tu correo nunca pasa por él, qué guarda y qué no, los permisos exactos, cómo revocarlos y los límites.',
+    label: 'app.vuzon.cc',
+    h1: 'Tus alias, en tu propia cuenta de Cloudflare',
+    sub: 'vuzon es un panel listo para usar para tus alias de correo: entra con Cloudflare y gestiona los alias de tu dominio. Gratis y sin instalar nada.',
+    cta: 'Empezar gratis',
+    docsCta: 'Leer la guía',
+    howLabel: 'Cómo funciona',
+    howTitle: 'vuzon escribe las reglas. Cloudflare entrega el correo.',
+    flow: {
+      sender: 'Alguien escribe a',
+      senderAddr: 'tienda@tudominio.com',
+      cloudflare: 'Cloudflare Email Routing',
+      cloudflareSub: 'en tu cuenta de Cloudflare',
+      inbox: 'Tu buzón',
+      inboxSub: 'Gmail, Proton, iCloud…',
+      vuzon: 'vuzon',
+      api: 'API de Cloudflare · solo reglas',
+      mail: 'correo',
+    },
+    flowAria:
+      'Diagrama: el correo enviado a tu dominio va de Cloudflare Email Routing, en tu cuenta de Cloudflare, directo a tu buzón. vuzon está fuera de ese camino: solo escribe las reglas de enrutamiento con la API de Cloudflare.',
+    howPoints: [
+      'Tus alias son reglas de Email Routing en tu cuenta de Cloudflare. vuzon las crea y las cambia con la API de Cloudflare, con los permisos que concedes al entrar.',
+      'El correo va de Cloudflare a tu buzón. vuzon no está en ese camino: nunca recibe, lee ni guarda un mensaje.',
+      'Si vuzon se cae, tu correo sigue llegando. Las reglas viven en Cloudflare y siempre puedes gestionarlas desde el panel de Cloudflare o con el panel autoalojado.',
+    ],
+    dataLabel: 'Tus datos',
+    storedTitle: 'Qué guarda',
+    stored: [
+      'Tu id de usuario de Cloudflare — un identificador opaco, ni tu nombre ni tu email',
+      'Los permisos que concediste',
+      'Los tokens de acceso de Cloudflare, cifrados con AES-256-GCM y con las claves fuera de la base de datos',
+      'Los dominios que añadiste (id de zona, id de cuenta y nombre)',
+      `Las sesiones como hash SHA-256: ${CLOUD.sessionIdleDays} días sin uso, ${CLOUD.sessionMaxDays} como máximo`,
+      `Un registro de actividad sin direcciones de correo, durante ${CLOUD.auditRetentionDays} días`,
+      `Si compras un dominio: el dominio, la cuenta, el precio y el estado de la compra. Un precio que no llegas a confirmar se borra a las ${CLOUD.quoteRetentionHours} horas`,
+    ],
+    notStoredTitle: 'Qué no guarda nunca',
+    notStored: [
+      'Tu dirección de correo: Cloudflare ni siquiera se la da a vuzon',
+      'Tus alias, reglas y buzones de destino: se leen de Cloudflare en el momento',
+      'Tu correo',
+    ],
+    dataMore: 'Cada tabla, con su conservación',
+    permsLabel: 'Permisos',
+    permsTitle: 'Exactamente lo que pide a Cloudflare',
+    permsIntro:
+      'Son los permisos de la pantalla de consentimiento de Cloudflare, con el id que usa Cloudflare para cada uno. Solo se gestionan los dominios que eliges.',
+    permsHead: ['Permiso', 'Id', 'Para'],
+    perms: [
+      ['Zone Read', 'zone.read', 'Listar tus dominios'],
+      ['DNS Read', 'dns.read', 'Ver si el dominio ya recibe correo en otro sitio'],
+      ['Zone Settings Read', 'zone-settings.read', 'Leer el estado de Email Routing'],
+      ['Zone Settings Write (opcional)', 'zone-settings.write', 'Activar Email Routing por ti'],
+      ['Email Routing Rules Write', 'email-routing-rule.write', 'Tus alias y el catch-all'],
+      ['Email Routing Addresses Write', 'email-routing-address.write', 'Tus buzones de destino'],
+      ['Offline access', 'offline_access', 'Renovar el token de acceso, que dura una hora'],
+    ],
+    permsNote:
+      'Zone Settings Write es amplio, así que puedes desmarcarlo en la pantalla de Cloudflare y activar Email Routing tú. Para comprar un dominio, vuzon pide aparte Registrar Domains Admin (registrar-domains.admin) y Account Settings Read (account-settings.read), y los vuelve a pedir cuando entras de nuevo.',
+    permsMore: 'Los permisos en detalle',
+    revokeLabel: 'Salir',
+    revokeTitle: 'Revoca el acceso cuando quieras',
+    revoke: [
+      ['Desconectar Cloudflare', 'En el menú de la cuenta: vuzon revoca sus tokens y los borra.'],
+      ['Desde Cloudflare', 'Quita vuzon de las aplicaciones conectadas a tu cuenta de Cloudflare.'],
+      ['Borrar tu cuenta', 'Borra todo lo que vuzon guarda de ti.'],
+    ],
+    revokeNote: 'Elijas lo que elijas, tus alias se quedan en Cloudflare y siguen funcionando.',
+    revokeMore: 'Revocar el acceso y borrar',
+    limitsLabel: 'Límites',
+    limitsTitle: 'Los límites son de Cloudflare, no de vuzon',
+    limits: [
+      ['200', 'reglas de enrutamiento (alias) por dominio'],
+      ['200', 'direcciones de destino por cuenta de Cloudflare'],
+      ['25 MiB', 'por mensaje recibido'],
+    ],
+    limitsNote:
+      'Email Routing solo recibe y reenvía: para enviar desde tus alias necesitas otro servicio. vuzon gestiona el dominio raíz de cada zona, no los subdominios.',
+    limitsMore: 'Todos los límites',
+    openLabel: 'Código abierto',
+    openTitle: 'El mismo código que puedes ejecutar tú',
+    openText:
+      'La lógica de Email Routing y el panel de vuzon son packages/core y packages/panel del repositorio abierto KN990x/vuzon, con licencia Apache-2.0. ¿Prefieres tu propio servidor? Autoalójalo.',
+    openCode: 'Ver el código',
+    selfHost: 'Autoalojarlo',
+    finalTitle: 'Listo en un minuto',
+    finalText:
+      'Solo necesitas una cuenta de Cloudflare y un dominio en Cloudflare. Instálala como app en el móvil o el ordenador desde el menú de cuenta.',
+    finalHelp: '¿Dudas o problemas? Escribe a',
+    crumbHome: 'Inicio',
+  },
+} as const;
+
+const t = copy[locale];
+const path = '/cloud/';
+const title = brandTitle(t.titleSegment);
+const doc = (slug: string) => localePath(locale, `/docs/${slug}/`);
+const jsonLd = [
+  cloudApplicationJsonLd({ locale, description: t.description }),
+  organizationJsonLd(),
+  breadcrumbJsonLd({
+    items: [{ name: t.crumbHome, path: '/' }, { name: t.label }],
+    locale,
+    site: Astro.site,
+  }),
+];
+---
+
+<Base locale={locale} title={title} description={t.description} path={path} jsonLd={jsonLd}>
+  <SiteHeader locale={locale} path={path} />
+
+  <main id="content" class="cloud">
+    <section class="hero">
+      <div class="mono-label accent">{t.label}</div>
+      <h1>{t.h1}</h1>
+      <p class="sub">{t.sub}</p>
+      <div class="ctas">
+        <a class="btn primary" href={APP_URL}>
+          {t.cta}
+          <Icon name="arrow-right" size={15} />
+        </a>
+        <a class="btn ghost glass" href={doc('cloud-getting-started')} data-astro-prefetch>
+          <Icon name="book-open" size={15} />
+          {t.docsCta}
+        </a>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="how">
+      <div class="mono-label accent">{t.howLabel}</div>
+      <h2 id="how">{t.howTitle}</h2>
+
+      <figure class="diagram glass-strong" role="img" aria-label={t.flowAria}>
+        <div class="lane" aria-hidden="true">
+          <div class="node">
+            <span class="node-icon"><Icon name="mail" size={18} /></span>
+            <span class="node-sub">{t.flow.sender}</span>
+            <code class="node-addr">{t.flow.senderAddr}</code>
+          </div>
+          <div class="wire mail"><span>{t.flow.mail}</span></div>
+          <div class="cf-wrap">
+            <div class="node cf">
+              <span class="node-icon"><Icon name="shuffle" size={18} /></span>
+              <span class="node-title">{t.flow.cloudflare}</span>
+              <span class="node-sub">{t.flow.cloudflareSub}</span>
+            </div>
+            {/* vuzon hangs off Cloudflare only (below it on wide screens, beside it on
+                phones), never off the mail path. */}
+            <div class="api">
+              <div class="api-wire"><span>{t.flow.api}</span></div>
+              <div class="node vz">
+                <span class="node-icon"><Icon name="shield-check" size={18} /></span>
+                <span class="node-title">{t.flow.vuzon}</span>
+                <span class="node-sub vz-sub">{t.flow.api}</span>
+              </div>
+            </div>
+          </div>
+          <div class="wire mail"><span>{t.flow.mail}</span></div>
+          <div class="node">
+            <span class="node-icon"><Icon name="inbox" size={18} /></span>
+            <span class="node-title">{t.flow.inbox}</span>
+            <span class="node-sub">{t.flow.inboxSub}</span>
+          </div>
+        </div>
+      </figure>
+
+      <ol class="points">
+        {t.howPoints.map((p, i) => (
+          <li>
+            <span class="n">{i + 1}</span>
+            <p>{p}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="block" aria-labelledby="data">
+      <div class="mono-label accent">{t.dataLabel}</div>
+      <div class="two">
+        <div class="card glass">
+          <h2 id="data" class="card-title">{t.storedTitle}</h2>
+          <ul class="list">
+            {t.stored.map((s) => (
+              <li>
+                <Icon name="check" size={14} style="color: var(--accent); flex: none" />
+                <span>{s}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="card glass">
+          <h2 class="card-title">{t.notStoredTitle}</h2>
+          <ul class="list">
+            {t.notStored.map((s) => (
+              <li>
+                <Icon name="ban" size={14} style="color: var(--ink-50); flex: none" />
+                <span>{s}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <a class="more" href={doc('cloud-permissions')} data-astro-prefetch>
+        {t.dataMore} <Icon name="arrow-right" size={13} />
+      </a>
+    </section>
+
+    <section class="block" aria-labelledby="perms">
+      <div class="mono-label accent">{t.permsLabel}</div>
+      <h2 id="perms">{t.permsTitle}</h2>
+      <p class="lead">{t.permsIntro}</p>
+      <div class="table-wrap glass">
+        <table>
+          <thead>
+            <tr>{t.permsHead.map((h) => <th scope="col">{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {t.perms.map(([name, id, why]) => (
+              <tr>
+                <td>{name}</td>
+                <td><code>{id}</code></td>
+                <td>{why}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {/* Phones: the same rows as cards (the table is hidden there, so it is never read twice). */}
+      <ul class="perm-cards" role="list">
+        {t.perms.map(([name, id, why]) => (
+          <li class="perm-card glass">
+            <span class="perm-name">{name}</span>
+            <code>{id}</code>
+            <span class="perm-why">{why}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="note">{t.permsNote}</p>
+      <a class="more" href={doc('cloud-permissions')} data-astro-prefetch>
+        {t.permsMore} <Icon name="arrow-right" size={13} />
+      </a>
+    </section>
+
+    <section class="block" aria-labelledby="revoke">
+      <div class="mono-label accent">{t.revokeLabel}</div>
+      <h2 id="revoke">{t.revokeTitle}</h2>
+      <div class="three">
+        {t.revoke.map(([name, text]) => (
+          <div class="card glass">
+            <h3 class="card-title">{name}</h3>
+            <p class="card-text">{text}</p>
+          </div>
+        ))}
+      </div>
+      <p class="note">{t.revokeNote}</p>
+      <a class="more" href={doc('cloud-revoke-and-delete')} data-astro-prefetch>
+        {t.revokeMore} <Icon name="arrow-right" size={13} />
+      </a>
+    </section>
+
+    <section class="block" aria-labelledby="limits">
+      <div class="mono-label accent">{t.limitsLabel}</div>
+      <h2 id="limits">{t.limitsTitle}</h2>
+      <div class="three stats">
+        {t.limits.map(([value, text]) => (
+          <div class="card glass stat">
+            <span class="stat-value">{value}</span>
+            <span class="card-text">{text}</span>
+          </div>
+        ))}
+      </div>
+      <p class="note">{t.limitsNote}</p>
+      <a class="more" href={doc('cloud-limits')} data-astro-prefetch>
+        {t.limitsMore} <Icon name="arrow-right" size={13} />
+      </a>
+    </section>
+
+    <section class="block" aria-labelledby="open">
+      <div class="mono-label accent">{t.openLabel}</div>
+      <h2 id="open">{t.openTitle}</h2>
+      <p class="lead">{t.openText}</p>
+      <div class="ctas left">
+        <a class="btn ghost glass" href={PACKAGES_URL} rel="noopener">
+          <Icon name="github" size={15} />
+          {t.openCode}
+        </a>
+        <a class="btn ghost glass" href={localePath(locale, '/quickstart/')} data-astro-prefetch>
+          <Icon name="terminal" size={15} />
+          {t.selfHost}
+        </a>
+      </div>
+    </section>
+
+    <section class="final glass-strong">
+      <h2>{t.finalTitle}</h2>
+      <p>{t.finalText}</p>
+      <a class="btn primary" href={APP_URL}>
+        {t.cta}
+        <Icon name="arrow-right" size={15} />
+      </a>
+      <p class="final-help">
+        {t.finalHelp} <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+      </p>
+    </section>
+  </main>
+
+  <Footer locale={locale} />
+</Base>
+
+<style>
+  .cloud {
+    padding: 64px 24px 72px;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  .accent {
+    color: var(--accent);
+  }
+  .hero {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 80px 0 56px;
+    text-align: center;
+    animation: fadeIn 0.2s ease;
+  }
+  .hero .mono-label {
+    margin-bottom: 16px;
+  }
+  h1 {
+    margin: 0 0 18px;
+    font-size: clamp(36px, 5vw, 52px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.06;
+    text-wrap: balance;
+  }
+  .sub {
+    margin: 0 auto 32px;
+    max-width: 50ch;
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--ink-70);
+    text-wrap: pretty;
+  }
+  .ctas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+  .ctas.left {
+    justify-content: flex-start;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 500;
+    transition:
+      transform 0.18s,
+      background 0.2s,
+      color 0.2s;
+  }
+  .btn:hover {
+    transform: scale(1.04);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn.primary {
+    color: var(--bg);
+    background: var(--accent);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.18),
+      0 12px 34px color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+  .btn.primary:hover {
+    color: var(--bg);
+    background: var(--accent-dark);
+  }
+  .btn.ghost {
+    color: var(--ink-85);
+  }
+  .btn.ghost:hover {
+    color: var(--ink);
+  }
+
+  .block {
+    padding: 56px 0 8px;
+  }
+  .block .mono-label {
+    margin-bottom: 12px;
+  }
+  h2 {
+    margin: 0 0 24px;
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  .lead {
+    margin: -8px 0 24px;
+    max-width: 68ch;
+    font-size: 16px;
+    line-height: 1.65;
+    color: var(--ink-70);
+    text-wrap: pretty;
+  }
+  .note {
+    margin: 18px 0 0;
+    max-width: 72ch;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink-60);
+    text-wrap: pretty;
+  }
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent);
+    text-underline-offset: 4px;
+  }
+  .more:hover {
+    text-decoration: underline;
+  }
+
+  /* Diagram: the mail lane on top, vuzon below it, joined to Cloudflare only by the API. */
+  .diagram {
+    margin: 0;
+    /* Room for the vuzon node, positioned under Cloudflare. */
+    padding: 32px 28px 152px;
+    border-radius: 28px;
+  }
+  .cf-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+    position: relative;
+    display: flex;
+  }
+  .cf-wrap > .node.cf {
+    flex: 1 1 auto;
+  }
+  .lane {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+  .node {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 16px 12px;
+    border-radius: 18px;
+    text-align: center;
+    background: rgba(244, 239, 230, 0.03);
+    box-shadow: inset 0 0 0 1px rgba(244, 239, 230, 0.1);
+  }
+  .node.cf {
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .node-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .node-title {
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .node-sub {
+    font-size: 12px;
+    color: var(--ink-60);
+  }
+  .node-addr {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-85);
+    overflow-wrap: anywhere;
+  }
+  .wire {
+    flex: 0 0 64px;
+    position: relative;
+    height: 2px;
+    background: var(--accent);
+  }
+  .wire::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: -4px;
+    border: 5px solid transparent;
+    border-left: 7px solid var(--accent);
+    border-right: 0;
+  }
+  .wire span {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .api {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .api-wire {
+    position: relative;
+    width: 0;
+    height: 56px;
+    border-left: 2px dashed var(--ink-40);
+  }
+  .api-wire span {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-60);
+  }
+  .node.vz {
+    flex: none;
+    width: 220px;
+    flex-direction: row;
+    justify-content: center;
+    gap: 10px;
+  }
+  .vz-sub {
+    display: none;
+  }
+
+  .points {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 16px;
+  }
+  .points li {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .points .n {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+  .points p {
+    margin: 2px 0 0;
+    font-size: 16px;
+    line-height: 1.65;
+    color: var(--ink-70);
+    text-wrap: pretty;
+  }
+
+  .two,
+  .three {
+    display: grid;
+    gap: 16px;
+  }
+  .two {
+    grid-template-columns: 1fr 1fr;
+    /* The short "never stores" card keeps its own height. */
+    align-items: start;
+  }
+  .three {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .card {
+    border-radius: 22px;
+    padding: 22px 22px 20px;
+  }
+  .card-title {
+    margin: 0 0 14px;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .card-text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink-70);
+  }
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .list li {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ink-70);
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .table-wrap {
+    border-radius: 20px;
+    overflow-x: auto;
+  }
+  .perm-cards {
+    display: none;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    gap: 10px;
+  }
+  .perm-card {
+    display: grid;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: 18px;
+  }
+  .perm-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink-85);
+  }
+  .perm-card code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--accent);
+    overflow-wrap: anywhere;
+  }
+  .perm-why {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ink-70);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 12px 16px;
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-50);
+    border-bottom: 1px solid rgba(244, 239, 230, 0.1);
+  }
+  td {
+    color: var(--ink-70);
+    border-bottom: 1px solid rgba(244, 239, 230, 0.06);
+  }
+  tr:last-child td {
+    border-bottom: 0;
+  }
+  td:first-child {
+    color: var(--ink-85);
+    white-space: nowrap;
+  }
+  td code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .final {
+    margin-top: 72px;
+    padding: 40px 28px;
+    border-radius: 28px;
+    text-align: center;
+  }
+  .final h2 {
+    margin-bottom: 10px;
+  }
+  .final p {
+    margin: 0 0 24px;
+    color: var(--ink-70);
+  }
+  .final .final-help {
+    margin: 20px 0 0;
+    font-size: 14px;
+  }
+  .final-help a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 760px) {
+    /* The mail path in column 1, vuzon in column 2 beside Cloudflare only. */
+    .lane {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+    }
+    .lane > *,
+    .cf-wrap > .node.cf {
+      grid-column: 1;
+    }
+    .cf-wrap {
+      display: contents;
+    }
+    .wire {
+      width: 2px;
+      height: 44px;
+      justify-self: center;
+    }
+    .wire::after {
+      right: auto;
+      left: -4px;
+      top: auto;
+      bottom: -1px;
+      border: 5px solid transparent;
+      border-top: 7px solid var(--accent);
+      border-bottom: 0;
+    }
+    .wire span {
+      left: 12px;
+      bottom: auto;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .two,
+    .three {
+      grid-template-columns: 1fr;
+    }
+    .table-wrap {
+      display: none;
+    }
+    .perm-cards {
+      display: grid;
+    }
+    /* vuzon sits beside Cloudflare, joined by a short dashed wire. */
+    .diagram {
+      padding-bottom: 20px;
+    }
+    .api {
+      grid-column: 2;
+      grid-row: 3;
+      position: static;
+      transform: none;
+      width: auto;
+      flex: 0 0 auto;
+      flex-direction: row;
+      align-items: center;
+    }
+    .api-wire {
+      width: 22px;
+      height: 0;
+      border-left: 0;
+      border-top: 2px dashed var(--ink-40);
+    }
+    .api-wire span {
+      display: none;
+    }
+    .node.vz {
+      width: auto;
+      max-width: 128px;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 10px;
+    }
+    .vz-sub {
+      display: block;
+      font-size: 11px;
+    }
+  }
+  @media (max-width: 640px) {
+    .cloud {
+      padding: 56px 16px 56px;
+    }
+    .hero {
+      padding: 56px 0 40px;
+    }
+    .diagram {
+      padding: 24px 16px 20px;
+    }
+    /* Limits as compact rows: value, then what it limits. */
+    .stats .stat {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 14px;
+      padding: 14px 18px;
+    }
+    .stats .stat-value {
+      flex: none;
+      min-width: 3.6em;
+      font-size: 22px;
+    }
+  }
+</style>

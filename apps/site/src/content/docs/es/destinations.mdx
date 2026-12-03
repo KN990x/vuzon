@@ -1,0 +1,29 @@
+---
+title: Direcciones de destino
+description: Añade los buzones a los que reenvían tus alias, verifícalos una vez y gestiónalos desde el panel.
+---
+
+import Callout from '../../../components/Callout.astro';
+
+## Añadir un destino
+
+Las direcciones de destino son los buzones reales a los que reenvían tus alias (`carlos@gmail.com`, `yo@proton.me`, …). Añade una desde el panel y Cloudflare le envía un **correo de verificación**; la dirección queda en **Pendiente** hasta que su dueño pulse el enlace.
+
+## Verificada vs. pendiente
+
+El estado verificada / pendiente está siempre a la vista en el panel. Solo pueden elegirse destinos **verificados** para un alias — **lo comprueba el servidor, no solo la interfaz**, así que una regla nunca puede apuntar a un buzón que nadie confirmó.
+
+<Callout>
+  El correo de verificación lo envía Cloudflare, no vuzon. Si no llega, revisa
+  la carpeta de spam — y comprueba que la dirección está bien escrita antes de
+  reenviarlo.
+</Callout>
+
+## Eliminar un destino
+
+**Un destino que sigue en uso no se puede eliminar.** Antes de borrar, vuzon revisa todas las reglas *y* el catch-all; si alguna reenvía ahí, el panel se niega y **nombra los alias** que lo retienen. Reapúntalos desde el desplegable de la fila del alias — o bórralos — y vuelve a intentarlo.
+
+La comprobación falla cerrada, a propósito:
+
+- Si la revisión no se puede completar (Cloudflare inalcanzable, una respuesta parcial), vuzon devuelve un error y **no borra nada**. Reinténtalo más tarde.
+- Si el destino ya no existe — eliminado desde otra pestaña o desde el panel de Cloudflare — el panel te lo dice y te pide refrescar, en vez de sugerir un reintento que nunca podría funcionar.

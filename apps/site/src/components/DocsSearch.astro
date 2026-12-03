@@ -1,0 +1,519 @@
+---
+import Icon from './Icon.astro';
+import { ui, type Locale } from '../i18n';
+import { docsIndex } from '../lib/docsIndex';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = ui[locale];
+const index = await docsIndex(locale);
+---
+
+{/*
+  The docs search: a native modal <dialog> (focus trap, Escape and the inert page come from the
+  browser). It opens from any [data-docs-search] button, Ctrl/⌘ K or "/". It searches titles,
+  descriptions and h2/h3 headings of every page, so a result can land on a section; with an
+  empty query it lists every page by block, as a quick map. The index rides in a data attribute
+  (Astro escapes it), so the strict CSP needs no extra hash and no fetch.
+*/}
+<dialog
+  class="docs-search"
+  id="docs-search"
+  aria-label={t.searchLabel}
+  data-index={JSON.stringify(index)}
+  data-empty={t.noResults}
+>
+  <div class="ds-panel glass">
+    <div class="ds-head">
+      <Icon name="search" size={16} style="color: var(--accent); flex: none" />
+      <input
+        id="docs-search-input"
+        type="text"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="docs-search-list"
+        aria-autocomplete="list"
+        aria-label={t.searchLabel}
+        placeholder={t.searchPlaceholder}
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+      />
+      <button type="button" class="ds-close" data-ds-close aria-label={t.searchClose}>
+        <kbd>Esc</kbd>
+        <Icon name="x" size={18} />
+      </button>
+    </div>
+    <div class="ds-list" id="docs-search-list" role="listbox" aria-label={t.searchResults}></div>
+    <p class="ds-empty" role="status" hidden></p>
+    <div class="ds-foot" aria-hidden="true">
+      <span><kbd>↑</kbd><kbd>↓</kbd> {t.searchMove}</span>
+      <span><kbd>↵</kbd> {t.searchOpen}</span>
+      <span><kbd>Esc</kbd> {t.searchDismiss}</span>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .docs-search {
+    width: min(640px, calc(100vw - 32px));
+    max-width: none;
+    max-height: none;
+    margin: 12vh auto auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    overflow: visible;
+  }
+  .docs-search::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .docs-search[open] .ds-panel {
+    animation: dsIn 0.18s ease-out;
+  }
+  @keyframes dsIn {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.99);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .docs-search[open] .ds-panel {
+      animation: none;
+    }
+  }
+  .ds-panel {
+    display: flex;
+    flex-direction: column;
+    max-height: min(560px, 76vh);
+    border-radius: var(--radius-panel);
+    background: rgba(17, 17, 17, 0.97);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+  }
+  .ds-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 8px 6px 18px;
+    border-bottom: 1px solid rgba(244, 239, 230, 0.08);
+  }
+  .ds-head input {
+    flex: 1;
+    min-width: 0;
+    min-height: 52px;
+    font-size: 16px;
+    color: var(--ink);
+  }
+  /* The open dialog is the focus indicator; a ring inside it would only box the text. */
+  .ds-head input:focus-visible {
+    outline: none;
+  }
+  .ds-head input::placeholder {
+    color: var(--ink-45);
+  }
+  .ds-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 999px;
+    color: var(--ink-60);
+  }
+  .ds-close :global(svg) {
+    display: none;
+  }
+  .ds-close:hover,
+  .ds-close:focus-visible {
+    color: var(--ink);
+  }
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid rgba(244, 239, 230, 0.14);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-60);
+  }
+  .ds-list {
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px;
+  }
+  .ds-list :global(.ds-group) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 12px 6px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .ds-list :global(.ds-item) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    color: var(--ink-80);
+  }
+  .ds-list :global(.ds-item.sub) {
+    padding-left: 22px;
+  }
+  .ds-list :global(.ds-item[aria-selected='true']) {
+    background: rgba(255, 138, 30, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(255, 138, 30, 0.22);
+    color: var(--ink);
+  }
+  .ds-list :global(.ds-icon) {
+    display: inline-flex;
+    flex: none;
+    color: var(--ink-45);
+  }
+  .ds-list :global(.ds-item[aria-selected='true'] .ds-icon),
+  .ds-list :global(.ds-item[aria-selected='true'] .ds-go) {
+    color: var(--accent);
+  }
+  .ds-list :global(.ds-text) {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+  .ds-list :global(.ds-title) {
+    font-size: 14.5px;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ds-list :global(.ds-sub) {
+    font-size: 12.5px;
+    color: var(--ink-50);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ds-list :global(.ds-go) {
+    display: inline-flex;
+    flex: none;
+    color: transparent;
+  }
+  .ds-list :global(mark) {
+    background: none;
+    color: var(--accent);
+  }
+  .ds-empty {
+    margin: 0;
+    padding: 28px 20px 32px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--ink-50);
+  }
+  .ds-foot {
+    display: flex;
+    gap: 18px;
+    padding: 10px 18px;
+    border-top: 1px solid rgba(244, 239, 230, 0.08);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-50);
+  }
+  .ds-foot span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ds-foot kbd {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+  }
+  /* Phones and touch: a sheet from the top, no keyboard hints, an X instead of "Esc". */
+  @media (max-width: 640px), (pointer: coarse) {
+    .docs-search {
+      width: calc(100vw - 16px);
+      margin-top: 8px;
+    }
+    .ds-panel {
+      max-height: calc(100dvh - 16px);
+    }
+    .ds-foot {
+      display: none;
+    }
+    .ds-close kbd {
+      display: none;
+    }
+    .ds-close :global(svg) {
+      display: inline-flex;
+    }
+  }
+</style>
+
+<script>
+  interface Entry {
+    sec: string;
+    s: string;
+    g?: string;
+    u: string;
+    t: string;
+    d: string;
+    h: [string, string][];
+  }
+  interface Result {
+    href: string;
+    title: string;
+    sub: string;
+    kind: 'page' | 'heading';
+    score: number;
+  }
+
+  const dialog = document.getElementById('docs-search') as HTMLDialogElement | null;
+  const input = document.getElementById('docs-search-input') as HTMLInputElement | null;
+  const list = document.getElementById('docs-search-list');
+  const empty = dialog?.querySelector<HTMLElement>('.ds-empty');
+
+  if (dialog && input && list && empty) {
+    const index: Entry[] = JSON.parse(dialog.dataset.index ?? '[]');
+    // Accents and case never matter: "configuracion" finds «Configuración».
+    const fold = (s: string) =>
+      s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+    const folded = index.map((e) => ({
+      t: fold(e.t),
+      d: fold(e.d),
+      s: fold(e.s),
+      h: e.h.map(([text]) => fold(text)),
+    }));
+
+    const ICONS = {
+      page: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path>',
+      heading: '<line x1="4" x2="20" y1="9" y2="9"></line><line x1="4" x2="20" y1="15" y2="15"></line><line x1="10" x2="8" y1="3" y2="21"></line><line x1="16" x2="14" y1="3" y2="21"></line>',
+      go: '<path d="m9 18 6-6-6-6"></path>',
+    };
+    const svg = (paths: string, size = 16) => {
+      const span = document.createElement('span');
+      span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+      return span;
+    };
+
+    /** Text with every query token wrapped in <mark>, built as DOM nodes (no innerHTML). */
+    const highlight = (text: string, tokens: string[]) => {
+      const frag = document.createDocumentFragment();
+      const f = fold(text);
+      // Folding keeps the length for Latin text (one base letter per accented letter), so the
+      // ranges found in the folded copy map straight onto the original.
+      const same = f.length === text.length;
+      const marks: [number, number][] = [];
+      if (same) {
+        for (const token of tokens) {
+          let at = f.indexOf(token);
+          while (token && at !== -1) {
+            marks.push([at, at + token.length]);
+            at = f.indexOf(token, at + token.length);
+          }
+        }
+      }
+      marks.sort((a, b) => a[0] - b[0]);
+      let pos = 0;
+      for (const [from, to] of marks) {
+        if (from < pos) continue;
+        frag.append(text.slice(pos, from));
+        const mark = document.createElement('mark');
+        mark.textContent = text.slice(from, to);
+        frag.append(mark);
+        pos = to;
+      }
+      frag.append(text.slice(pos));
+      return frag;
+    };
+
+    const search = (query: string): Result[] => {
+      const tokens = fold(query).split(/\s+/).filter(Boolean);
+      const results: Result[] = [];
+      index.forEach((entry, i) => {
+        const f = folded[i]!;
+        const all = (hay: string) => tokens.every((tk) => hay.includes(tk));
+        // A page is a result when its title, description or block match; a match only inside
+        // its headings shows up as those headings instead (they land on the right section).
+        if (all(`${f.t} ${f.d} ${f.s}`)) {
+          // Title hits rank first, then a title that starts with the query.
+          let score = all(f.t) ? 100 : all(`${f.t} ${f.d}`) ? 40 : 10;
+          if (f.t.startsWith(tokens[0] ?? '')) score += 10;
+          results.push({ href: entry.u, title: entry.t, sub: entry.d, kind: 'page', score });
+        }
+        entry.h.forEach(([text, id], j) => {
+          if (all(`${f.h[j]} ${f.t}`) && !all(f.t)) {
+            results.push({
+              href: `${entry.u}#${id}`,
+              title: text,
+              sub: `${entry.s} › ${entry.t}`,
+              kind: 'heading',
+              score: all(f.h[j]!) ? 50 : 20,
+            });
+          }
+        });
+      });
+      return results.sort((a, b) => b.score - a.score).slice(0, 30);
+    };
+
+    let options: HTMLAnchorElement[] = [];
+    let active = -1;
+
+    const setActive = (i: number, scroll = true) => {
+      if (!options.length) {
+        active = -1;
+        input.removeAttribute('aria-activedescendant');
+        return;
+      }
+      active = (i + options.length) % options.length;
+      options.forEach((o, k) => o.setAttribute('aria-selected', String(k === active)));
+      const current = options[active]!;
+      input.setAttribute('aria-activedescendant', current.id);
+      if (scroll) current.scrollIntoView({ block: 'nearest' });
+    };
+
+    const option = (r: Result, tokens: string[], n: number, sub = false) => {
+      const a = document.createElement('a');
+      a.className = sub ? 'ds-item sub' : 'ds-item';
+      a.href = r.href;
+      a.id = `ds-opt-${n}`;
+      a.setAttribute('role', 'option');
+      a.tabIndex = -1;
+      const icon = svg(r.kind === 'page' ? ICONS.page : ICONS.heading);
+      icon.className = 'ds-icon';
+      const text = document.createElement('span');
+      text.className = 'ds-text';
+      const title = document.createElement('span');
+      title.className = 'ds-title';
+      title.append(highlight(r.title, tokens));
+      const subline = document.createElement('span');
+      subline.className = 'ds-sub';
+      subline.append(highlight(r.sub, tokens));
+      text.append(title, subline);
+      const go = svg(ICONS.go, 14);
+      go.className = 'ds-go';
+      a.append(icon, text, go);
+      a.addEventListener('mousemove', () => {
+        const k = options.indexOf(a);
+        if (k !== active) setActive(k, false);
+      });
+      return a;
+    };
+
+    const groupLabel = (text: string) => {
+      const div = document.createElement('div');
+      div.className = 'ds-group';
+      div.setAttribute('role', 'presentation');
+      div.textContent = text;
+      return div;
+    };
+
+    const renderList = () => {
+      const query = input.value.trim();
+      const tokens = fold(query).split(/\s+/).filter(Boolean);
+      list.replaceChildren();
+      options = [];
+      if (!tokens.length) {
+        // No query: every page, by block, the same order as the sidebar.
+        let section = '';
+        index.forEach((e) => {
+          if (e.s !== section) {
+            section = e.s;
+            list.append(groupLabel(section));
+          }
+          const a = option({ href: e.u, title: e.t, sub: e.d, kind: 'page', score: 0 }, [], options.length);
+          options.push(a);
+          list.append(a);
+        });
+      } else {
+        for (const r of search(query)) {
+          const a = option(r, tokens, options.length);
+          options.push(a);
+          list.append(a);
+        }
+      }
+      empty.hidden = options.length > 0;
+      empty.textContent = options.length ? '' : (dialog.dataset.empty ?? '');
+      setActive(0);
+    };
+
+    const open = () => {
+      if (dialog.open) return;
+      // One overlay at a time: closes the docs drawer and the site menu (see SiteHeader).
+      document.dispatchEvent(new CustomEvent('vuzon:overlay', { detail: 'docs-search' }));
+      input.value = '';
+      renderList();
+      dialog.showModal();
+      input.focus();
+    };
+    const close = () => dialog.open && dialog.close();
+
+    input.addEventListener('input', renderList);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
+      } else if (e.key === 'Enter' && options[active]) {
+        e.preventDefault();
+        const href = options[active]!.href;
+        if (e.metaKey || e.ctrlKey) {
+          window.open(href, '_blank', 'noopener');
+        } else {
+          close();
+          location.href = href;
+        }
+      }
+    });
+    // A result on this very page only moves the hash: close the dialog so the jump is visible.
+    list.addEventListener('click', (e) => {
+      if ((e.target as Element).closest('a')) close();
+    });
+    dialog.querySelector('[data-ds-close]')?.addEventListener('click', close);
+    // A click on the backdrop (outside the panel) closes it.
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) close();
+    });
+
+    document.querySelectorAll<HTMLElement>('[data-docs-search]').forEach((btn) =>
+      btn.addEventListener('click', open),
+    );
+    document.addEventListener('keydown', (e) => {
+      const target = e.target as HTMLElement;
+      const typing =
+        target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
+      if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        if (dialog.open) close();
+        else open();
+      } else if (e.key === '/' && !typing && !dialog.open) {
+        e.preventDefault();
+        open();
+      }
+    });
+
+    // The shortcut hint on the triggers: ⌘ K on Apple keyboards, Ctrl K elsewhere.
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    document.querySelectorAll<HTMLElement>('[data-kbd]').forEach((k) => {
+      k.textContent = mac ? '⌘ K' : 'Ctrl K';
+      k.hidden = false;
+    });
+  }
+</script>

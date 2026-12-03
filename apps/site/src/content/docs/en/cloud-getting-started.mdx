@@ -1,0 +1,73 @@
+---
+title: Getting started with the app
+description: Sign in with Cloudflare, pick your domain and create your first alias at app.vuzon.cc — nothing to install, and your mail never passes through vuzon.
+---
+
+import Callout from '../../../components/Callout.astro';
+
+## What you need
+
+- A **Cloudflare account** — the free plan is enough.
+- A **domain on Cloudflare** (its nameservers pointing at Cloudflare). No domain yet? Add one to Cloudflare, or [buy one from vuzon](/docs/cloud-buy-domain/).
+- An **inbox** you already use, for the aliases to forward to.
+
+That is all. There is nothing to install and no vuzon account to create: you sign in with Cloudflare.
+
+## How it works
+
+vuzon writes **Email Routing rules in your own Cloudflare account**. Cloudflare receives the mail for your domain and forwards it to your inbox; vuzon only manages the rules. **Your mail never passes through vuzon**, so if vuzon is down your aliases keep working.
+
+The panel is the same one you get when you self-host: the Email Routing logic and the interface are the open code of [KN990x/vuzon](https://github.com/KN990x/vuzon). See [Using the panel](/docs/using-the-panel/).
+
+## 1. Sign in with Cloudflare
+
+Open [app.vuzon.cc](https://app.vuzon.cc/) and press **Sign in with Cloudflare**. Cloudflare shows the permissions vuzon asks for; [Permissions and data](/docs/cloud-permissions/) explains each one. Authorize, and you are back in vuzon.
+
+<Callout>
+  Cloudflare lets you uncheck permissions one by one. The one to turn on Email
+  Routing (**Zone Settings Write**) is optional; the others are needed for the
+  panel to work, and the sign-in stops if one is missing.
+</Callout>
+
+## 2. Choose a domain
+
+vuzon lists the domains your Cloudflare account can see. Pick the one your aliases will live on. You can add more later from the domain menu.
+
+## 3. Turn on Email Routing
+
+If Email Routing is already on for that domain, this step is skipped. If not, vuzon turns it on and Cloudflare adds the DNS records it needs.
+
+- **The domain already receives mail elsewhere?** vuzon shows the MX hosts it found and asks you to confirm: turning Email Routing on **replaces them**, so mail stops reaching that provider.
+- **You unchecked the Zone Settings permission?** vuzon cannot turn it on for you. Authorize again with it checked, or turn on Email Routing in the Cloudflare dashboard and press **I’ve turned it on, check again**.
+
+## 4. Add your inbox
+
+Type the inbox your aliases should forward to. **Cloudflare** sends it a verification email; click the link and the page moves on by itself. Already have a verified destination in that Cloudflare account? vuzon skips this step and the next one and opens the panel. See [Destination addresses](/docs/destinations/).
+
+## 5. Create your first alias
+
+Choose the part before the `@` and create it — or skip and go straight to the panel. Send it a test email: it should arrive in your inbox within seconds.
+
+## Several domains
+
+The domain menu, in the panel's header, switches between your domains. It also has **Add a domain…**, **Buy a domain…** and **Remove yourdomain.com from vuzon**. Removing a domain from vuzon only hides it here: **nothing changes in Cloudflare**, its aliases keep forwarding mail.
+
+## The account menu
+
+The account button, at the right of the header, opens the account menu:
+
+- **Language** — English or Spanish.
+- **Help** — the **Panel guide**, **How it works and what it stores** and **Contact support**.
+- **App** — **Install the app** (see below) and **Support vuzon**.
+- **Legal** — **Privacy** and **Terms**.
+- **Session** — **Disconnect Cloudflare** (revokes vuzon's access) and **Sign out** (this browser only). See [Revoke access and delete](/docs/cloud-revoke-and-delete/).
+- **Delete my account**, apart and in red.
+
+## Install the app
+
+vuzon installs as an app on your phone or computer: it opens in its own window, without the browser's bars, from your home screen or app list.
+
+- **Chrome, Edge and Android** — account menu → **Install the app**, and confirm the browser's prompt. The browser's own install option works too.
+- **iPhone and iPad** — account menu → **Install the app** explains the steps: in Safari, tap the **Share** button and then **Add to Home Screen**.
+
+Once installed, the option disappears from the menu. The app needs a connection to talk to Cloudflare: offline it shows a page that says so, and your aliases keep forwarding mail all the same.

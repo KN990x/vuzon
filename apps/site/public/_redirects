@@ -1,0 +1,35 @@
+# /open-source/ was folded into the one self-host page on 2026-12-03.
+/open-source/ /quickstart/ 301
+/open-source /quickstart/ 301
+/es/open-source/ /es/quickstart/ 301
+/es/open-source /es/quickstart/ 301
+
+# Self-hosting docs merged from 11 pages into 7 on 2026-12-03.
+/docs/initial-setup/ /docs/install-docker/ 301
+/docs/initial-setup /docs/install-docker/ 301
+/es/docs/initial-setup/ /es/docs/install-docker/ 301
+/es/docs/initial-setup /es/docs/install-docker/ 301
+/docs/api-token/ /docs/cloudflare/ 301
+/docs/api-token /docs/cloudflare/ 301
+/es/docs/api-token/ /es/docs/cloudflare/ 301
+/es/docs/api-token /es/docs/cloudflare/ 301
+/docs/email-routing/ /docs/cloudflare/ 301
+/docs/email-routing /docs/cloudflare/ 301
+/es/docs/email-routing/ /es/docs/cloudflare/ 301
+/es/docs/email-routing /es/docs/cloudflare/ 301
+/docs/docker-compose/ /docs/configuration/ 301
+/docs/docker-compose /docs/configuration/ 301
+/es/docs/docker-compose/ /es/docs/configuration/ 301
+/es/docs/docker-compose /es/docs/configuration/ 301
+/docs/environment-variables/ /docs/configuration/ 301
+/docs/environment-variables /docs/configuration/ 301
+/es/docs/environment-variables/ /es/docs/configuration/ 301
+/es/docs/environment-variables /es/docs/configuration/ 301
+/docs/backups/ /docs/maintenance/ 301
+/docs/backups /docs/maintenance/ 301
+/es/docs/backups/ /es/docs/maintenance/ 301
+/es/docs/backups /es/docs/maintenance/ 301
+/docs/updating/ /docs/maintenance/ 301
+/docs/updating /docs/maintenance/ 301
+/es/docs/updating/ /es/docs/maintenance/ 301
+/es/docs/updating /es/docs/maintenance/ 301

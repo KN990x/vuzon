@@ -1,0 +1,473 @@
+---
+import Base from './Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
+import DocsSearch from '../components/DocsSearch.astro';
+import { localePath, ui, type Locale } from '../i18n';
+import { docsNavSections } from '../lib/docsNav';
+
+interface Props {
+  locale: Locale;
+  /** Locale-less path of the page. */
+  path: string;
+  /** Slug of the current doc; omitted on the docs map (/docs/). */
+  slug?: string;
+  title: string;
+  description: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const { locale, path, slug, title, description, jsonLd } = Astro.props;
+const t = ui[locale];
+const pageCount = (s: (typeof docsNavSections)[number]) =>
+  s.groups.reduce((n, g) => n + g.items.length, 0);
+const inSection = (s: (typeof docsNavSections)[number]) =>
+  s.groups.some((g) => g.items.some((it) => it.slug === slug));
+---
+
+{/*
+  Everything the docs pages share: the header with the drawer button, the sidebar index, the
+  search dialog and the footer. DocsLayout (a page) and DocsHome (the map) fill the main slot;
+  the "rail" slot is the right-hand "On this page".
+
+  The sidebar's blocks are <details>: they fold with no script at all. On a page, its own
+  block starts open and the others closed (the index fits a laptop screen); on the map, all
+  open. What the reader opens or closes is remembered (localStorage), except that the
+  current page's block is always open.
+*/}
+<Base locale={locale} title={title} description={description} path={path} jsonLd={jsonLd}>
+  <SiteHeader locale={locale} path={path}>
+    <button
+      slot="menu"
+      class="menu-btn"
+      id="docs-menu"
+      type="button"
+      aria-label={t.docsMenuOpen}
+      aria-expanded="false"
+      aria-controls="docs-sidebar"
+      data-label-open={t.docsMenuOpen}
+      data-label-close={t.docsMenuClose}
+    >
+      <span class="icon-open"><Icon name="book-open" size={18} /></span>
+      <span class="icon-close"><Icon name="x" size={18} /></span>
+    </button>
+  </SiteHeader>
+
+  <div class="shell">
+    <div class="drawer-backdrop" id="docs-backdrop" hidden></div>
+    <aside class="sidebar" id="docs-sidebar" aria-label={t.docs}>
+      <button type="button" class="search-trigger glass" data-docs-search aria-haspopup="dialog">
+        <Icon name="search" size={14} style="color: var(--ink-45); flex: none" />
+        <span class="search-text">{t.searchDocs}</span>
+        <kbd data-kbd hidden></kbd>
+      </button>
+      <nav aria-label={t.docs} id="docs-nav" data-current={slug ?? ''}>
+        <a
+          href={localePath(locale, '/docs/')}
+          class:list={['nav-link', 'overview', { active: !slug }]}
+          aria-current={!slug ? 'page' : undefined}
+          data-astro-prefetch
+        >
+          <Icon name="book-open" size={14} style="flex: none" />
+          {t.docsOverview}
+        </a>
+        {
+          docsNavSections.map((section) => (
+            <details
+              class="section"
+              data-section={section.id}
+              data-current={inSection(section) ? '' : undefined}
+              open={!slug || inSection(section)}
+            >
+              <summary>
+                <Icon name={section.icon} size={14} style="flex: none" />
+                <span class="section-label">{section.label[locale]}</span>
+                <span class="count" aria-hidden="true">
+                  {pageCount(section)}
+                </span>
+                <span class="chev" aria-hidden="true">
+                  <Icon name="chevron-down" size={14} />
+                </span>
+              </summary>
+              <div class="section-body">
+                {section.groups.map((group) => (
+                  <div class="group">
+                    {group.label && <div class="group-label">{group.label[locale]}</div>}
+                    {group.items.map((it) => (
+                      <a
+                        href={localePath(locale, `/docs/${it.slug}/`)}
+                        class:list={['nav-link', { active: it.slug === slug }]}
+                        aria-current={it.slug === slug ? 'page' : undefined}
+                        data-astro-prefetch
+                      >
+                        {it.title[locale]}
+                      </a>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </details>
+          ))
+        }
+      </nav>
+    </aside>
+
+    <main id="content">
+      <slot />
+    </main>
+
+    <slot name="rail" />
+  </div>
+
+  {/* Outside .shell on purpose: inside it would become another flex column and fight the
+      sticky rails. As a following sibling it spans the full width. */}
+  <Footer locale={locale} />
+  <DocsSearch locale={locale} />
+</Base>
+
+<style>
+  .menu-btn {
+    display: none;
+    width: 44px;
+    height: 44px;
+    margin-left: -10px;
+    border-radius: 999px;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-80);
+  }
+  .menu-btn span {
+    display: inline-flex;
+  }
+  .menu-btn .icon-close,
+  .menu-btn[aria-expanded='true'] .icon-open {
+    display: none;
+  }
+  .menu-btn[aria-expanded='true'] .icon-close {
+    display: inline-flex;
+  }
+  .drawer-backdrop {
+    display: none;
+  }
+  .shell {
+    display: flex;
+    align-items: flex-start;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding-top: 64px;
+  }
+
+  /* sidebar */
+  .sidebar {
+    width: 264px;
+    flex: none;
+    position: sticky;
+    top: 64px;
+    height: calc(100vh - 64px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(244, 239, 230, 0.12) transparent;
+    padding: 24px 16px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .search-trigger {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 40px;
+    padding: 0 8px 0 12px;
+    border-radius: 12px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-50);
+    text-align: left;
+    transition: color 0.2s;
+  }
+  .search-trigger:hover,
+  .search-trigger:focus-visible {
+    color: var(--ink-80);
+  }
+  .search-text {
+    flex: 1;
+    min-width: 0;
+  }
+  .search-trigger kbd {
+    padding: 2px 6px;
+    border: 1px solid rgba(244, 239, 230, 0.14);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--ink-50);
+    white-space: nowrap;
+  }
+  @media (pointer: coarse) {
+    .search-trigger {
+      min-height: 44px;
+    }
+    .search-trigger kbd {
+      display: none;
+    }
+  }
+  .sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+  .nav-link {
+    display: block;
+    padding: 6px 12px;
+    border-left: 2px solid transparent;
+    color: var(--ink-60);
+  }
+  .nav-link:hover {
+    color: rgba(244, 239, 230, 0.9);
+  }
+  .nav-link.active {
+    position: relative;
+    border-left-color: var(--accent);
+    border-radius: 0 8px 8px 0;
+    color: var(--accent);
+    background: rgba(255, 138, 30, 0.04);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.06);
+  }
+  .nav-link.overview {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 6px;
+  }
+  /* A block: a hairline above, a clickable heading that folds it. */
+  .section {
+    border-top: 1px solid rgba(244, 239, 230, 0.08);
+  }
+  .section summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 40px;
+    padding: 0 8px 0 12px;
+    border-radius: 10px;
+    color: var(--accent);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+  .section summary::-webkit-details-marker {
+    display: none;
+  }
+  .section summary:hover {
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .section-label {
+    flex: 1;
+    min-width: 0;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .count {
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(244, 239, 230, 0.06);
+    font-size: 10.5px;
+    text-align: center;
+    color: var(--ink-50);
+  }
+  .chev {
+    display: inline-flex;
+    color: var(--ink-45);
+    transform: rotate(-90deg);
+    transition: transform 0.2s ease;
+  }
+  .section[open] .chev {
+    transform: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chev {
+      transition: none;
+    }
+  }
+  .section-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 4px 0 16px;
+  }
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .group-label {
+    font-size: 10.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-50);
+    padding: 0 12px;
+    margin-bottom: 4px;
+  }
+
+  main {
+    flex: 1;
+    min-width: 0;
+    padding: 40px 48px 96px;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @media (max-width: 820px) {
+    /* Closed, the drawer is hidden from the tab order and assistive tech (visibility);
+       open, the page behind it is inert and dimmed. */
+    .sidebar {
+      position: fixed;
+      left: 0;
+      top: 64px;
+      bottom: 0;
+      width: min(300px, 86vw);
+      background: #0d0d0d;
+      z-index: 40;
+      transform: translateX(-105%);
+      visibility: hidden;
+      transition:
+        transform 0.25s,
+        visibility 0s linear 0.25s;
+      height: auto;
+    }
+    .sidebar.open {
+      transform: none;
+      visibility: visible;
+      transition: transform 0.25s;
+      box-shadow: 24px 0 60px rgba(0, 0, 0, 0.55);
+    }
+    .drawer-backdrop:not([hidden]) {
+      display: block;
+      position: fixed;
+      inset: 64px 0 0;
+      z-index: 39;
+      background: rgba(0, 0, 0, 0.55);
+    }
+    .nav-link {
+      padding: 10px 12px;
+    }
+    .section summary {
+      min-height: 44px;
+    }
+    .menu-btn {
+      display: flex;
+    }
+    main {
+      padding: 32px 20px 80px;
+    }
+  }
+  /* Without JavaScript the drawer cannot open and the search does nothing: the sidebar is a
+     plain list of links above the content, and the button and the search go away. */
+  :global(html:not(.js)) .search-trigger {
+    display: none;
+  }
+  @media (max-width: 820px) {
+    :global(html:not(.js)) .shell {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    :global(html:not(.js)) .sidebar {
+      position: static;
+      width: auto;
+      height: auto;
+      padding: 24px 20px 0;
+      transform: none;
+      visibility: visible;
+      background: none;
+    }
+    :global(html:not(.js)) .menu-btn {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sidebar,
+    .sidebar.open {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // --- mobile drawer ------------------------------------------------------
+  const menuBtn = document.getElementById('docs-menu');
+  const sidebar = document.getElementById('docs-sidebar');
+  const backdrop = document.getElementById('docs-backdrop');
+  const pageParts = [document.getElementById('content'), document.querySelector('footer')];
+  if (menuBtn && sidebar && backdrop) {
+    const setOpen = (open: boolean, refocus = false) => {
+      // One overlay at a time (see SiteHeader): opening the drawer closes the site menu.
+      if (open) document.dispatchEvent(new CustomEvent('vuzon:overlay', { detail: 'docs-drawer' }));
+      sidebar.classList.toggle('open', open);
+      backdrop.hidden = !open;
+      menuBtn.setAttribute('aria-expanded', String(open));
+      menuBtn.setAttribute(
+        'aria-label',
+        (open ? menuBtn.dataset.labelClose : menuBtn.dataset.labelOpen) ?? '',
+      );
+      pageParts.forEach((el) => el?.toggleAttribute('inert', open));
+      if (open) {
+        const active = sidebar.querySelector<HTMLElement>('.nav-link.active');
+        (active ?? sidebar.querySelector<HTMLElement>('[data-docs-search]'))?.focus();
+      } else if (refocus) {
+        menuBtn.focus();
+      }
+    };
+    menuBtn.addEventListener('click', () => setOpen(!sidebar.classList.contains('open')));
+    backdrop.addEventListener('click', () => setOpen(false, true));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && sidebar.classList.contains('open')) setOpen(false, true);
+    });
+    document.addEventListener('vuzon:overlay', (e) => {
+      if ((e as CustomEvent<string>).detail !== 'docs-drawer') setOpen(false);
+    });
+    sidebar.addEventListener('click', (e) => {
+      if ((e.target as Element).closest('a')) setOpen(false);
+    });
+    matchMedia('(min-width: 821px)').addEventListener('change', (e) => {
+      if (e.matches) setOpen(false);
+    });
+  }
+
+  // --- foldable blocks, remembered ------------------------------------------
+  const KEY = 'vuzon-docs-sections';
+  const read = (): Record<string, boolean> => {
+    try {
+      return JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    } catch {
+      return {};
+    }
+  };
+  const saved = read();
+  document.querySelectorAll<HTMLDetailsElement>('#docs-nav details[data-section]').forEach((d) => {
+    const id = d.dataset.section!;
+    // The current page's block stays open whatever was saved: the reader must see where they are.
+    if (!('current' in d.dataset) && id in saved) d.open = saved[id]!;
+    d.addEventListener('toggle', () => {
+      const state = read();
+      state[id] = d.open;
+      try {
+        localStorage.setItem(KEY, JSON.stringify(state));
+      } catch {}
+    });
+  });
+  // Bring the current page into view when the index is taller than the screen. By hand, on
+  // the sidebar only: scrollIntoView could also scroll the page (or the hidden drawer's parents).
+  const rail = document.getElementById('docs-sidebar');
+  const here = rail?.querySelector<HTMLElement>('.nav-link.active');
+  if (rail && here) {
+    const top = here.getBoundingClientRect().top - rail.getBoundingClientRect().top + rail.scrollTop;
+    if (top + here.offsetHeight > rail.scrollTop + rail.clientHeight - 24) {
+      rail.scrollTop = top - rail.clientHeight / 2;
+    }
+  }
+</script>

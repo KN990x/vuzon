@@ -1,0 +1,37 @@
+---
+title: Revocar el acceso y borrar
+description: Cerrar sesión, desconectar Cloudflare, revocar vuzon desde el panel de Cloudflare o borrar tu cuenta de vuzon — y qué pasa con tus alias en cada caso.
+---
+
+import Callout from '../../../components/Callout.astro';
+import { CLOUD } from '../../../lib/cloudFacts';
+
+Tus alias son reglas de Email Routing en **tu** cuenta de Cloudflare. Hagas lo que hagas en esta página, **siguen reenviando correo**: para quitarlos, bórralos antes desde el panel, o en el panel de Cloudflare.
+
+## Cerrar sesión
+
+**Cerrar sesión**, en el menú de cuenta, termina la sesión en este navegador. vuzon conserva su acceso a Cloudflare, así que puedes volver a entrar sin autorizar nada.
+
+## Desconectar Cloudflare
+
+**Desconectar Cloudflare**, en el menú de cuenta, revoca el acceso de vuzon en Cloudflare, borra los tokens que guardaba y cierra tu sesión en todos los navegadores. Los dominios que añadiste se recuerdan para la próxima vez que conectes.
+
+Si Cloudflare no confirma la revocación, vuzon te lo dice: quita tú el acceso desde el panel de Cloudflare, como se explica abajo.
+
+## Revocar desde Cloudflare
+
+También puedes quitar vuzon desde el panel de Cloudflare: **My Profile → Access Management → Connected Applications** y **Revoke** en **vuzon**. Ahí ves también qué permisos y qué cuentas tiene. A partir de ahí vuzon no puede actuar en tu cuenta; la próxima vez que lo abras, te pedirá **reconectar**.
+
+## Borrar tu cuenta
+
+**Borrar mi cuenta**, en el menú de cuenta o al pie de cada paso de la configuración inicial, te pide confirmación, revoca el acceso de vuzon en Cloudflare y borra todo lo que vuzon guarda de ti: tu id de usuario de Cloudflare, la conexión, tus dominios, sesiones, compras y registro de actividad. Qué es cada cosa, en [Permisos y datos](/es/docs/cloud-permissions/).
+
+Solo queda el uso de los límites diarios, guardado con un hash de tu id de usuario de Cloudflare en vez del id, para que borrar la cuenta no los reinicie; desaparece en {CLOUD.quotaWindowHours * 2} horas como mucho.
+
+<Callout>
+  Tu cuenta de Cloudflare, tus dominios y tus alias no se tocan.
+</Callout>
+
+## Pasar al autoalojado
+
+Todo lo que gestiona vuzon ya vive en Cloudflare. Instala [vuzon en tu propio servidor](/es/quickstart/) para el mismo dominio y aparecerán los mismos alias en su panel.

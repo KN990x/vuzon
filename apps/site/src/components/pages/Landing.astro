@@ -1,0 +1,1318 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../Icon.astro';
+import LangMenu from '../LangMenu.astro';
+import RoutingFlow from '../RoutingFlow.astro';
+import Footer from '../Footer.astro';
+import { GITHUB_URL, localePath, ui, type Locale } from '../../i18n';
+import { APP_URL } from '../../lib/product';
+import {
+  brandTitle,
+  SITE_SLOGAN,
+  websiteJsonLd,
+  softwareApplicationJsonLd,
+  organizationJsonLd,
+  cloudApplicationJsonLd,
+} from '../../lib/seo';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+
+const copy = {
+  en: {
+    description:
+      'Unlimited email aliases on your own domain with Cloudflare Email Routing. Sign in with Cloudflare and start free, with nothing to install. Your mail never passes through vuzon, and the panel is open source if you prefer to self-host it.',
+    heroPre: 'Your',
+    heroWord: 'mailbox',
+    heroPost: '. Your domain.',
+    sub: 'Unlimited aliases on your domain with Cloudflare Email Routing. Sign in with your Cloudflare account and create them from your browser — free, with nothing to install. Your mail never passes through vuzon.',
+    cta: 'Start free',
+    cloudHow: 'How it works and what it stores',
+    installLabel: 'Ready in a minute',
+    selfHostTitle: 'Rather run it on your own server?',
+    selfHostText: ['Open-source panel', 'Docker', 'your own token'],
+    // The service in three steps (app.vuzon.cc). Self-host has its own CTA and the quickstart.
+    terminal: [
+      { text: '1 · Sign in with Cloudflare', tone: 'cmd' },
+      { text: '2 · Pick your domain', tone: 'cmd' },
+      { text: '3 · Create your aliases', tone: 'cmd' },
+      { text: '✓ Mail goes straight to your inbox', tone: 'ok', cursor: true },
+    ],
+    tryDemo: 'Try the demo',
+    demoTitle: 'Try the demo',
+    demoLabel: 'Test domain',
+    demoText: 'Enter a domain and the demo will use it as if it were yours. Nothing is sent anywhere.',
+    demoPlaceholder: 'yourdomain.com',
+    demoLaunch: 'Launch demo',
+    demoClose: 'Close',
+    features: {
+      routing: [
+        'Routing',
+        'Unlimited aliases on your domain: create, pause, rename or delete each address, point it at a verified inbox or silently discard its mail — and change where one delivers without recreating it. Every change syncs with Cloudflare Email Routing instantly.',
+      ],
+      catchall: [
+        'Catch-all',
+        'Mail sent to an address without an alias follows your fallback rule: forward it to a verified inbox or discard it. vuzon always keeps the match-everything rule alive, so the fallback can never quietly break.',
+      ],
+      panel: [
+        'Panel',
+        'Search filters the list as it grows, one click copies an address before you create it, and rules you made elsewhere — Email Workers, fan-outs — stay visible and read-only. English and Spanish, errors included.',
+      ],
+      privacy: [
+        'Privacy',
+        'Your mail never passes through vuzon: Cloudflare delivers it straight to your inbox. vuzon stores no email addresses, encrypts its access to your account and lets you revoke it at any time. The panel it runs is open source.',
+      ],
+    },
+    featureNames: { routing: 'Routing', catchall: 'Catch-all', panel: 'Panel', privacy: 'Privacy' },
+    featureHints: {
+      routing: 'Unlimited aliases',
+      catchall: 'Nothing gets lost',
+      panel: 'Search and copy',
+      privacy: 'Mail skips vuzon',
+    },
+  },
+  es: {
+    description:
+      'Alias de correo ilimitados en tu propio dominio con Cloudflare Email Routing. Entra con Cloudflare y empieza gratis, sin instalar nada. Tu correo nunca pasa por vuzon y el panel es código abierto por si prefieres autoalojarlo.',
+    heroPre: 'Tu',
+    heroWord: 'buzón',
+    heroPost: '. Tu dominio.',
+    sub: 'Alias ilimitados en tu dominio con Cloudflare Email Routing. Entra con tu cuenta de Cloudflare y créalos desde el navegador — gratis y sin instalar nada. Tu correo nunca pasa por vuzon.',
+    cta: 'Empezar gratis',
+    cloudHow: 'Cómo funciona y qué guarda',
+    installLabel: 'Listo en un minuto',
+    selfHostTitle: '¿Prefieres tu propio servidor?',
+    selfHostText: ['Panel de código abierto', 'Docker', 'tu propio token'],
+    terminal: [
+      { text: '1 · Entra con Cloudflare', tone: 'cmd' },
+      { text: '2 · Elige tu dominio', tone: 'cmd' },
+      { text: '3 · Crea tus alias', tone: 'cmd' },
+      { text: '✓ El correo llega directo a tu buzón', tone: 'ok', cursor: true },
+    ],
+    tryDemo: 'Probar la demo',
+    demoTitle: 'Probar la demo',
+    demoLabel: 'Dominio de prueba',
+    demoText: 'Introduce un dominio y la demo lo usará como si fuera tuyo. No se envía a ningún sitio.',
+    demoPlaceholder: 'tudominio.com',
+    demoLaunch: 'Lanzar demo',
+    demoClose: 'Cerrar',
+    features: {
+      routing: [
+        'Enrutamiento',
+        'Alias ilimitados en tu dominio: crea, pausa, renombra o borra cada dirección, apúntala a un buzón verificado o descarta su correo — y cambia a dónde entrega sin volver a crearla. Cada cambio se sincroniza con Cloudflare Email Routing al instante.',
+      ],
+      catchall: [
+        'Catch-all',
+        'El correo a una dirección sin alias sigue tu regla de reserva: reenvíalo a un buzón verificado o descártalo. vuzon mantiene siempre viva la regla que lo captura todo, así que la reserva no puede romperse sin que te enteres.',
+      ],
+      panel: [
+        'Panel',
+        'La búsqueda filtra la lista según crece, un clic copia una dirección antes de crearla, y las reglas que hiciste en otro sitio — Email Workers, reenvíos múltiples — siguen visibles y en solo lectura. En inglés y español, errores incluidos.',
+      ],
+      privacy: [
+        'Privacidad',
+        'Tu correo nunca pasa por vuzon: Cloudflare lo entrega directamente en tu buzón. vuzon no guarda direcciones de correo, cifra su acceso a tu cuenta y te deja revocarlo cuando quieras. El panel que usa es código abierto.',
+      ],
+    },
+    featureNames: { routing: 'Enrutamiento', catchall: 'Catch-all', panel: 'Panel', privacy: 'Privacidad' },
+    featureHints: {
+      routing: 'Alias ilimitados',
+      catchall: 'No se pierde nada',
+      panel: 'Busca y copia',
+      privacy: 'Sin pasar por vuzon',
+    },
+  },
+} as const;
+
+const t = copy[locale];
+const title = brandTitle(SITE_SLOGAN[locale]);
+const featureIcons = {
+  routing: 'mail',
+  catchall: 'activity',
+  panel: 'search',
+  privacy: 'shield',
+} as const;
+const featureKeys = ['routing', 'catchall', 'panel', 'privacy'] as const;
+const jsonLd = [
+  websiteJsonLd({ locale, description: t.description, site: Astro.site }),
+  cloudApplicationJsonLd({ locale, description: t.description }),
+  softwareApplicationJsonLd({ locale, site: Astro.site }),
+  organizationJsonLd(),
+];
+---
+
+<Base locale={locale} title={title} description={t.description} path="/" jsonLd={jsonLd}>
+  <Fragment slot="head">
+    <script is:inline>
+      // Honor the remembered language choice (landing only, mirrors the panel).
+      (function () {
+        try {
+          var stored = localStorage.getItem('vuzon-lang');
+          var cur = document.documentElement.lang;
+          if (stored && stored !== cur && (stored === 'en' || stored === 'es')) {
+            location.replace(stored === 'es' ? '/es/' : '/');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </Fragment>
+
+  <main id="content" class="page">
+    <canvas id="net-canvas"></canvas>
+    <div class="cols">
+      <div class="left" data-left-col>
+        <div class="panel glass-strong">
+          <div class="panel-top">
+            <div class="logo">vuzon</div>
+            <div class="pills">
+              {/* The two links go together so that, on a phone, they share the second row while
+                  the language sits beside the logo (one row each, never a lone wrapped pill). */}
+              <div class="pill-links">
+                <a
+                  class="pill glass"
+                  href={localePath(locale, '/docs/')}
+                  data-astro-prefetch
+                >
+                  <Icon name="book-open" size={15} />
+                  <span>{ui[locale].docs}</span>
+                </a>
+                {/* A GitHub icon with "Open source" read oddly: the pill says what it opens. */}
+                <a class="pill glass" href={GITHUB_URL} rel="noopener">
+                  <Icon name="github" size={15} />
+                  <span>{ui[locale].github}</span>
+                </a>
+              </div>
+              <LangMenu locale={locale} path="/" variant="pill" align="right" />
+            </div>
+          </div>
+          <div class="hero">
+            <h1>
+              {t.heroPre}{' '}<span class="hl">{t.heroWord}</span>{t.heroPost}
+            </h1>
+            <p class="sub">{t.sub}</p>
+            <div class="cta-block">
+              <div class="cta-row">
+                <a class="cta cta-primary" href={APP_URL}>
+                  <span class="cta-icon"><Icon name="mail" size={14} /></span>
+                  <span>{t.cta}</span>
+                </a>
+                {/* A link to /demo/ that the script turns into the dialog's opener, so it still
+                     leads to the demo without JavaScript. */}
+                <a
+                  class="try-demo glass-strong"
+                  id="open-demo"
+                  href={localePath(locale, '/demo/')}
+                  aria-haspopup="dialog"
+                  aria-controls="demo-dialog"
+                >
+                  <span class="try-icon"><Icon name="play" size={14} /></span>
+                  <span>{t.tryDemo}</span>
+                </a>
+              </div>
+              {/* One link, not a line of four: "free" and "nothing to install" are already in
+                   the sentence above, and open source has its own card below the steps. */}
+              <a class="cta-how" href={localePath(locale, '/cloud/')} data-astro-prefetch>
+                {t.cloudHow}
+                <Icon name="arrow-right" size={12} />
+              </a>
+            </div>
+          </div>
+          <div class="steps">
+            <div class="mono-label">{t.installLabel}</div>
+            <div class="terminal">
+              {
+                t.terminal.map((line) => (
+                  <div class:list={['t-line', line.tone]}>
+                    {line.text}
+                    {'cursor' in line && line.cursor && <span class="cursor" aria-hidden="true">_</span>}
+                  </div>
+                ))
+              }
+            </div>
+            {/* The second way to run vuzon: a card that reads at a glance and opens the one
+                 self-host page (the 4 steps with Docker, and what is open). */}
+            <a class="selfhost glass" href={localePath(locale, '/quickstart/')} data-astro-prefetch>
+              <span class="selfhost-icon"><Icon name="server" size={16} /></span>
+              <span class="selfhost-text">
+                <strong>{t.selfHostTitle}</strong>
+                <span class="selfhost-sub dots">
+                  {t.selfHostText.map((part) => <span>{part}</span>)}
+                </span>
+              </span>
+              <span class="selfhost-go"><Icon name="arrow-right" size={14} /></span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="right" data-right-panel>
+        <div class="right-stack">
+          <RoutingFlow locale={locale} />
+
+          <div class="features glass-strong">
+            {/* inert while closed: the last panel stays in the DOM for the closing animation,
+                 and must not be read out behind collapsed cards. */}
+            <div class="drawer" id="feature-drawer" inert>
+              {
+                featureKeys.map((key) => (
+                  <div class="feature-panel glass" data-key={key} id={`feature-${key}`}>
+                    <h2 class="fp-title">{t.features[key][0]}</h2>
+                    <div class="fp-text">{t.features[key][1]}</div>
+                  </div>
+                ))
+              }
+            </div>
+            <div class="feature-cards">
+              {
+                featureKeys.map((key) => (
+                  <button
+                    class="feature-card glass"
+                    data-feature={key}
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls={`feature-${key}`}
+                  >
+                    <span class="fc-icon">
+                      <Icon name={featureIcons[key]} size={15} />
+                    </span>
+                    <span class="fc-name">{t.featureNames[key]}</span>
+                    <span class="fc-hint">{t.featureHints[key]}</span>
+                  </button>
+                ))
+              }
+            </div>
+          </div>
+
+          <Footer locale={locale} variant="landing" />
+        </div>
+      </div>
+    </div>
+
+    <dialog class="demo-dialog glass-strong" id="demo-dialog" aria-labelledby="demo-dialog-title">
+      <form method="dialog" class="demo-card" id="demo-form">
+        <div class="demo-head">
+          <h2 class="demo-title" id="demo-dialog-title">{t.demoTitle}</h2>
+          <button class="demo-close" type="submit" value="cancel" formnovalidate aria-label={t.demoClose}>
+            <Icon name="x" size={16} />
+          </button>
+        </div>
+        <p class="demo-text">{t.demoText}</p>
+        <label class="demo-label" for="demo-domain">{t.demoLabel}</label>
+        <div class="demo-input glass">
+          <Icon name="globe" size={14} style="color: var(--ink-40); flex: none" />
+          <input
+            id="demo-domain"
+            placeholder={t.demoPlaceholder}
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            inputmode="url"
+          />
+        </div>
+        <button
+          class="demo-go"
+          id="launch-demo"
+          type="button"
+          data-href={localePath(locale, '/demo/')}
+          data-fallback={t.demoPlaceholder}
+        >
+          {t.demoLaunch}
+          <Icon name="arrow-right" size={14} />
+        </button>
+      </form>
+    </dialog>
+  </main>
+</Base>
+
+<style>
+  /* One screen on desktop, but never a clipping one: when the content is taller than the
+     viewport (a 720px laptop, larger text) the page scrolls instead of hiding the self-host
+     note or the steps, as it did until 2026-12-03. */
+  .page {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  #net-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+  }
+  .cols {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    min-height: 100vh;
+  }
+  .left {
+    width: 52%;
+    position: relative;
+    display: flex;
+    padding: 24px;
+  }
+  .panel {
+    position: relative;
+    flex: 1;
+    min-height: calc(100dvh - 48px);
+    border-radius: 28px;
+    display: flex;
+    flex-direction: column;
+    padding: 36px 44px;
+  }
+  .panel-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .logo {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.045em;
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .pill-links {
+    display: contents;
+  }
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    color: var(--ink-85);
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .pill:hover,
+  .pill:focus-visible {
+    transform: scale(1.05);
+    color: var(--ink-85);
+  }
+  .pill::before {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-soft) 34%, transparent),
+      transparent 53%,
+      color-mix(in srgb, var(--accent-soft) 13%, transparent)
+    );
+  }
+  .hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(20px, 3vh, 28px);
+    padding: clamp(24px, 4vh, 48px) 0;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(44px, 4.6vw, 74px);
+    line-height: 1.02;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    text-wrap: balance;
+  }
+  .hl {
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+    /* In em, so the box (and the gap before the full stop) shrinks with the type on phones. */
+    padding: 0.03em 0.21em 0.08em;
+    border-radius: 14px;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .sub {
+    margin: 0;
+    max-width: 44ch;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--ink-70);
+  }
+  .cta-block {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    /* Sized by the button row; the reveal must not widen it. */
+    width: max-content;
+    max-width: 100%;
+  }
+  .cta-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    width: max-content;
+    max-width: 100%;
+  }
+  .cta,
+  .try-demo {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 24px 11px 12px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.1),
+      0 12px 34px rgba(0, 0, 0, 0.4);
+    transition:
+      transform 0.18s,
+      background 0.2s,
+      color 0.2s;
+  }
+  .cta {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--accent) 5%, transparent);
+  }
+  /* vuzon: the one filled pill on the page, so the primary path reads first. */
+  .cta.cta-primary {
+    position: relative;
+    color: var(--bg);
+    background: var(--accent);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.18),
+      0 12px 34px color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+  .cta.cta-primary:hover {
+    color: var(--bg);
+    background: var(--accent-dark);
+  }
+  .cta.cta-primary .cta-icon {
+    background: rgba(10, 10, 10, 0.14);
+    color: var(--bg);
+  }
+  .cta-how {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-block: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-60);
+    text-underline-offset: 4px;
+  }
+  .cta-how:hover,
+  .cta-how:focus-visible {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  .cta:hover,
+  .cta:focus-visible {
+    transform: scale(1.05);
+    color: var(--ink);
+  }
+  .cta:active {
+    transform: scale(0.95);
+  }
+  .try-demo {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+  .try-demo:hover,
+  .try-demo:focus-visible {
+    transform: scale(1.05);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .try-demo:active {
+    transform: scale(0.95);
+  }
+  .cta::before,
+  .try-demo::before {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-soft) 55%, transparent),
+      color-mix(in srgb, var(--accent-soft) 8%, transparent) 50%,
+      color-mix(in srgb, var(--accent-soft) 28%, transparent)
+    );
+  }
+  .cta-icon,
+  .try-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    flex: none;
+  }
+  /* The demo launcher is a modal dialog (until 2026-12-03 it unfolded inside the hero,
+     pushed the steps out of the one-screen card and stayed focusable while closed). The
+     native <dialog> brings the focus trap, Escape and the inert page for free. */
+  .demo-dialog {
+    width: min(380px, calc(100vw - 32px));
+    padding: 0;
+    border: none;
+    border-radius: 24px;
+    color: var(--ink);
+    background: rgba(14, 12, 10, 0.97);
+    overflow: visible;
+  }
+  .demo-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .demo-dialog[open] {
+    animation: demo-in 0.22s ease;
+  }
+  @keyframes demo-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+  .demo-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .demo-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .demo-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -10px -10px -10px 0;
+    border-radius: 999px;
+    color: var(--ink-60);
+  }
+  .demo-close:hover,
+  .demo-close:focus-visible {
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .demo-card {
+    padding: 22px 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .demo-dialog::before {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-soft) 40%, transparent),
+      transparent 55%,
+      color-mix(in srgb, var(--accent-soft) 16%, transparent)
+    );
+  }
+  .demo-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 4px 0 -4px;
+  }
+  .demo-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-70);
+    text-wrap: pretty;
+  }
+  .demo-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border-radius: 12px;
+    margin: 0;
+  }
+  /* The ring goes on the wrapper, which is the box the eye reads as the field. */
+  .demo-input:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .demo-input input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .demo-input input:focus-visible {
+    outline: none;
+  }
+  .demo-input input::placeholder {
+    color: var(--ink-50);
+  }
+  .demo-go {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 9px 12px;
+    width: 100%;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--bg);
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.18),
+      0 8px 22px color-mix(in srgb, var(--accent) 28%, transparent);
+    transition:
+      transform 0.18s,
+      background 0.2s;
+  }
+  .demo-go:hover,
+  .demo-go:focus-visible {
+    transform: scale(1.02);
+    background: var(--accent-dark);
+  }
+  .demo-go:active {
+    transform: scale(0.97);
+  }
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  /* Self-host: the second way to run the same product. A card under the steps, quieter
+     than the two CTAs but no longer a grey footnote. */
+  .selfhost {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 10px;
+    padding: 14px 16px;
+    border-radius: 20px;
+    color: var(--ink-60);
+    transition:
+      background 0.2s,
+      transform 0.2s;
+  }
+  .selfhost::before {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-soft) 40%, transparent),
+      transparent 55%,
+      color-mix(in srgb, var(--accent-soft) 18%, transparent)
+    );
+  }
+  .selfhost:hover,
+  .selfhost:focus-visible {
+    color: var(--ink-60);
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+  .selfhost-icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .selfhost-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .selfhost-text strong {
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+  .selfhost-sub {
+    row-gap: 2px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-55);
+  }
+  .selfhost-go {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    transition: transform 0.2s;
+  }
+  .selfhost:hover .selfhost-go,
+  .selfhost:focus-visible .selfhost-go {
+    transform: translateX(3px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .selfhost:hover .selfhost-go,
+    .selfhost:focus-visible .selfhost-go {
+      transform: none;
+    }
+  }
+  .terminal {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.85;
+  }
+  .t-line.cmd {
+    color: var(--ink-70);
+  }
+  .t-line.ok {
+    color: var(--accent);
+  }
+  .cursor {
+    animation: blink 1s step-end infinite;
+  }
+
+  /* right column — flow mid-band (centred), features + footer bottom */
+  .right {
+    position: relative;
+    width: 48%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 32px 24px 20px;
+    min-height: 100vh;
+  }
+  .right-stack {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+  }
+  /* Scoped styles can't reach RoutingFlow's root from the parent. */
+  .right-stack :global(.flow) {
+    /* Not `auto`: a second auto margin would share the column's free space with
+       .features, so opening the feature drawer would slide this card up and
+       desync its wire/dot geometry mid-transition. This offset depends only on
+       the viewport, so it never reacts to the drawer.
+       660px = the 24px top padding + this card + the stack gap + the
+       bottom-pinned features/footer group + the ~177px the tallest open panel
+       needs (165px at the narrowest desktop, plus its 12px gap). Taller
+       viewports spend part of the surplus pushing the card down towards the
+       middle, so a 1080px screen no longer shows a 460px hole under it;
+       shorter ones bottom out at 0. */
+    margin-top: clamp(0px, calc((100vh - 660px) * 0.85), 380px);
+    align-self: stretch;
+    width: 100%;
+    max-width: none;
+  }
+
+  /* The feature cards only open with JavaScript; without it they would be dead buttons. */
+  :global(html:not(.js)) .features {
+    display: none;
+  }
+  .features {
+    /* The only auto margin in the stack, so it absorbs all the free space and
+       pins this block + the footer to the bottom. The drawer then grows into
+       the gap above it — its own top edge moves, nothing else does. */
+    margin-top: auto;
+    width: 100%;
+    border-radius: 40px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .drawer {
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(-8px);
+    margin-bottom: -12px;
+    overflow: hidden;
+    transition:
+      max-height 0.38s ease,
+      opacity 0.28s ease,
+      transform 0.32s ease,
+      margin-bottom 0.38s ease;
+  }
+  .drawer.open {
+    max-height: 220px;
+    opacity: 1;
+    transform: translateY(0);
+    margin-bottom: 0;
+  }
+  .feature-panel {
+    display: none;
+    border-radius: 24px;
+    padding: 18px 20px;
+  }
+  .feature-panel.active {
+    display: block;
+  }
+  .feature-panel::before {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-soft) 30%, transparent),
+      transparent 55%,
+      color-mix(in srgb, var(--accent-soft) 12%, transparent)
+    );
+  }
+  .fp-title {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .fp-text {
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--ink-70);
+    text-wrap: pretty;
+  }
+  .feature-cards {
+    display: flex;
+    gap: 12px;
+  }
+  .feature-card {
+    flex: 1;
+    border-radius: 24px;
+    padding: 18px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition:
+      transform 0.2s,
+      background 0.2s;
+  }
+  .feature-card::before {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-soft) 30%, transparent),
+      transparent 55%,
+      color-mix(in srgb, var(--accent-soft) 12%, transparent)
+    );
+  }
+  .feature-card:hover,
+  .feature-card:focus-visible {
+    transform: scale(1.03);
+  }
+  .feature-card.selected {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .fc-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+  }
+  .fc-name {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  /* A visible hint under each name: the cards look like buttons that say something,
+     not four labels that might be decoration. */
+  .fc-hint {
+    margin-top: -6px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.35;
+    text-align: center;
+    color: var(--ink-50);
+  }
+  .feature-card[aria-expanded='true'] .fc-hint {
+    color: var(--accent);
+  }
+
+  /* Below 1024 the two columns stack and the landing becomes an ordinary
+     scrolling page. Lang moves into the pill row; feature drawer opens down. */
+  @media (max-width: 1024px) {
+    .cols {
+      flex-direction: column;
+      min-height: 0;
+    }
+    .left {
+      width: 100%;
+    }
+    .panel {
+      /* The hero still owns the first screen, but stops short of filling it so
+         the right stack peeks above the fold. min-height is a floor, so taller
+         content simply grows the panel. */
+      min-height: calc(100dvh - 140px);
+    }
+    .right {
+      width: 100%;
+      min-height: 0;
+      align-items: stretch;
+      padding: 0 24px 32px;
+      gap: 12px;
+    }
+    .right-stack {
+      flex: none;
+      padding-top: 0;
+    }
+    .right-stack :global(.flow) {
+      margin-top: 0;
+      align-self: stretch;
+      max-width: none;
+    }
+    .features {
+      margin-top: 0;
+      /* DOM is drawer → cards; reverse so the detail expands below the cards. */
+      flex-direction: column-reverse;
+    }
+    .drawer {
+      transform: translateY(8px);
+      margin-bottom: 0;
+      margin-top: -12px;
+      transition:
+        max-height 0.38s ease,
+        opacity 0.28s ease,
+        transform 0.32s ease,
+        margin-top 0.38s ease;
+    }
+    .drawer.open {
+      transform: translateY(0);
+      margin-top: 0;
+    }
+  }
+  /* Touch sizes on phones: 44px for the call-to-action pills, the demo field and its
+     button. The field also goes to 16px text, below which iOS Safari zooms the page in
+     when it gets focus. */
+  @media (max-width: 640px) {
+    .pill {
+      min-height: 44px;
+    }
+    /* The logo and the language share the first row, the two links the second: the three
+       pills no longer fit one row, and wrapping left the language alone on a line. */
+    .panel-top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 16px 8px;
+    }
+    .pills {
+      display: contents;
+    }
+    .pill-links {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      display: flex;
+      gap: 8px;
+    }
+    .left {
+      padding: 12px;
+    }
+    .panel {
+      padding: 28px 24px;
+    }
+    .cta,
+    .try-demo {
+      padding: 10px 18px 10px 10px;
+      font-size: 14px;
+    }
+    .right {
+      padding: 0 12px 28px;
+    }
+  }
+  @media (max-width: 400px) {
+    .pill {
+      padding: 9px 14px;
+    }
+  }
+  @media (max-width: 480px) {
+    /* The two CTAs stack: full width each, so they read as one pair. */
+    .cta-block,
+    .cta-row {
+      width: 100%;
+    }
+    .cta,
+    .try-demo {
+      flex: 1 1 100%;
+      justify-content: center;
+    }
+    .cta-how {
+      align-self: center;
+    }
+    /* Three cards below ~480px leave ~90px each and the labels break. */
+    .feature-cards {
+      flex-wrap: wrap;
+    }
+    .feature-card {
+      flex: 1 1 calc(50% - 6px);
+    }
+    /* The 220px cap was sized for a 560px panel; at 360px the Spanish catch-all
+       copy runs far longer and would be clipped mid-sentence. */
+    .drawer.open {
+      max-height: 360px;
+    }
+  }
+  /* Desktop is a fixed 100vh frame and the .flow offset above has already
+     bottomed out at 0, so there is nothing left to reclaim for the drawer —
+     let the longest panel scroll instead of clipping it or pushing the footer
+     out of the clipped .page. */
+  @media (min-width: 1025px) and (max-height: 660px) {
+    .drawer {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .drawer.open {
+      /* Picks up exactly where the offset above bottoms out, so the cap tracks
+         the shrinking gap instead of overflowing it. 532px = everything the gap
+         shares the frame with, plus the drawer's own 12px gap. */
+      max-height: max(0px, calc(100vh - 482px));
+    }
+  }
+</style>
+
+<script>
+  // --- animated network background --------------------------------------
+  type NetNode = { x: number; y: number; vx: number; vy: number };
+  type Packet = { a: number; b: number; t: number; sp: number };
+
+  const canvas = document.getElementById('net-canvas') as HTMLCanvasElement | null;
+  if (canvas) {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const R = 255,
+      G = 138,
+      B = 30;
+    const parent = canvas.parentElement as HTMLElement;
+    let w = 0,
+      h = 0,
+      dpr = 1;
+    let nodes: NetNode[] = [];
+    let packets: Packet[] = [];
+    let spawnAt = 0;
+    let raf = 0;
+
+    const buildNodes = () => {
+      // Node count follows area and the link pass is O(n²), so on a stacked
+      // mobile page (or a 4K desktop) an unclamped count multiplies the
+      // per-frame cost for no visual gain — 90 nodes already saturate the look.
+      const n = Math.min(90, Math.max(14, Math.round((w * h) / 26000)));
+      nodes = Array.from({ length: n }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.12,
+        vy: (Math.random() - 0.5) * 0.12,
+      }));
+      packets = [];
+    };
+
+    const draw = (ts: number) => {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const maxD = 160;
+      const edges: Array<[number, number]> = [];
+      if (!reduced)
+        for (const n of nodes) {
+          n.x += n.vx;
+          n.y += n.vy;
+          if (n.x < 0 || n.x > w) n.vx *= -1;
+          if (n.y < 0 || n.y > h) n.vy *= -1;
+        }
+      ctx.lineWidth = 1;
+      for (let i = 0; i < nodes.length; i++)
+        for (let j = i + 1; j < nodes.length; j++) {
+          const dx = nodes[i]!.x - nodes[j]!.x;
+          const dy = nodes[i]!.y - nodes[j]!.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < maxD) {
+            ctx.strokeStyle = `rgba(${R},${G},${B},${(0.11 * (1 - dist / maxD)).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(nodes[i]!.x, nodes[i]!.y);
+            ctx.lineTo(nodes[j]!.x, nodes[j]!.y);
+            ctx.stroke();
+            edges.push([i, j]);
+          }
+        }
+      for (const n of nodes) {
+        ctx.fillStyle = `rgba(${R},${G},${B},0.35)`;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 1.3, 0, 7);
+        ctx.fill();
+      }
+      if (reduced) return;
+      if (ts > spawnAt && edges.length) {
+        const e = edges[Math.floor(Math.random() * edges.length)]!;
+        if (Math.random() < 0.5) e.reverse();
+        packets.push({ a: e[0], b: e[1], t: 0, sp: 0.005 + Math.random() * 0.007 });
+        spawnAt = ts + 700 + Math.random() * 1600;
+      }
+      packets = packets.filter((p) => p.t <= 1);
+      for (const p of packets) {
+        p.t += p.sp;
+        const A = nodes[p.a]!;
+        const Bn = nodes[p.b]!;
+        const x = A.x + (Bn.x - A.x) * p.t;
+        const y = A.y + (Bn.y - A.y) * p.t;
+        const t0 = Math.max(0, p.t - 0.25);
+        const x0 = A.x + (Bn.x - A.x) * t0;
+        const y0 = A.y + (Bn.y - A.y) * t0;
+        const fade = p.t > 0.85 ? (1 - p.t) / 0.15 : 1;
+        if (x !== x0 || y !== y0) {
+          const grad = ctx.createLinearGradient(x0, y0, x, y);
+          grad.addColorStop(0, `rgba(${R},${G},${B},0)`);
+          grad.addColorStop(1, `rgba(${R},${G},${B},${(0.65 * fade).toFixed(3)})`);
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+          ctx.lineWidth = 1;
+        }
+        ctx.shadowColor = `rgba(${R},${G},${B},0.9)`;
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = `rgba(${R},${G},${B},${(0.95 * fade).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, 7);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+    };
+
+    // Only run the animation loop when it can actually be seen: not for
+    // reduced-motion users, not while the tab is hidden, and not while the
+    // canvas is scrolled out of view. Saves CPU/battery for free.
+    let running = false;
+    let onScreen = true;
+    const loop = (ts: number) => {
+      raf = requestAnimationFrame(loop);
+      draw(ts);
+    };
+    const start = () => {
+      if (running || reduced || document.hidden || !onScreen) return;
+      running = true;
+      raf = requestAnimationFrame(loop);
+    };
+    const stop = () => {
+      if (!running) return;
+      running = false;
+      cancelAnimationFrame(raf);
+    };
+
+    let lastW = 0;
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = parent.clientWidth;
+      h = parent.clientHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      // Mobile browsers fire resize every time the URL bar collapses. Now that
+      // the landing scrolls, reseeding on each of those makes the whole network
+      // visibly jump mid-scroll — only rebuild when the width really changed.
+      if (w !== lastW || !nodes.length) buildNodes();
+      lastW = w;
+      if (reduced) draw(0);
+    };
+
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', () =>
+      document.hidden ? stop() : start(),
+    );
+    new IntersectionObserver((entries) => {
+      onScreen = entries[0]?.isIntersecting ?? true;
+      onScreen ? start() : stop();
+    }).observe(canvas);
+
+    resize();
+    start();
+    if (reduced) draw(0);
+  }
+
+  // --- feature drawer -----------------------------------------------------
+  const drawer = document.getElementById('feature-drawer');
+  const featureBtns = Array.from(
+    document.querySelectorAll<HTMLElement>('[data-feature]'),
+  );
+  let openFeature = '';
+  featureBtns.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.feature ?? '';
+      openFeature = openFeature === key ? '' : key;
+      if (openFeature && drawer) {
+        drawer.querySelectorAll<HTMLElement>('.feature-panel').forEach((p) => {
+          p.classList.toggle('active', p.dataset.key === openFeature);
+        });
+      }
+      drawer?.classList.toggle('open', Boolean(openFeature));
+      drawer?.toggleAttribute('inert', !openFeature);
+      featureBtns.forEach((b) => {
+        const on = b.dataset.feature === openFeature;
+        b.classList.toggle('selected', on);
+        b.setAttribute('aria-expanded', String(on));
+      });
+    }),
+  );
+
+  // --- demo launcher (modal dialog) -----------------------------------------
+  const openDemo = document.getElementById('open-demo');
+  const demoDialog = document.getElementById('demo-dialog') as HTMLDialogElement | null;
+  const demoInput = document.getElementById('demo-domain') as HTMLInputElement | null;
+  const launchBtn = document.getElementById('launch-demo') as HTMLElement | null;
+
+  openDemo?.addEventListener('click', (e) => {
+    if (!demoDialog) return;
+    e.preventDefault();
+    demoDialog.showModal();
+    demoInput?.focus();
+  });
+  // A click on the backdrop (the dialog box itself, outside the form) closes it.
+  demoDialog?.addEventListener('click', (e) => {
+    if (e.target === demoDialog) demoDialog.close();
+  });
+
+  const launchDemo = () => {
+    if (!launchBtn) return;
+    const raw = (demoInput?.value ?? '')
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/\/.*$/, '');
+    try {
+      localStorage.setItem('vuzon-demo-domain', raw || (launchBtn.dataset.fallback ?? ''));
+    } catch {}
+    location.href = launchBtn.dataset.href ?? '/demo/';
+  };
+  launchBtn?.addEventListener('click', launchDemo);
+  demoInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      launchDemo();
+    }
+  });
+</script>

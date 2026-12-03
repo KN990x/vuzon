@@ -1,0 +1,44 @@
+---
+title: Usar el panel
+description: El día a día en vuzon — crear alias, cambiar dónde entregan, pausarlos, y qué pasa con las reglas que no creó el panel.
+---
+
+import Callout from '../../../components/Callout.astro';
+
+## Crear un alias
+
+Escribe la parte anterior a la `@` y elige a dónde va su correo. La parte local debe ir en **minúsculas**, con `a-z` y `0-9`, y admite `.`, `_` o `-` — nunca dos seguidos, y nunca en los extremos. Máximo **64 caracteres**.
+
+Cada alias hace una de estas dos cosas:
+
+- **Reenviar** a exactamente un destino **verificado** — ver [Direcciones de destino](/es/docs/destinations/).
+- **Descartar**. La dirección existe y sigue aceptando correo; no se entrega nada. Útil cuando un formulario exige una dirección que no piensas leer.
+
+<Callout>
+  Pulsa el icono de barajar para un **alias aleatorio**: 8 caracteres sacados de
+  `crypto.getRandomValues`, nunca de `Math.random`. Un alias predecible anula el
+  sentido de tener uno por servicio.
+</Callout>
+
+Un clic **copia la dirección** antes de crearla, así va directa al formulario de registro que te trajo aquí.
+
+## Gestionar la lista
+
+- **Cambia el destino** desde el desplegable de la fila del alias — sin borrar y volver a crear.
+- **Páusalo** con el toggle: la regla se queda, la entrega se detiene. Al reactivarlo el correo vuelve a fluir.
+- **Renómbralo**. La etiqueta es texto libre, hasta 255 caracteres; vaciar el campo la elimina.
+- **Bórralo**, con un paso de confirmación.
+- **La búsqueda** filtra la lista por dirección *y* por etiqueta, que es lo que la mantiene manejable en cuanto tienes unas decenas.
+
+## Reglas que no creó vuzon
+
+El panel lista **todas** las reglas de enrutamiento de la zona, no solo las suyas. Las que no entiende del todo se muestran, se etiquetan y no se tocan:
+
+- Una regla que apunta a un **Email Worker** muestra el nombre de su script.
+- Una regla de **reenvío múltiple** (varios destinos) muestra todas sus direcciones.
+
+vuzon solo escribe las dos acciones de arriba — reenviar a una dirección verificada, o descartar — así que nunca fabrica una acción de Worker ni de reenvío múltiple. Aun así puedes renombrar o pausar una de esas reglas: un campo omitido se conserva tal cual lo tiene Cloudflare. Cambiar su **acción**, en cambio, sustituiría un enrutamiento que configuraste en otro sitio, así que el panel **pregunta antes** en vez de adivinar.
+
+## El catch-all
+
+El catch-all se ocupa de todo lo enviado a una dirección sin alias. Tiene su propia tarjeta: páusalo o cambia lo que hace. Desde aquí no se puede borrar ni romper — ver [Cloudflare](/es/docs/cloudflare/).

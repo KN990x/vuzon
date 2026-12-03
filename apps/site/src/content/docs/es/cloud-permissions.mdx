@@ -1,0 +1,66 @@
+---
+title: Permisos y datos
+description: Cada permiso de Cloudflare que pide vuzon y para qué, qué guarda (ni tu email ni tus alias) y qué no ve nunca.
+---
+
+import Callout from '../../../components/Callout.astro';
+import { CLOUD } from '../../../lib/cloudFacts';
+
+## Los permisos
+
+Al entrar, Cloudflare te muestra lo que pide vuzon. Son exactamente estos permisos, con el id que usa Cloudflare para cada uno (los nombres coinciden con la interfaz en inglés de Cloudflare):
+
+| Permiso | Id | Para qué lo necesita vuzon |
+| --- | --- | --- |
+| **Zone Read** | `zone.read` | Listar tus dominios y saber a qué cuenta de Cloudflare pertenece cada uno. |
+| **DNS Read** | `dns.read` | Antes de activar Email Routing, ver si el dominio ya recibe correo en otro proveedor (sus registros MX). |
+| **Zone Settings Read** | `zone-settings.read` | Leer si Email Routing está activo y el estado de sus registros DNS. |
+| **Zone Settings Write** — *opcional* | `zone-settings.write` | Activar Email Routing por ti. Nada más. |
+| **Email Routing Rules Write** | `email-routing-rule.write` | Crear, cambiar, pausar y borrar tus alias y el catch-all. |
+| **Email Routing Addresses Write** | `email-routing-address.write` | Añadir y quitar los buzones de destino a los que reenvían tus alias. |
+| **Offline access** | `offline_access` | Mantenerte conectado: los tokens de acceso de Cloudflare duran una hora, y con esto vuzon los renueva en vez de pedirte que vuelvas a entrar. |
+
+**Zone Settings Write** abarca todos los ajustes de la zona, más de lo que vuzon necesita, así que es opcional: puedes desmarcarlo en la pantalla de Cloudflare. Sin él, activa tú Email Routing en el panel de Cloudflare — el resto funciona igual. Los demás permisos son obligatorios; si falta alguno, vuzon cancela el acceso, revoca lo que Cloudflare le dio y te pide que lo intentes de nuevo.
+
+### Solo al comprar un dominio
+
+| Permiso | Id | Para qué |
+| --- | --- | --- |
+| **Registrar Domains Admin** | `registrar-domains.admin` | Buscar, consultar el precio y registrar un dominio en tu cuenta. |
+| **Account Settings Read** — *opcional* | `account-settings.read` | Listar tus cuentas de Cloudflare, para poder comprar un dominio aunque aún no tengas ninguno en Cloudflare. Sin él, vuzon solo ofrece las cuentas de los dominios que ya tienes. |
+
+**No** se piden al entrar. Cuando pulsas **Comprar un dominio**, vuzon te lleva otra vez a Cloudflare para autorizarlos; la pantalla vuelve a listar los permisos de entrada, porque Cloudflare emite un token nuevo con exactamente lo que dejes marcado. Si desmarcas Registrar Domains Admin, no cambia nada y vuzon sigue sin poder comprar.
+
+Reconectar con la sesión abierta conserva el permiso de Registrar; volver a entrar cuando tu sesión ya terminó lo pierde, y la siguiente compra te pide autorizarlo otra vez. Ver [Comprar un dominio](/es/docs/cloud-buy-domain/).
+
+## Qué guarda vuzon
+
+| Qué | Para qué | Cuánto tiempo |
+| --- | --- | --- |
+| Tu id de usuario de Cloudflare (un identificador opaco) | Reconocerte cuando vuelves a entrar | Hasta que borres tu cuenta |
+| Los permisos que concediste | Saber qué puede hacer y pedir lo que falte | Hasta que desconectes o borres tu cuenta |
+| Los tokens de acceso y de renovación de Cloudflare, **cifrados** (AES-256-GCM, con las claves fuera de la base de datos) | Actuar en tu cuenta de Cloudflare mientras usas el panel | Hasta que desconectes o borres tu cuenta |
+| Los dominios que añadiste (id de zona y de cuenta de Cloudflare y nombre del dominio) | Mostrar tu menú de dominio | Hasta que quites el dominio o borres tu cuenta |
+| Sesiones: solo un hash SHA-256 de la cookie, sus fechas y un hash del user agent del navegador | Mantenerte dentro | {CLOUD.sessionIdleDays} días sin uso, {CLOUD.sessionMaxDays} como máximo |
+| Un registro de actividad: qué acción, sobre qué id de Cloudflare y con qué resultado — sin direcciones de correo | Seguridad e investigación de abusos | {CLOUD.auditRetentionDays} días |
+| Compras de dominios: dominio, id de la cuenta de Cloudflare, precio de registro y de renovación con su moneda, estado (y el código de error si falló) y fechas. Ni datos de contacto ni de pago | No cobrar dos veces, aplicar el límite diario y seguir el registro | Un precio que pides y no confirmas: {CLOUD.quoteRetentionHours} horas. Una compra enviada a Cloudflare: hasta que borres tu cuenta |
+| Uso de los límites diarios: un hash de tu id de usuario de Cloudflare, la acción (dirección de destino nueva o compra de dominio) y cuándo | Aplicar los límites diarios, aunque borres tu cuenta y vuelvas a entrar | {CLOUD.quotaWindowHours} horas, lo borra la limpieza diaria (así que hasta el doble). Es lo único que sobrevive a borrar tu cuenta |
+| Contadores diarios (accesos, peticiones) sin datos personales | Vigilar las cuotas gratuitas del servicio | — |
+
+## Qué no guarda
+
+- **Tu dirección de correo.** Cloudflare ni siquiera se la da a vuzon: al entrar solo devuelve el id opaco de usuario.
+- **Tus alias, reglas y direcciones de destino.** Viven en tu cuenta de Cloudflare y se leen en el momento cada vez que abres el panel. El buzón que escribes al añadir un destino se pasa a Cloudflare, no se guarda.
+- **Tu correo.** Va de Cloudflare a tu buzón; vuzon nunca lo ve.
+
+<Callout>
+  Cookies: una de sesión (`__Host-vuzon_session`) y, solo mientras entras, otra
+  de {CLOUD.signInMinutes} minutos (`__Host-vuzon_oauth`). El navegador recuerda además el último
+  dominio que abriste. Ninguna cookie de analítica ni de publicidad.
+</Callout>
+
+## Código abierto
+
+La lógica de Email Routing y el panel son `packages/core` y `packages/panel` del repositorio abierto [KN990x/vuzon](https://github.com/KN990x/vuzon/tree/main/packages), y vuzon ejecuta ese código fijado a uno de sus commits. Lo que solo tiene Cloud — el acceso, las sesiones y la base de datos de arriba — no está en ese repositorio; esta página es su descripción exacta.
+
+Ver también la [política de privacidad](/es/privacy/).

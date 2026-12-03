@@ -1,0 +1,41 @@
+---
+title: Límites
+description: Los límites de vuzon — los de Cloudflare Email Routing (200 reglas por dominio, 200 destinos por cuenta) y los de uso razonable del servicio.
+---
+
+import { CLOUD } from '../../../lib/cloudFacts';
+
+## Cloudflare Email Routing
+
+vuzon gestiona Cloudflare Email Routing, así que sus [límites](https://developers.cloudflare.com/email-routing/limits/) también son los tuyos:
+
+| Límite | Valor | Notas |
+| --- | --- | --- |
+| Reglas de enrutamiento por dominio | **200** | Cada alias es una regla. |
+| Direcciones de destino por cuenta | **200** | Compartidas por todos los dominios de la cuenta de Cloudflare. |
+| Tamaño de un mensaje entrante | **25 MiB** | Los mayores se rechazan. |
+
+Email Routing **recibe y reenvía** correo: un alias no sirve para enviar. Las respuestas salen de tu propio buzón.
+
+## Dominios y alias
+
+- vuzon lista los dominios (zonas) que ve tu cuenta de Cloudflare; los alias se crean **en el propio dominio**, como `tienda@tudominio.com`.
+- Email Routing en **subdominios** (`tienda@correo.tudominio.com`) se configura en el panel de Cloudflare; vuzon no lo gestiona.
+- Los nombres de los alias siguen las mismas reglas que en el panel autoalojado — ver [Usar el panel](/es/docs/using-the-panel/).
+
+## Uso razonable
+
+vuzon es gratis. Para que siga siéndolo, cada usuario tiene estos límites:
+
+| Límite | Valor |
+| --- | --- |
+| Dominios en vuzon | **{CLOUD.maxDomainsPerUser}** |
+| Direcciones de destino nuevas | **{CLOUD.maxDestinationsPerDay} al día** |
+| Compras de dominios | **{CLOUD.purchaseLimit} cada {CLOUD.purchaseWindowHours} horas** |
+| Peticiones | **{CLOUD.requestsPerIpPerMinute} por minuto** por dirección IP; **{CLOUD.requestsPerUserPerMinute} por minuto** por usuario en cambios y búsquedas de dominios |
+
+Los límites diarios cuentan por cuenta de Cloudflare, así que borrar tu cuenta de vuzon no los reinicia. Cuando llegas a un límite, el panel te dice cuál y, en los de por minuto, que esperes un momento. Tus alias siguen funcionando en Cloudflare.
+
+## Disponibilidad
+
+No hay garantía de disponibilidad. Si vuzon cae, **tu correo sigue llegando**: las reglas funcionan en Cloudflare. Mientras tanto puedes gestionarlas desde el panel de Cloudflare, o [alojar tú](/es/quickstart/) el mismo panel.

@@ -1,0 +1,304 @@
+---
+import Icon from './Icon.astro';
+import { langNames, locales, localePath, ui, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+  /** Locale-less path of the current page, e.g. "/demo/". */
+  path: string;
+  /** "pill" matches the landing's glass pills, "bare" the header row. */
+  variant?: 'bare' | 'pill';
+  /** Side the panel grows towards. The landing opens into the empty column. */
+  align?: 'right' | 'left';
+}
+
+const { locale, path, variant = 'bare', align = 'right' } = Astro.props;
+// A menu rather than a two-state toggle: a toggle never shows which language is
+// active, and stops being readable the moment a third one appears.
+const label = `${ui[locale].language}: ${langNames[locale]}`;
+// The button shows only the code ("EN"), so the accessible name must contain it too
+// (WCAG 2.5.3 Label in Name): voice-control users say what they see. It goes first, as
+// WCAG recommends, and not in parentheses, which checkers such as axe ignore.
+const accessibleLabel = `${locale.toUpperCase()}, ${label}`;
+const panelId = `lang-menu-panel-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<div class:list={['lang', variant, align]} data-lang-menu>
+  <button
+    class:list={['lang-trigger', 'hover-scale', { glass: variant === 'pill' }]}
+    type="button"
+    aria-haspopup="menu"
+    aria-expanded="false"
+    aria-controls={panelId}
+    title={label}
+    aria-label={accessibleLabel}
+    data-lang-trigger
+  >
+    <Icon name="globe" size={variant === 'pill' ? 15 : 16} />
+    <span class="code">{locale.toUpperCase()}</span>
+    <Icon name="chevron-down" size={12} class="chev" />
+  </button>
+
+  <div
+    class="lang-panel glass"
+    id={panelId}
+    role="menu"
+    aria-label={ui[locale].language}
+    data-lang-panel
+  >
+    {
+      locales.map((opt) => (
+        <a
+          role="menuitemradio"
+          aria-checked={opt === locale ? 'true' : 'false'}
+          lang={opt}
+          href={localePath(opt, path)}
+          data-lang={opt}
+          class:list={['lang-item', { active: opt === locale }]}
+        >
+          <span class="tick">{opt === locale && <Icon name="check" size={13} />}</span>
+          {langNames[opt]}
+        </a>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .lang {
+    position: relative;
+    display: flex;
+  }
+
+  /* bare — exterior unchanged (no chip); interior ink fully opaque. */
+  .lang-trigger {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 8px;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+  }
+  .lang-trigger:hover {
+    color: var(--ink);
+  }
+  /* Invisible hit area: 44px tall for touch, without changing the bare look. Only on
+     the bare variant: in the pill variant ::before draws the glass edge. */
+  .lang:not(.pill) .lang-trigger {
+    position: relative;
+  }
+  .lang:not(.pill) .lang-trigger::before {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  /* The pill variant (landing) grows to 44px on phones, like the other pills. */
+  @media (max-width: 640px) {
+    .lang.pill .lang-trigger {
+      min-height: 44px;
+    }
+  }
+  .chev {
+    opacity: 1;
+    transition: transform 0.2s;
+  }
+  .lang-trigger[aria-expanded='true'] .chev {
+    transform: rotate(180deg);
+  }
+
+  /* pill — landing exterior (glass chip); same solid interior ink. */
+  .lang.pill .lang-trigger {
+    height: auto;
+    gap: 8px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    letter-spacing: 0;
+    color: var(--ink);
+  }
+  .lang.pill .lang-trigger::before {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-soft) 34%, transparent),
+      transparent 53%,
+      color-mix(in srgb, var(--accent-soft) 13%, transparent)
+    );
+  }
+
+  .lang-panel {
+    position: absolute;
+    top: 44px;
+    z-index: 50;
+    min-width: 144px;
+    border-radius: 20px;
+    padding: 6px 0;
+    overflow: hidden;
+    /* Frosted, not crystal — heavier fill + strong blur. */
+    background: rgba(10, 10, 10, 0.97);
+    -webkit-backdrop-filter: blur(48px);
+    backdrop-filter: blur(48px);
+    /* Same reveal as the demo launcher, so every disclosure on the site opens
+       the same way. max-height + overflow clips visually but would leave the
+       links tabbable and clickable — visibility is what actually removes them,
+       delayed so the closing animation is still visible. */
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(-8px);
+    visibility: hidden;
+    transition:
+      max-height 0.38s ease,
+      opacity 0.28s ease,
+      transform 0.32s ease,
+      visibility 0s linear 0.38s;
+  }
+  .lang.right .lang-panel {
+    right: 0;
+  }
+  .lang.left .lang-panel {
+    left: 0;
+  }
+  .lang-panel.open {
+    max-height: 180px;
+    opacity: 1;
+    transform: translateY(0);
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  /* Beat global `a { color: accent }` — same weight as header .docs-link / .gh. */
+  a.lang-item,
+  a.lang-item:link,
+  a.lang-item:visited,
+  a.lang-item:hover {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    letter-spacing: 0;
+    color: var(--ink-80);
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+  a.lang-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--ink);
+  }
+  a.lang-item.active,
+  a.lang-item.active:hover,
+  a.lang-item.active:visited {
+    color: var(--accent);
+  }
+  .tick {
+    display: inline-flex;
+    width: 14px;
+    flex: none;
+    justify-content: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lang-panel {
+      transition: visibility 0s;
+    }
+    .chev {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  // Landing mounts two instances (inline + corner); header pages mount one.
+  type Menu = {
+    wrap: HTMLElement;
+    trigger: HTMLElement;
+    panel: HTMLElement;
+    setOpen: (open: boolean, refocus?: boolean) => void;
+  };
+
+  const menus: Menu[] = [];
+
+  const closeOthers = (except: HTMLElement) => {
+    for (const m of menus) {
+      if (m.wrap !== except) m.setOpen(false);
+    }
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-lang-menu]').forEach((wrap) => {
+    const trigger = wrap.querySelector<HTMLElement>('[data-lang-trigger]');
+    const panel = wrap.querySelector<HTMLElement>('[data-lang-panel]');
+    if (!trigger || !panel) return;
+
+    const items = Array.from(panel.querySelectorAll<HTMLAnchorElement>('.lang-item'));
+    const setOpen = (open: boolean, refocus = false) => {
+      panel.classList.toggle('open', open);
+      trigger.setAttribute('aria-expanded', String(open));
+      // Escape must not leave focus stranded on a node that just became
+      // unreachable.
+      if (!open && refocus) trigger.focus();
+    };
+
+    menus.push({ wrap, trigger, panel, setOpen });
+
+    trigger.addEventListener('click', () => {
+      const next = trigger.getAttribute('aria-expanded') !== 'true';
+      if (next) closeOthers(wrap);
+      setOpen(next);
+    });
+    // Arrow keys on a closed trigger open the menu and land on an item, the way
+    // a real menu button behaves.
+    trigger.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        closeOthers(wrap);
+        setOpen(true);
+        (e.key === 'ArrowDown' ? items[0] : items.at(-1))?.focus();
+      }
+    });
+    panel.addEventListener('keydown', (e) => {
+      const i = items.indexOf(document.activeElement as HTMLAnchorElement);
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        items[(i + 1) % items.length]?.focus();
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        items[(i - 1 + items.length) % items.length]?.focus();
+      }
+      if (e.key === 'Home') {
+        e.preventDefault();
+        items[0]?.focus();
+      }
+      if (e.key === 'End') {
+        e.preventDefault();
+        items.at(-1)?.focus();
+      }
+    });
+
+    // Remember the visitor's explicit choice (the landing's head script reads it).
+    items.forEach((a) =>
+      a.addEventListener('click', () => {
+        try {
+          localStorage.setItem('vuzon-lang', a.dataset.lang ?? 'en');
+        } catch {}
+      }),
+    );
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    for (const m of menus) {
+      if (m.trigger.getAttribute('aria-expanded') === 'true') m.setOpen(false, true);
+    }
+  });
+  document.addEventListener('pointerdown', (e) => {
+    const target = e.target as Node;
+    for (const m of menus) {
+      if (!m.wrap.contains(target)) m.setOpen(false);
+    }
+  });
+</script>

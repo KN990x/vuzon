@@ -1,0 +1,897 @@
+---
+import Base from '../../layouts/Base.astro';
+import SiteHeader from '../SiteHeader.astro';
+import Footer from '../Footer.astro';
+import CodeBlock from '../CodeBlock.astro';
+import Callout from '../Callout.astro';
+import Icon from '../Icon.astro';
+import { localePath, type Locale } from '../../i18n';
+import { APP_URL, GITHUB_URL } from '../../lib/product';
+import { PRODUCT_VERSION, brandTitle, howToJsonLd, softwareApplicationJsonLd } from '../../lib/seo';
+import { quickInstall } from '../../lib/snippets';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+
+const copy = {
+  en: {
+    titleSegment: 'self-host it in 4 steps',
+    description:
+      'Self-host vuzon in 4 steps: requirements, download and configure, launch the panel, verify it works.',
+    label: 'Self-host',
+    h1: 'Self-host vuzon in 4 steps',
+    sub: 'The same panel on your own server: you need Docker and a domain active on Cloudflare. Rather not install anything?',
+    subLink: 'Use vuzon at app.vuzon.cc',
+    steps: ['Requirements', 'Download & configure', 'Launch the panel', 'Verify it works'],
+    reqIntro:
+      'Before you start, make sure you have these at hand. The whole flow happens from the terminal of your homelab.',
+    reqs: [
+      'Docker Engine 24+ with Docker Compose v2',
+      'A domain managed in Cloudflare (active nameservers)',
+      'Email Routing enabled on the zone',
+      'A Cloudflare API token with the three scopes',
+    ],
+    reqOptional: 'A verified destination address — you can also add it from the panel later',
+    envIntro1: 'Copy',
+    envIntro2: 'to',
+    envIntro3: 'and fill in your values:',
+    envCode: `# The email domain you manage in Cloudflare
+DOMAIN=yourdomain.com
+
+# Cloudflare API token — three scopes, see the docs
+CF_API_TOKEN=cf_xxxxxxxxxxxxxxxx`,
+    launchIntro:
+      'One command pulls the image and starts the panel. On startup vuzon talks to the Cloudflare API, verifies your token and resolves the zone and account from DOMAIN.',
+    launchNotePre: 'Note:',
+    launchNote:
+      'needs exactly three scopes — Email Routing Addresses: Edit, Email Routing Rules: Edit and Zone: Read. See',
+    launchNoteLink: 'API token',
+    termLines: [
+      '✓ Resolving zone from DOMAIN...',
+      '✓ Cloudflare token verified',
+      '✓ vuzon listening at http://localhost:8001',
+    ],
+    verifyIntro1:
+      'Open **http://localhost:8001** and finish the setup wizard — the first visit asks you to choose a username and a password. Then create your first alias and send it a test email; watch it arrive in the log:',
+    successTitle: 'Your mailbox is ready!',
+    successText:
+      'From here everything is managed from the panel: aliases, destinations and catch-all.',
+    successCta: 'Self-hosting docs',
+    openTitle: 'What is open',
+    openText:
+      'The Cloudflare Email Routing logic, the panel and this self-hosted server are on GitHub under Apache-2.0. app.vuzon.cc runs those same packages, pinned to a commit of the public repository; only its own server — sign-in, sessions, domain purchase — is not open.',
+    openStores: 'See what it stores.',
+    openLinks: [
+      { label: 'KN990x/vuzon', href: GITHUB_URL },
+      { label: 'License', href: `${GITHUB_URL}/blob/main/LICENSE` },
+      { label: `Releases (v${PRODUCT_VERSION})`, href: `${GITHUB_URL}/releases` },
+      { label: 'Docker image', href: `${GITHUB_URL}/pkgs/container/vuzon` },
+      { label: 'Security', href: `${GITHUB_URL}/security/policy` },
+      { label: 'Contribute', href: `${GITHUB_URL}/blob/main/CONTRIBUTING.md` },
+    ],
+  },
+  es: {
+    titleSegment: 'autoalójalo en 4 pasos',
+    description:
+      'Autoaloja vuzon en 4 pasos: requisitos, descarga y configura, arranca el panel, verifica que funciona.',
+    label: 'Autoalojar',
+    h1: 'Autoaloja vuzon en 4 pasos',
+    sub: 'El mismo panel en tu propio servidor: necesitas Docker y un dominio activo en Cloudflare. ¿Prefieres no instalar nada?',
+    subLink: 'Usa vuzon en app.vuzon.cc',
+    steps: ['Requisitos', 'Descarga y configura', 'Arranca el panel', 'Verifica que funciona'],
+    reqIntro:
+      'Antes de empezar, asegúrate de tener esto a mano. Todo el flujo se hace desde la terminal de tu homelab.',
+    reqs: [
+      'Docker Engine 24+ con Docker Compose v2',
+      'Un dominio gestionado en Cloudflare (nameservers activos)',
+      'Email Routing habilitado en la zona',
+      'Un token de API de Cloudflare con los tres permisos',
+    ],
+    reqOptional: 'Una dirección de destino verificada — también puedes añadirla luego desde el panel',
+    envIntro1: 'Copia',
+    envIntro2: 'a',
+    envIntro3: 'y rellena tus valores:',
+    envCode: `# El dominio de correo que gestionas en Cloudflare
+DOMAIN=tudominio.com
+
+# Token de API de Cloudflare — tres permisos, ver docs
+CF_API_TOKEN=cf_xxxxxxxxxxxxxxxx`,
+    launchIntro:
+      'Un solo comando descarga la imagen y arranca el panel. Al arrancar, vuzon habla con la API de Cloudflare, verifica tu token y resuelve la zona y la cuenta a partir de DOMAIN.',
+    launchNotePre: 'Nota:',
+    launchNote:
+      'necesita exactamente tres permisos — Email Routing Addresses: Edit, Email Routing Rules: Edit y Zone: Read. Ver',
+    launchNoteLink: 'Token de API',
+    termLines: [
+      '✓ Resolviendo la zona desde DOMAIN...',
+      '✓ Token de Cloudflare verificado',
+      '✓ vuzon escuchando en http://localhost:8001',
+    ],
+    verifyIntro1:
+      'Abre **http://localhost:8001** y termina el asistente de instalación — la primera visita te pide elegir usuario y contraseña. Después crea tu primer alias y envíale un correo de prueba; míralo llegar en el log:',
+    successTitle: '¡Tu buzón está listo!',
+    successText:
+      'A partir de aquí todo se gestiona desde el panel: alias, destinos y catch-all.',
+    successCta: 'Docs del autoalojado',
+    openTitle: 'Qué es abierto',
+    openText:
+      'La lógica de Cloudflare Email Routing, el panel y este servidor autoalojado están en GitHub con licencia Apache-2.0. app.vuzon.cc usa esos mismos paquetes, fijados a un commit del repositorio público; solo su propio servidor (inicio de sesión, sesiones, compra de dominios) no es abierto.',
+    openStores: 'Mira qué guarda.',
+    openLinks: [
+      { label: 'KN990x/vuzon', href: GITHUB_URL },
+      { label: 'Licencia', href: `${GITHUB_URL}/blob/main/LICENSE` },
+      { label: `Versiones (v${PRODUCT_VERSION})`, href: `${GITHUB_URL}/releases` },
+      { label: 'Imagen de Docker', href: `${GITHUB_URL}/pkgs/container/vuzon` },
+      { label: 'Seguridad', href: `${GITHUB_URL}/security/policy` },
+      { label: 'Contribuir', href: `${GITHUB_URL}/blob/main/CONTRIBUTING.md` },
+    ],
+  },
+} as const;
+
+const t = copy[locale];
+const title = brandTitle(t.titleSegment);
+// The one self-host page (fewer pages, one place for self-hosting): the
+// HowTo of the steps and the self-hosted SoftwareApplication, which used to live on
+// /open-source/ (now a redirect here, see public/_redirects).
+const jsonLd = [
+  howToJsonLd({
+    name: t.h1,
+    description: t.description,
+    locale,
+    path: '/quickstart/',
+    steps: [...t.steps],
+    site: Astro.site,
+  }),
+  softwareApplicationJsonLd({ locale, site: Astro.site }),
+];
+---
+
+<Base locale={locale} title={title} description={t.description} path="/quickstart/" jsonLd={jsonLd}>
+  <SiteHeader locale={locale} path="/quickstart/" />
+
+  <main id="content" class="qs">
+    <div class="hero">
+      <div class="mono-label accent-label">{t.label}</div>
+      <h1>{t.h1}</h1>
+      <p class="sub">{t.sub} <a class="sub-link" href={APP_URL}>{t.subLink} →</a></p>
+      <div class="float-arrow"><Icon name="arrow-down" size={18} /></div>
+    </div>
+
+    <div class="body">
+      <div class="rail" data-rail>
+        <div class="rail-inner">
+          <div class="rail-line">
+            <div class="rail-progress" data-rail-progress></div>
+          </div>
+          {
+            [0, 1, 2, 3].map((i) => (
+              <a href={`#step-${i + 1}`} class="rail-step" data-step-link={i}>
+                <span class="num">{i + 1}</span>
+                <span class="tick">
+                  <Icon name="check" size={16} strokeWidth={2.5} />
+                </span>
+              </a>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="content">
+        <!-- step 1 -->
+        <section id="step-1" data-qsec data-reveal>
+          <div class="step-head">
+            <span class="step-n">1</span>
+            <h2>{t.steps[0]}</h2>
+          </div>
+          <p class="step-intro">{t.reqIntro}</p>
+          <div class="req-list">
+            {
+              t.reqs.map((r) => (
+                <div class="req">
+                  <Icon name="check-circle" size={17} style="color: var(--accent); flex: none" />
+                  {r}
+                </div>
+              ))
+            }
+            <div class="req optional">
+              <Icon name="circle" size={17} style="color: var(--ink-35); flex: none" />
+              {t.reqOptional}
+            </div>
+          </div>
+        </section>
+        <div class="divider"></div>
+
+        <!-- step 2 -->
+        <section id="step-2" data-qsec data-reveal>
+          <div class="step-head">
+            <span class="step-n">2</span>
+            <h2>{t.steps[1]}</h2>
+          </div>
+          <div class="block">
+            <CodeBlock filename="terminal" lang="shell" locale={locale} code={quickInstall} />
+          </div>
+          <p class="step-intro">
+            {t.envIntro1} <code class="inline">.env.example</code> {t.envIntro2}
+            <code class="inline">.env</code> {t.envIntro3}
+          </p>
+          <div class="block">
+            <CodeBlock filename=".env" lang="env" locale={locale} code={t.envCode} />
+          </div>
+        </section>
+        <div class="divider"></div>
+
+        <!-- step 3 -->
+        <section id="step-3" data-qsec data-reveal>
+          <div class="step-head">
+            <span class="step-n">3</span>
+            <h2>{t.steps[2]}</h2>
+          </div>
+          <p class="step-intro">{t.launchIntro}</p>
+          <div class="block">
+            <Callout>
+              <strong>{t.launchNotePre}</strong> <code>CF_API_TOKEN</code> {t.launchNote}{' '}
+              <a href={localePath(locale, '/docs/cloudflare/')}>{t.launchNoteLink}</a>.
+            </Callout>
+          </div>
+          <div class="block">
+            <CodeBlock
+              filename="terminal"
+              lang="shell"
+              locale={locale}
+              code={'$ docker compose pull && docker compose up -d'}
+            />
+          </div>
+          <div class="term-out" id="term-out">
+            {
+              t.termLines.map((line, i) => (
+                <div class:list={['term-line', { last: i === 2 }]}>
+                  {line}
+                  {i === 2 && <span class="cursor" style="display: none">_</span>}
+                </div>
+              ))
+            }
+          </div>
+        </section>
+        <div class="divider"></div>
+
+        <!-- step 4 -->
+        <section id="step-4" data-qsec data-reveal>
+          <div class="step-head">
+            <span class="step-n">4</span>
+            <h2>{t.steps[3]}</h2>
+          </div>
+          <p class="step-intro" set:html={t.verifyIntro1.replace(
+            /\*\*(.+?)\*\*/g,
+            '<strong>$1</strong>',
+          )} />
+          <div class="block logs-block">
+            <CodeBlock
+              filename="terminal"
+              lang="shell"
+              locale={locale}
+              code={'$ docker compose logs -f vuzon'}
+            />
+          </div>
+          <div class="success glass-strong" id="burst-box">
+            <canvas id="burst-canvas"></canvas>
+            <div class="success-inner">
+              <span class="success-icon"><Icon name="party-popper" size={28} /></span>
+              <h3>{t.successTitle}</h3>
+              <p>{t.successText}</p>
+              <div class="success-ctas">
+                <a class="pill glass" href={localePath(locale, '/docs/install-docker/')}>
+                  <Icon name="book-open" size={15} style="color: var(--accent)" />
+                  {t.successCta}
+                </a>
+                <a class="pill glass" href={GITHUB_URL} rel="noopener">
+                  <Icon name="github" size={15} style="color: var(--accent)" />
+                  GitHub
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* What is open and what is not, once, after the steps: honest on purpose — the
+             server of app.vuzon.cc (the hosted service) is private. */}
+        <section class="open" aria-labelledby="open" data-reveal>
+          <div class="step-head">
+            <span class="step-n"><Icon name="github" size={16} /></span>
+            <h2 id="open">{t.openTitle}</h2>
+          </div>
+          <p class="step-intro">
+            {t.openText}{' '}
+            <a href={localePath(locale, '/privacy/')} data-astro-prefetch>{t.openStores}</a>
+          </p>
+          <ul class="open-links dots">
+            {t.openLinks.map((l) => (
+              <li>
+                <a href={l.href} rel="noopener">{l.label}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <Footer locale={locale} />
+</Base>
+
+<style>
+  .qs {
+    padding-top: 64px;
+  }
+  .hero {
+    max-width: 672px;
+    margin: 0 auto;
+    padding: 80px 24px 48px;
+    text-align: center;
+    animation: fadeIn 0.2s ease;
+  }
+  .accent-label {
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+  h1 {
+    margin: 0 0 18px;
+    font-size: clamp(36px, 5vw, 50px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.06;
+    text-wrap: balance;
+  }
+  .sub {
+    margin: 0 auto 40px;
+    max-width: 46ch;
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--ink-70);
+    text-wrap: pretty;
+  }
+  .sub-link {
+    color: var(--accent);
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    text-underline-offset: 3px;
+  }
+  .sub-link:hover {
+    text-decoration-color: currentColor;
+  }
+  @keyframes floatY {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(6px);
+    }
+  }
+  .float-arrow {
+    display: flex;
+    justify-content: center;
+    color: var(--ink-50);
+    animation: floatY 2.4s ease-in-out infinite;
+  }
+
+  .body {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 40px;
+    padding: 0 24px 96px;
+  }
+  .rail {
+    width: 64px;
+    flex: none;
+    position: sticky;
+    top: 96px;
+    display: flex;
+    justify-content: center;
+    padding-top: 64px;
+  }
+  .rail-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 44px;
+  }
+  .rail-line {
+    position: absolute;
+    top: 20px;
+    bottom: 20px;
+    left: 50%;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+  }
+  .rail-progress {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(
+      180deg,
+      var(--accent),
+      color-mix(in srgb, var(--accent) 55%, transparent)
+    );
+    transform: scaleY(0);
+    transform-origin: top center;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rail-step {
+    position: relative;
+    z-index: 1;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-50);
+    background: color-mix(in srgb, var(--bg) 55%, transparent);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    transition:
+      transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      background 0.45s ease,
+      box-shadow 0.45s ease,
+      color 0.35s ease;
+  }
+  .rail-step:hover {
+    transform: scale(1.08);
+    color: var(--ink-70);
+  }
+  .rail-step .num,
+  .rail-step .tick {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+      opacity 0.28s ease,
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rail-step .tick {
+    color: var(--bg);
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  .rail-step.current {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    box-shadow:
+      inset 0 0 0 1.5px var(--accent),
+      0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+  }
+  .rail-step.done {
+    background: var(--accent);
+    box-shadow:
+      0 6px 18px color-mix(in srgb, var(--accent) 30%, transparent),
+      inset 0 1px 1px rgba(255, 255, 255, 0.2);
+    color: var(--bg);
+  }
+  .rail-step.done .num {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  .rail-step.done .tick {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .content {
+    max-width: 672px;
+    min-width: 0;
+    flex: 1;
+  }
+  section {
+    padding: 64px 0;
+    scroll-margin-top: 88px;
+  }
+  #step-1 {
+    padding-top: 48px;
+  }
+  #step-4 {
+    padding-bottom: 0;
+  }
+  .open {
+    margin-top: 72px;
+    padding: 64px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .open .step-intro a,
+  .open-links a {
+    color: var(--accent);
+    text-underline-offset: 4px;
+  }
+  .open .step-intro a:hover,
+  .open .step-intro a:focus-visible,
+  .open-links a:hover,
+  .open-links a:focus-visible {
+    text-decoration: underline;
+  }
+  .open-links {
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .step-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .step-n {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 999px;
+    background: rgba(255, 138, 30, 0.1);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 14px;
+  }
+  h2 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  .step-intro {
+    margin: 0 0 18px;
+    font-size: 15px;
+    line-height: 1.75;
+    color: var(--ink-72);
+    text-wrap: pretty;
+  }
+  .block {
+    margin: 0 0 18px;
+  }
+  .req-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .req {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14.5px;
+    color: var(--ink-80);
+  }
+  .req.optional {
+    color: var(--ink-55);
+  }
+
+  .term-out {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 2;
+    padding: 4px 2px;
+  }
+  /* Hidden only once the script has taken over the typing (`.pending`): without JS the
+     output reads in full. */
+  .term-line {
+    transition: opacity 0.35s ease;
+    color: var(--ink-70);
+  }
+  .term-out.pending .term-line {
+    opacity: 0;
+  }
+  .term-line.last {
+    color: var(--accent);
+  }
+  .term-out.pending .term-line.shown {
+    opacity: 1;
+  }
+  .cursor {
+    animation: blink 1s step-end infinite;
+  }
+  .logs-block {
+    margin-bottom: 40px;
+  }
+
+  .success {
+    overflow: hidden;
+    border-radius: 28px;
+    padding: 52px 32px;
+    text-align: center;
+  }
+  .success::before {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 180, 110, 0.5),
+      rgba(255, 180, 110, 0.06) 45%,
+      rgba(255, 180, 110, 0.24)
+    );
+  }
+  #burst-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .success-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .success-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 999px;
+    background: rgba(255, 138, 30, 0.15);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  h3 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .success-inner p {
+    margin: 0;
+    max-width: 40ch;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: rgba(244, 239, 230, 0.65);
+  }
+  .success-ctas {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink);
+    transition: transform 0.2s;
+  }
+  .pill:hover {
+    transform: scale(1.05);
+    color: var(--ink);
+  }
+  .pill::before {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 180, 110, 0.35),
+      transparent 55%,
+      rgba(255, 180, 110, 0.14)
+    );
+  }
+
+  @media (max-width: 1024px) {
+    .rail {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-qsec]'));
+
+  if (sections.length) {
+    // --- scrollspy: numbered rail ----------------------------------------
+    const railSteps = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-step-link]'),
+    );
+    const railProgress = document.querySelector<HTMLElement>('[data-rail-progress]');
+    let cur = 0;
+    let lastWasComplete = false;
+
+    const applyRail = (next: number, lastComplete: boolean) => {
+      const last = sections.length - 1;
+      railSteps.forEach((step, i) => {
+        step.dataset.spied = '1';
+        const lastDone = i === last && lastComplete;
+        step.classList.toggle('done', i < next || lastDone);
+        step.classList.toggle('current', i === next && !lastDone);
+      });
+      // Fill to the active step; full when the last step is complete.
+      const ratio = lastComplete ? 1 : last === 0 ? 0 : next / last;
+      if (railProgress) railProgress.style.transform = `scaleY(${ratio})`;
+    };
+
+    const spy = () => {
+      let next = 0;
+      sections.forEach((s, i) => {
+        if (s.getBoundingClientRect().top < window.innerHeight * 0.45) next = i;
+      });
+      const last = sections.length - 1;
+      const lastEl = sections[last];
+      // Step 4 stays .current until the section (or page) is near the bottom —
+      // marking it done on first enter made 3 and 4 tick together.
+      const lastComplete =
+        next === last &&
+        lastEl != null &&
+        (lastEl.getBoundingClientRect().bottom <= window.innerHeight * 0.92 ||
+          window.scrollY + window.innerHeight >=
+            document.documentElement.scrollHeight - 64);
+
+      if (next === cur && railSteps[0]?.dataset.spied && lastComplete === lastWasComplete) {
+        return;
+      }
+      cur = next;
+      lastWasComplete = lastComplete;
+      applyRail(cur, lastComplete);
+    };
+    window.addEventListener('scroll', spy, { passive: true });
+    setTimeout(spy, 200);
+
+    // --- reveal on enter --------------------------------------------------
+    const revealEls = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+    const reveal = (el: HTMLElement) => {
+      el.style.opacity = '1';
+      el.style.transform = 'translateY(0)';
+    };
+    if (reduced) {
+      revealEls.forEach(reveal);
+    } else {
+      const ro = new IntersectionObserver(
+        (entries) =>
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              reveal(e.target as HTMLElement);
+              ro.unobserve(e.target);
+            }
+          }),
+        { threshold: 0.08 },
+      );
+      revealEls.forEach((el) => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(16px)';
+        el.style.transition = 'opacity .5s ease, transform .5s ease';
+        ro.observe(el);
+      });
+    }
+
+    // --- terminal typing --------------------------------------------------
+    const termOut = document.getElementById('term-out');
+    termOut?.classList.add('pending');
+    let typed = false;
+    const startTyping = (instant = false) => {
+      if (typed || !termOut) return;
+      typed = true;
+      const lines = Array.from(termOut.querySelectorAll<HTMLElement>('.term-line'));
+      const cursor = termOut.querySelector<HTMLElement>('.cursor');
+      if (instant || reduced) {
+        lines.forEach((l) => l.classList.add('shown'));
+        if (cursor) cursor.style.display = '';
+        return;
+      }
+      let i = 0;
+      const step = () => {
+        if (i >= lines.length) return;
+        lines[i]!.classList.add('shown');
+        i++;
+        if (i === lines.length && cursor) cursor.style.display = '';
+        else setTimeout(step, 400);
+      };
+      setTimeout(step, 200);
+    };
+    if (termOut) {
+      if (reduced) {
+        startTyping(true);
+      } else {
+        const to = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((e) => e.isIntersecting) && !typed) {
+              to.disconnect();
+              startTyping();
+            }
+          },
+          { threshold: 0.6 },
+        );
+        to.observe(termOut);
+      }
+    }
+
+    // --- catch-up for fast jumps (rail links, deep links, instant scroll):
+    // anything that ended up above the viewport must not stay hidden.
+    const catchUp = () => {
+      revealEls.forEach((el) => {
+        if (el.getBoundingClientRect().top < window.innerHeight * 0.92) reveal(el);
+      });
+      if (termOut && termOut.getBoundingClientRect().bottom < 0) startTyping(true);
+    };
+    window.addEventListener('scroll', catchUp, { passive: true });
+
+    // --- particle burst ---------------------------------------------------
+    const box = document.getElementById('burst-box');
+    const canvas = document.getElementById('burst-canvas') as HTMLCanvasElement | null;
+    if (box && canvas && !reduced) {
+      let burst = false;
+      const tryBurst = () => {
+        if (burst) return;
+        const r = box.getBoundingClientRect();
+        if (r.top < window.innerHeight * 0.8 && r.bottom > 0) {
+          burst = true;
+          bo.disconnect();
+          window.removeEventListener('scroll', tryBurst);
+          runBurst();
+        }
+      };
+      const bo = new IntersectionObserver(() => tryBurst(), { threshold: 0.5 });
+      bo.observe(box);
+      window.addEventListener('scroll', tryBurst, { passive: true });
+
+      function runBurst() {
+        if (!canvas || !box) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = box.clientWidth;
+        const h = box.clientHeight;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const parts = Array.from({ length: 70 }, () => {
+          const a = Math.random() * Math.PI * 2;
+          const v = 1.5 + Math.random() * 3.5;
+          return {
+            x: w / 2,
+            y: h * 0.38,
+            vx: Math.cos(a) * v,
+            vy: Math.sin(a) * v - 1.2,
+            life: 1,
+            dec: 0.008 + Math.random() * 0.01,
+            r: 1 + Math.random() * 2,
+          };
+        });
+        const tick = () => {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+          let alive = false;
+          for (const p of parts) {
+            if (p.life <= 0) continue;
+            alive = true;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.04;
+            p.vx *= 0.99;
+            p.life -= p.dec;
+            ctx.fillStyle = `rgba(255,138,30,${Math.max(0, p.life * 0.85).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, 7);
+            ctx.fill();
+          }
+          if (alive) requestAnimationFrame(tick);
+          else ctx.clearRect(0, 0, w, h);
+        };
+        requestAnimationFrame(tick);
+      }
+    }
+  }
+</script>

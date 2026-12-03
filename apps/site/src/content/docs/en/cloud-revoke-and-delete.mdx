@@ -1,0 +1,37 @@
+---
+title: Revoke access and delete
+description: Sign out, disconnect Cloudflare, revoke vuzon from the Cloudflare dashboard or delete your vuzon account — and what happens to your aliases each time.
+---
+
+import Callout from '../../../components/Callout.astro';
+import { CLOUD } from '../../../lib/cloudFacts';
+
+Your aliases are Email Routing rules in **your** Cloudflare account. Whatever you do on this page, **they keep forwarding mail**: to remove them, delete them from the panel first, or in the Cloudflare dashboard.
+
+## Sign out
+
+**Sign out**, in the account menu, ends the session in this browser. vuzon keeps its access to Cloudflare, so you can sign in again without authorizing anything.
+
+## Disconnect Cloudflare
+
+**Disconnect Cloudflare**, in the account menu, revokes vuzon's access in Cloudflare, deletes the tokens vuzon stored and signs you out in every browser. The domains you added are remembered for the next time you connect.
+
+If Cloudflare does not confirm the revocation, vuzon tells you so: remove the access yourself from the Cloudflare dashboard, as below.
+
+## Revoke from Cloudflare
+
+You can also remove vuzon from the Cloudflare dashboard: **My Profile → Access Management → Connected Applications**, then **Revoke** on **vuzon**. There you also see which permissions and accounts it has. From then on vuzon cannot act on your account; the next time you open it, it asks you to **reconnect**.
+
+## Delete your account
+
+**Delete my account**, in the account menu or at the foot of every setup step, asks you to confirm, revokes vuzon's access in Cloudflare and deletes everything vuzon stores about you: your Cloudflare user id, the connection, your domains, sessions, purchases and activity log. See what that is in [Permissions and data](/docs/cloud-permissions/).
+
+The only thing left is the usage of the daily limits, kept under a hash of your Cloudflare user id instead of the id, so deleting the account does not reset them; it is gone within {CLOUD.quotaWindowHours * 2} hours.
+
+<Callout>
+  Your Cloudflare account, your domains and your aliases are not touched.
+</Callout>
+
+## Moving to self-host
+
+Everything vuzon manages already lives in Cloudflare. Install [vuzon on your own server](/quickstart/) for the same domain and the same aliases appear in its panel.
