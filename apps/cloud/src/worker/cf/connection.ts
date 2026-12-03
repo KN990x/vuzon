@@ -33,10 +33,16 @@ export async function connectionOf(db: D1Database, userId: string): Promise<Conn
   return { id: row.id, status: row.status, grantedScopes: row.granted_scopes.split(/\s+/).filter(Boolean), hasRegistrar: row.has_registrar === 1 }
 }
 
-export async function markReauthRequired(db: D1Database, connectionId: string): Promise<void> {
+/**
+ * Flags the connection whose token Cloudflare rejected. `tokenExpiresAt` identifies that token: a
+ * refresh or a reconnection in the meantime stores a new one (same row, new expiry), and a late 401
+ * for the old token must not flag the new one.
+ */
+// @change Matched on the token's expiry: a 401 from a request started before a reconnection flagged the fresh connection.
+export async function markReauthRequired(db: D1Database, connectionId: string, tokenExpiresAt: number): Promise<void> {
   await db
-    .prepare(`UPDATE cf_connections SET status = 'reauth_required', updated_at = ?2 WHERE id = ?1 AND status = 'active'`)
-    .bind(connectionId, Date.now())
+    .prepare(`UPDATE cf_connections SET status = 'reauth_required', updated_at = ?2 WHERE id = ?1 AND status = 'active' AND access_expires_at = ?3`)
+    .bind(connectionId, Date.now(), tokenExpiresAt)
     .run()
 }
 
@@ -45,11 +51,11 @@ function brokerFor(env: Env, connectionId: string) {
 }
 
 /** The user's current access token (refreshing it if needed, one refresh at a time). */
-export async function accessTokenFor(env: Env, userId: string): Promise<{ connectionId: string; accessToken: string }> {
+export async function accessTokenFor(env: Env, userId: string): Promise<{ connectionId: string; accessToken: string; expiresAt: number }> {
   const connection = await connectionOf(env.DB, userId)
   if (!connection || connection.status !== 'active') throw new ReconnectRequiredError()
   const result = await brokerFor(env, connection.id).getAccessToken(connection.id)
-  if (result.status === 'ok') return { connectionId: connection.id, accessToken: result.accessToken }
+  if (result.status === 'ok') return { connectionId: connection.id, accessToken: result.accessToken, expiresAt: result.expiresAt }
   if (result.status === 'reauth_required') throw new ReconnectRequiredError()
   throw new UpstreamUnavailableError()
 }
@@ -72,12 +78,12 @@ export type CloudflareClient = ReturnType<typeof createCloudflareClient>
  * and turns into `ReconnectRequiredError`.
  */
 export function cloudflareClientFor(env: Env, userId: string): CloudflareClient {
-  let connectionId: string | null = null
+  let token: { connectionId: string; expiresAt: number } | null = null
   const client = createCloudflareClient({
     baseUrl: env.CF_API_BASE,
     getToken: async () => {
-      const { connectionId: id, accessToken } = await accessTokenFor(env, userId)
-      connectionId = id
+      const { connectionId, accessToken, expiresAt } = await accessTokenFor(env, userId)
+      token = { connectionId, expiresAt }
       return accessToken
     },
   })
@@ -88,7 +94,7 @@ export function cloudflareClientFor(env: Env, userId: string): CloudflareClient 
         return await fn(...args)
       } catch (error) {
         if (isTokenRejected(error)) {
-          if (connectionId) await markReauthRequired(env.DB, connectionId)
+          if (token) await markReauthRequired(env.DB, token.connectionId, token.expiresAt)
           throw new ReconnectRequiredError()
         }
         throw error

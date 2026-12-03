@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers'
 
 import { getTokenCrypto, type TokenAad } from '../crypto/token-crypto'
 import { refreshAccessToken } from '../oauth/client'
+import { REGISTRAR_SCOPE } from '../oauth/config'
 
 // One Durable Object per OAuth connection (`idFromName(connectionId)`). It does two things:
 //
@@ -17,6 +18,12 @@ import { refreshAccessToken } from '../oauth/client'
 // token on every refresh; if it ever did not, the previous one is kept.
 
 const REFRESH_SKEW_MS = 60 * 1000
+/**
+ * Longest a `lock` holder keeps the next one waiting. The work itself has its own timeouts (each
+ * Cloudflare call, 10 s); this only stops a holder that never settles from blocking a key until the
+ * object is evicted.
+ */
+export const LOCK_MAX_WAIT_MS = 60 * 1000
 
 export type RefreshResult =
   | {
@@ -65,6 +72,17 @@ export class ConnectionBroker extends DurableObject<Env> {
   private readonly locks = new Map<string, Promise<unknown>>()
 
   async getAccessToken(connectionId: string): Promise<AccessTokenResult> {
+    // @change Never throws: a D1 error or a token that no key can decrypt used to cross the RPC as an
+    // uncaught exception (a 500) instead of a state the Worker knows how to answer.
+    try {
+      return await this.accessToken(connectionId)
+    } catch (error) {
+      if (error instanceof UndecryptableToken) return { status: 'reauth_required' }
+      return { status: 'unavailable', httpStatus: null }
+    }
+  }
+
+  private async accessToken(connectionId: string): Promise<AccessTokenResult> {
     // No row (e.g. disconnected in the meantime): same as a lost connection, without throwing.
     const row = await this.findRow(connectionId)
     if (!row || row.status !== 'active') return { status: 'reauth_required' }
@@ -79,15 +97,24 @@ export class ConnectionBroker extends DurableObject<Env> {
     return this.inflight
   }
 
-  /** Runs `fn` once the previous work on the same key has finished. */
+  /**
+   * Runs `fn` once the previous work on the same key has finished, or once it has held the key for
+   * `LOCK_MAX_WAIT_MS`, whichever comes first.
+   */
   async lock<T>(key: string, fn: () => Promise<T>): Promise<T> {
     const previous = this.locks.get(key) ?? Promise.resolve()
-    const run = previous.catch(() => undefined).then(fn)
-    const tail = run.catch(() => undefined)
+    const run = previous.then(fn)
+    let timer: number | null = null
+    const expiry = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, LOCK_MAX_WAIT_MS)
+    })
+    // The next holder waits for this run (whatever its outcome) or for the expiry.
+    const tail = Promise.race([run.then(() => undefined, () => undefined), expiry])
     this.locks.set(key, tail)
     try {
       return await run
     } finally {
+      clearTimeout(timer)
       if (this.locks.get(key) === tail) this.locks.delete(key)
     }
   }
@@ -104,16 +131,15 @@ export class ConnectionBroker extends DurableObject<Env> {
   private async validAccess(row: ConnectionRow): Promise<AccessTokenResult | null> {
     if (!row.access_token_enc || !row.access_expires_at) return null
     if (row.access_expires_at - this.now() <= REFRESH_SKEW_MS) return null
-    const tokenCrypto = await getTokenCrypto(this.env.TOKEN_ENC_KEYS)
-    const accessToken = await tokenCrypto.decrypt(row.access_token_enc, aad(row, 'access_token'))
+    const accessToken = await this.decrypt(row.access_token_enc, aad(row, 'access_token'))
     return { status: 'ok', accessToken, expiresAt: row.access_expires_at }
   }
 
   private async refresh(row: ConnectionRow): Promise<AccessTokenResult> {
     if (!row.refresh_token_enc) return this.markReauth(row)
-    const tokenCrypto = await getTokenCrypto(this.env.TOKEN_ENC_KEYS)
-    const refreshToken = await tokenCrypto.decrypt(row.refresh_token_enc, aad(row, 'refresh_token'))
+    const refreshToken = await this.decrypt(row.refresh_token_enc, aad(row, 'refresh_token'))
     const result = await this.refreshTokens(refreshToken)
+    const tokenCrypto = await getTokenCrypto(this.env.TOKEN_ENC_KEYS)
 
     if (!result.ok) {
       // Do not throw: an error crossing the Durable Object RPC arrives as an uncaught exception.
@@ -135,13 +161,16 @@ export class ConnectionBroker extends DurableObject<Env> {
     const refreshEnc = result.refreshToken
       ? await tokenCrypto.encrypt(result.refreshToken, aad(row, 'refresh_token'))
       : row.refresh_token_enc
+    // @change `has_registrar` follows the scopes the refresh returns, like `granted_scopes` already did.
+    const hasRegistrar = result.scope ? (result.scope.split(/\s+/).includes(REGISTRAR_SCOPE) ? 1 : 0) : null
     const update = await this.env.DB.prepare(
       `UPDATE cf_connections
        SET access_token_enc = ?3, refresh_token_enc = ?4, access_expires_at = ?5, refresh_expires_at = ?6,
-           granted_scopes = COALESCE(?7, granted_scopes), key_id = ?8, generation = generation + 1, updated_at = ?9
+           granted_scopes = COALESCE(?7, granted_scopes), has_registrar = COALESCE(?10, has_registrar), key_id = ?8,
+           generation = generation + 1, updated_at = ?9
        WHERE id = ?1 AND generation = ?2`,
     )
-      .bind(row.id, row.generation, accessEnc, refreshEnc, accessExpiresAt, refreshExpiresAt, result.scope ?? null, tokenCrypto.currentKeyId, now)
+      .bind(row.id, row.generation, accessEnc, refreshEnc, accessExpiresAt, refreshExpiresAt, result.scope ?? null, tokenCrypto.currentKeyId, now, hasRegistrar)
       .run()
 
     if ((update.meta.changes ?? 0) === 0) {
@@ -155,6 +184,16 @@ export class ConnectionBroker extends DurableObject<Env> {
     return { status: 'ok', accessToken: result.accessToken, expiresAt: accessExpiresAt }
   }
 
+  /** A stored token no current key can open (key retired, row tampered with) means signing in again. */
+  private async decrypt(value: string, tokenAad: TokenAad): Promise<string> {
+    const tokenCrypto = await getTokenCrypto(this.env.TOKEN_ENC_KEYS)
+    try {
+      return await tokenCrypto.decrypt(value, tokenAad)
+    } catch {
+      throw new UndecryptableToken()
+    }
+  }
+
   private async markReauth(row: ConnectionRow): Promise<AccessTokenResult> {
     await this.env.DB.prepare(
       `UPDATE cf_connections SET status = 'reauth_required', updated_at = ?3 WHERE id = ?1 AND generation = ?2 AND status = 'active'`,
@@ -162,5 +201,12 @@ export class ConnectionBroker extends DurableObject<Env> {
       .bind(row.id, row.generation, this.now())
       .run()
     return { status: 'reauth_required' }
+  }
+}
+
+class UndecryptableToken extends Error {
+  constructor() {
+    super('stored token cannot be decrypted')
+    this.name = 'UndecryptableToken'
   }
 }

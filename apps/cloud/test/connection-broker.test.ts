@@ -198,4 +198,23 @@ describe('ConnectionBroker', () => {
       expect(await instance.lock('zone-1', async () => 'still-works')).toBe('still-works')
     })
   })
+
+  it('a stored token no key can decrypt → reauth_required, without throwing across the RPC', async () => {
+    const userId = await createUser()
+    const connectionId = await createConnection({ userId, accessToken: 'current', refreshToken: 'r', accessExpiresAt: Date.now() + 3_600_000 })
+    await env.DB.prepare('UPDATE cf_connections SET access_token_enc = ?2 WHERE id = ?1').bind(connectionId, 'v1.k-retired.AAAA.BBBB').run()
+    expect(await brokerFor(connectionId).getAccessToken(connectionId)).toEqual({ status: 'reauth_required' })
+  })
+
+  it('a refresh that returns scopes keeps has_registrar in step with them', async () => {
+    const { connectionId } = await expiredConnection()
+    await env.DB.prepare('UPDATE cf_connections SET has_registrar = 1 WHERE id = ?1').bind(connectionId).run()
+    const stub = brokerFor(connectionId)
+    await runInDurableObject(stub, (instance: ConnectionBroker) => {
+      instance.refreshTokens = async (): Promise<RefreshResult> => ({ ok: true, accessToken: 'a2', refreshToken: 'r2', expiresIn: 3600, scope: 'zone.read email-routing-rule.write' })
+    })
+    expect(await stub.getAccessToken(connectionId)).toMatchObject({ status: 'ok', accessToken: 'a2' })
+    const row = await env.DB.prepare('SELECT has_registrar FROM cf_connections WHERE id = ?1').bind(connectionId).first<{ has_registrar: number }>()
+    expect(row?.has_registrar).toBe(0)
+  })
 })
