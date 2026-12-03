@@ -33,7 +33,10 @@ export function App() {
   useEffect(refresh, [refresh])
 
   const signOut = useCallback(() => {
-    logout().finally(() => setView({ kind: 'signed-out' }))
+    // A failed logout (offline) still leaves the screen: the cookie expires on its own.
+    logout()
+      .catch(() => undefined)
+      .finally(() => setView({ kind: 'signed-out' }))
   }, [])
 
   const unauthorized = useCallback((code?: string) => setView(stateForUnauthorized(code)), [])
