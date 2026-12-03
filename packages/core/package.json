@@ -1,6 +1,6 @@
 {
   "name": "@vuzon/core",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "vuzon's Cloudflare logic: API client, Email Routing (validation, rules, onboarding), Registrar and error codes. Runtime-neutral (Node and Workers).",
   "license": "Apache-2.0",
   "repository": {

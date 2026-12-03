@@ -1,6 +1,6 @@
 {
   "name": "@vuzon/panel",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "vuzon's Email Routing panel UI: React components shipped as TSX source, with their i18n catalogues and theme.",
   "license": "Apache-2.0",
   "repository": {
