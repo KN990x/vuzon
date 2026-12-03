@@ -9,6 +9,7 @@ Security fixes are applied to the latest release and to `main`. Older tags do no
 | Latest release | ✅ |
 | `main` | ✅ |
 | Anything older | ❌ |
+| The hosted service ([app.vuzon.cc](https://app.vuzon.cc)) | ✅ always the deployed version |
 
 ## Reporting a vulnerability
 
@@ -25,7 +26,16 @@ Helpful things to include:
 
 You can expect an initial reply within a few days. This is a hobby project maintained by one person, so please be patient with follow-ups. Once a fix is ready, it ships in a tagged release and the advisory is published with credit, unless you prefer to stay anonymous.
 
-## Scope
+## The hosted service (app.vuzon.cc)
+
+[app.vuzon.cc](https://app.vuzon.cc) runs the code in `apps/cloud` (and [vuzon.cc](https://vuzon.cc) the website in `apps/site`) as a single Cloudflare Worker. Reports about it are welcome through the same private channel.
+
+- **In scope:** anything that lets one person read or change another person's data in vuzon (their session, their connection to Cloudflare, their domains or purchases), bypasses the sign-in, the CSRF checks or the host separation between the app and the website, or makes the service reach a Cloudflare account it was not authorized for.
+- **Out of scope:** findings that need control of the victim's Cloudflare account or browser, Cloudflare's own sign-in and consent screens, and volume testing. Please do not run automated scanners or load tests against production, and test only with accounts and domains you own. Never complete a real domain purchase to test a report: it charges the card on that Cloudflare account.
+- **Fixes ship without a release.** The service is redeployed as soon as a fix is ready; the advisory is published afterwards. Self-hosted releases follow the policy above.
+- Mail never passes through vuzon, hosted or not: aliases are Email Routing rules in the user's own Cloudflare account.
+
+## Scope (self-hosted panel)
 
 vuzon is a **single-user, self-hosted panel** that talks only to the Cloudflare API. The following are deliberate design decisions rather than vulnerabilities:
 
