@@ -97,8 +97,14 @@ export function Workspace({
     [onUnauthorized],
   )
 
+  // @change The latest openZone wins: switching zones again before the first answer arrives used to
+  // let the slower, older answer overwrite the screen (or the spinner) of the newer one.
+  const openRequest = useRef(0)
+
   const openZone = useCallback(
     async (zone: ManagedZone, { inPlace = false, skeleton = false }: { inPlace?: boolean; skeleton?: boolean } = {}) => {
+      const request = ++openRequest.current
+      const current = () => request === openRequest.current
       rememberZone(zone.id)
       setError(null)
       if (zone.status === 'lost_access') return setStage({ kind: 'lost', zone })
@@ -106,8 +112,10 @@ export function Workspace({
       else setStage({ kind: 'loading', panel: skeleton })
       try {
         const routing = await getRouting(zone.id)
+        if (!current()) return
         if (!routing.enabled) return setStage({ kind: 'routing', zone, routing })
         const addresses = await listAddresses(zone.id)
+        if (!current()) return
         if (!addresses.some(isVerified)) {
           return setStage({ kind: 'destination', zone, pending: addresses.find((item) => !isVerified(item)) ?? null })
         }
@@ -116,11 +124,12 @@ export function Workspace({
         if (caught instanceof ApiError && caught.code === 'zone.lost_access') {
           const lost = { ...zone, status: 'lost_access' as const }
           setZones((list) => list.map((item) => (item.id === zone.id ? lost : item)))
-          return setStage({ kind: 'lost', zone: lost })
+          if (current()) setStage({ kind: 'lost', zone: lost })
+          return
         }
-        fail(caught, true)
+        if (current()) fail(caught, true)
       } finally {
-        if (inPlace) setSwitching(null)
+        if (inPlace && current()) setSwitching(null)
       }
     },
     [fail],
