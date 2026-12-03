@@ -7,6 +7,7 @@ import { SITE_HEADER_HOSTS, WORKER_FIRST } from '../src/shared/routes'
 import worker from '../src/worker/index'
 
 type WranglerConfig = {
+  routes?: { pattern: string; custom_domain?: boolean }[]
   workers_dev?: boolean
   preview_urls?: boolean
   observability?: { logs?: { invocation_logs?: boolean }; traces?: { enabled?: boolean } }
@@ -44,6 +45,17 @@ describe('wrangler.jsonc', () => {
 
   it('the website hosts are the ones the build writes headers for', () => {
     expect(wrangler.vars?.SITE_HOSTS?.split(',')).toEqual(SITE_HEADER_HOSTS.map(({ host }) => host))
+  })
+
+  // @change The custom domains and the host gate's lists are the same hosts: a domain missing from
+  // the lists would only ever answer 404, and a listed host without its domain is never served.
+  it('every custom domain is a known host, and every known host has its domain', () => {
+    const domains = (wrangler.routes ?? []).map((route) => {
+      expect(route.custom_domain).toBe(true)
+      return route.pattern
+    })
+    const hosts = [wrangler.vars?.APP_HOSTS, wrangler.vars?.SITE_HOSTS].flatMap((value) => value?.split(',') ?? [])
+    expect(domains.toSorted()).toEqual(hosts.toSorted())
   })
 
   it('no second origin and no request logging', () => {
