@@ -104,7 +104,9 @@ Give every service its own address (`netflix@yourdomain.com`, `shop@yourdomain.c
 - **Credentials are set in the browser**, the first time you open the panel — not in a configuration file, and never in plain text. You can **change the username or the password** later from the account menu in the header; either change signs out every other session.
 - Refuses to start with an obviously unsafe config (a template `CF_API_TOKEN`, an unwritable data directory) instead of coming up in a broken state.
 
-> Everything runs against **your** Cloudflare account with **your** API token. vuzon has no backend of its own, no telemetry, and no third-party services.
+> The self-hosted panel runs against **your** Cloudflare account with **your** API token: no backend in between, no telemetry, and no third-party services.
+>
+> Rather not run it yourself? **[vuzon](https://app.vuzon.cc)** is the same panel as a free hosted service: sign in with Cloudflare and manage your aliases in your own account. Mail never passes through vuzon.
 
 > **Heads-up:** the screenshot above shows the Spanish interface. The panel opens in **English** by default — use the translate icon in the header to switch.
 
@@ -247,6 +249,19 @@ Found a security issue? **Do not open a public issue.** Report it privately via 
 
 ---
 
+## Repository layout and licenses
+
+| Path | What it is | License |
+|---|---|---|
+| `src/server`, `src/web` | The self-hosted panel (this README, the Docker image) | Apache-2.0 |
+| `packages/core`, `packages/panel` | Shared Cloudflare client, Email Routing logic and panel UI | Apache-2.0 |
+| `apps/cloud` | The hosted service at [app.vuzon.cc](https://app.vuzon.cc) (Cloudflare Worker) | [FSL-1.1-ALv2](apps/cloud/LICENSE.md) |
+| `apps/site` | The website at [vuzon.cc](https://vuzon.cc) | Apache-2.0 |
+
+Everything outside `apps/cloud` is [Apache-2.0](LICENSE). `apps/cloud` uses the Functional Source License: you can read, run and modify it for any purpose except offering a competing hosted service, and each version becomes Apache-2.0 two years after its release.
+
+---
+
 ## Development
 
 Clone the repo, run tests, and build without Docker: **[CONTRIBUTING.md](CONTRIBUTING.md)**.
@@ -299,7 +314,9 @@ Da a cada servicio su propia dirección (`netflix@tudominio.com`, `tienda@tudomi
 - **Las credenciales se eligen en el navegador**, la primera vez que abres el panel: ni en un fichero de configuración, ni nunca en texto plano. Después puedes **cambiar el usuario o la contraseña** desde el menú de cuenta de la cabecera; cualquiera de los dos cambios cierra el resto de sesiones.
 - Se niega a arrancar con una configuración claramente insegura (`CF_API_TOKEN` de plantilla, directorio de datos no escribible) en vez de levantarse en un estado roto.
 
-> Todo funciona contra **tu** cuenta de Cloudflare con **tu** token de API. vuzon no tiene backend propio, ni telemetría, ni servicios de terceros.
+> El panel autoalojado funciona contra **tu** cuenta de Cloudflare con **tu** token de API: sin backend intermedio, sin telemetría y sin servicios de terceros.
+>
+> ¿Prefieres no alojarlo? **[vuzon](https://app.vuzon.cc)** es el mismo panel como servicio gratuito: entras con Cloudflare y gestionas los alias en tu propia cuenta. El correo nunca pasa por vuzon.
 
 ---
 
@@ -437,6 +454,19 @@ vuzon solo escribe acciones que entiende del todo: reenviar a una dirección ver
 - El **token de API nunca se registra ni se devuelve**, y el contenedor se ejecuta como usuario **no root**, en solo lectura y sin capabilities.
 
 ¿Has encontrado un problema de seguridad? **No abras una issue pública.** Repórtalo en privado vía [GitHub Security Advisories](https://github.com/KN990x/vuzon/security/advisories/new) — ver [SECURITY.md](SECURITY.md).
+
+---
+
+## Estructura del repositorio y licencias
+
+| Ruta | Qué es | Licencia |
+|---|---|---|
+| `src/server`, `src/web` | El panel autoalojado (este README, la imagen Docker) | Apache-2.0 |
+| `packages/core`, `packages/panel` | Cliente de Cloudflare, lógica de Email Routing e interfaz del panel, compartidos | Apache-2.0 |
+| `apps/cloud` | El servicio alojado en [app.vuzon.cc](https://app.vuzon.cc) (Worker de Cloudflare) | [FSL-1.1-ALv2](apps/cloud/LICENSE.md) |
+| `apps/site` | La web [vuzon.cc](https://vuzon.cc) | Apache-2.0 |
+
+Todo lo que está fuera de `apps/cloud` es [Apache-2.0](LICENSE). `apps/cloud` usa la Functional Source License: puedes leerlo, ejecutarlo y modificarlo con cualquier fin salvo ofrecer un servicio alojado que compita, y cada versión pasa a Apache-2.0 dos años después de publicarse.
 
 ---
 
