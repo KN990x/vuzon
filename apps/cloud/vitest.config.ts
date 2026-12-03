@@ -24,6 +24,9 @@ export default defineConfig({
           OAUTH_CLIENT_SECRET: 'test-secret',
           CF_API_BASE: 'https://api.cloudflare.test/client/v4',
           CF_OAUTH_BASE: 'https://dash.cloudflare.test',
+          // The host gate (src/worker/hosts.ts): test/oauth-flow.ts talks to https://app.test.
+          APP_HOSTS: 'app.test',
+          SITE_HOSTS: 'site.test',
         },
       },
     })),

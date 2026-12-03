@@ -4,10 +4,15 @@
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-01",
   // No nodejs_compat on purpose: @vuzon/core has to work without Node APIs.
-  // The app only lives on app.vuzon.cc: custom domain (Cloudflare creates the DNS record and the
-  // certificate on deploy; vuzon.cc is in this account). No workers.dev or preview URLs: they
-  // would be a second origin with other cookies and another redirect_uri, outside the CSP and OAuth.
-  "routes": [{ "pattern": "app.vuzon.cc", "custom_domain": true }],
+  // One Worker for the app (app.vuzon.cc) and the website (vuzon.cc; next.vuzon.cc while the
+  // website is rehearsed here). Custom domains: Cloudflare creates the DNS record and the
+  // certificate on deploy. The host gate (src/worker/hosts.ts, APP_HOSTS / SITE_HOSTS below) runs
+  // first. No workers.dev or preview URLs: they would be another origin with other cookies and
+  // another redirect_uri, outside the CSP and OAuth.
+  "routes": [
+    { "pattern": "app.vuzon.cc", "custom_domain": true },
+    { "pattern": "next.vuzon.cc", "custom_domain": true }
+  ],
   "workers_dev": false,
   "preview_urls": false,
   // Privacy (security review):
@@ -22,12 +27,26 @@
     "logs": { "invocation_logs": false },
     "traces": { "enabled": false }
   },
-  // The SPA (index.html + dist/client) is served by Workers Static Assets; the directory is set by
-  // @cloudflare/vite-plugin at build time. Only these routes go through the Worker; the rest is the
-  // SPA (any unknown route returns index.html). The SPA's CSP lives in `public/_headers`.
+  // Static Assets: the website (apps/site, merged into the build by vite.config.ts) and the SPA
+  // bundle under /_app/; the directory is set by @cloudflare/vite-plugin at build time. Only these
+  // routes invoke the Worker (src/worker/hosts.ts, WORKER_FIRST; a test keeps both lists equal):
+  // everything else is served without it and costs nothing. Unknown paths get the website's 404.
   "assets": {
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/auth/*", "/healthz"]
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/",
+      "/buy",
+      "/api/*",
+      "/auth/*",
+      "/healthz",
+      "/robots.txt",
+      "/sw.js",
+      "/manifest.webmanifest",
+      "/offline",
+      "/offline.html",
+      "/offline.css"
+    ]
   },
   // Secrets: `.dev.vars` locally and `wrangler secret put` in production. Declaring them
   // here fixes the Env types without `wrangler types` looking at `.dev.vars`.
@@ -36,7 +55,10 @@
     "CF_API_BASE": "https://api.cloudflare.com/client/v4",
     "CF_OAUTH_BASE": "https://dash.cloudflare.com",
     // Turnstile on sign-in: empty = off. Turning it on takes more than this value.
-    "TURNSTILE_SITE_KEY": ""
+    "TURNSTILE_SITE_KEY": "",
+    // The host gate: comma-separated, with the port if any.
+    "APP_HOSTS": "app.vuzon.cc",
+    "SITE_HOSTS": "next.vuzon.cc"
   },
   "d1_databases": [
     {
@@ -71,6 +93,9 @@
         "CF_API_BASE": "http://127.0.0.1:3102/client/v4",
         "CF_OAUTH_BASE": "http://127.0.0.1:3102",
         "TURNSTILE_SITE_KEY": "",
+        // One server, two hosts: the app on 127.0.0.1 and the website on localhost.
+        "APP_HOSTS": "127.0.0.1:3101",
+        "SITE_HOSTS": "localhost:3101",
         "OAUTH_CLIENT_ID": "e2e-client",
         "OAUTH_CLIENT_SECRET": "e2e-secret",
         "TOKEN_ENC_KEYS": "{\"1\":\"ZTJlLWtleS1lMmUta2V5LWUyZS1rZXktZTJlLWtleS0=\"}"

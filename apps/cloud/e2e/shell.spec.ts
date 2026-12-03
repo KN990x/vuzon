@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-// The SPA loads from Workers Static Assets, with the CSP from `public/_headers` and the
-// @vuzon/panel theme. CSP violations are collected from the browser (`securitypolicyviolation`) and
+// The SPA: the Worker serves its shell (/_app/index.html from Static Assets) with the app headers
+// (src/shared/routes.ts) and the @vuzon/panel theme. CSP violations are collected from the browser (`securitypolicyviolation`) and
 // the console, so none slips through unseen.
 async function collectCspViolations(page: Page): Promise<string[]> {
   const violations: string[] = []
@@ -28,17 +28,22 @@ test('the SPA loads with the sign-in screen', async ({ page }) => {
   await expect(page.getByTestId('signin')).toHaveAttribute('href', '/auth/login')
 })
 
-test('any SPA route returns index.html; /api does not', async ({ page, request }) => {
-  const response = await page.goto('/some/spa/route')
+test('the SPA routes return the shell; other paths and /api do not', async ({ page, request }) => {
+  const response = await page.goto('/buy')
   expect(response?.status()).toBe(200)
   await expect(page.getByTestId('signin')).toBeVisible()
+
+  // Not an app route: in production a zone redirect sends it to the website; here, its 404 page.
+  const other = await request.get('/some/spa/route')
+  expect(other.status()).toBe(404)
+  expect(other.headers()['content-type']).toContain('text/html')
 
   const api = await request.get('/api/does-not-exist')
   expect(api.status()).toBe(404)
   expect(await api.json()).toMatchObject({ code: 'route.not_found' })
 })
 
-test('zero CSP violations and the CSP is the one from _headers', async ({ page }) => {
+test('zero CSP violations and the shell carries the app headers', async ({ page }) => {
   const violations = await collectCspViolations(page)
   const response = await page.goto('/')
   const csp = response?.headers()['content-security-policy'] ?? ''

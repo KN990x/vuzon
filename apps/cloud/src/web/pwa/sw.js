@@ -7,7 +7,7 @@
 // - Never touches /api/*, /auth/*, /healthz, other origins or anything that is not GET: session,
 //   OAuth and data always go to the network, with no cache in between.
 // - Navigations: network first; when offline, /offline (public/offline.html, precached).
-// - /assets/* (hashed file names): cache first.
+// - /_app/assets/* (hashed file names): cache first.
 // - No skipWaiting: the new version takes over on the next launch, not mid-flow (OAuth,
 //   purchase) with one version's HTML and another's JS.
 const CACHE = 'vuzon-__BUILD_ID__'
@@ -48,7 +48,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  if (url.pathname.startsWith('/assets/')) {
+  if (url.pathname.startsWith('/_app/assets/')) {
     event.respondWith(
       caches.open(CACHE).then(async (cache) => {
         const cached = await cache.match(request)

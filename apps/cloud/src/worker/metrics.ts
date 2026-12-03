@@ -1,10 +1,12 @@
-// Daily metrics (`daily_metrics`) and a warning at 60 % of the free quotas (phase 6).
+// Daily metrics (`daily_metrics`) and a warning at 60 % of the free quotas (free plan quotas).
 //
 // What is measured, without writing to D1 on every request:
-//   - `worker.requests`: requests that reach the Worker (/api, /auth, /healthz; the SPA is served by
-//     Static Assets, which does not count). In-memory counter per isolate, flushed to D1 every
-//     `FLUSH_EVERY` requests or `FLUSH_MS`, with an UPSERT `value = value + n`. If Cloudflare
-//     recycles the isolate before flushing, at most those are lost: it is a lower bound.
+//   - `worker.requests`: requests that reach the Worker, on both hosts (the `run_worker_first`
+//     routes; everything else is served by Static Assets, which does not count), and
+//     `worker.requests.site`, the share of them on the website host. In-memory counters per
+//     isolate, flushed to D1 every `FLUSH_EVERY` requests or `FLUSH_MS`, with an UPSERT
+//     `value = value + n`. If Cloudflare recycles the isolate before flushing, at most those are
+//     lost: they are lower bounds.
 //   - in the cron, for the previous day (UTC, like Cloudflare's quotas): users, sign-ups, logins,
 //     zones, connections, sessions, destinations created, purchases and the D1 size.
 // What CANNOT be measured from inside (D1 rows read/written, Durable Object requests and the
@@ -63,27 +65,31 @@ async function setMetric(db: D1Database, day: string, metric: string, value: num
 
 // --- Request counter (per isolate) -------------------------------------------------------------
 
-let pending = 0
+const pending = new Map<string, number>()
 let pendingDay = ''
 let lastFlush = 0
 
+function flushPending(db: D1Database, day: string): Array<Promise<void>> {
+  const writes = [...pending].filter(([, count]) => count > 0).map(([metric, count]) => addMetric(db, day, metric, count))
+  pending.clear()
+  return writes
+}
+
 /**
- * Counts a request. Returns the D1 write when it is time to flush (for `ctx.waitUntil`), or null.
- * When the UTC day changes, whatever is pending is flushed into its own day.
+ * Counts a request (`site`: it came in on the website host). Returns the D1 writes when it is time
+ * to flush (for `ctx.waitUntil`), or null. When the UTC day changes, whatever is pending is flushed
+ * into its own day.
  */
-export function countRequest(db: D1Database, now = Date.now()): Promise<void> | null {
+export function countRequest(db: D1Database, now = Date.now(), site = false): Promise<void> | null {
   const day = utcDay(now)
   const flushes: Array<Promise<void>> = []
-  if (pendingDay && pendingDay !== day && pending > 0) {
-    flushes.push(addMetric(db, pendingDay, 'worker.requests', pending))
-    pending = 0
-  }
+  if (pendingDay && pendingDay !== day) flushes.push(...flushPending(db, pendingDay))
   pendingDay = day
-  pending += 1
+  pending.set('worker.requests', (pending.get('worker.requests') ?? 0) + 1)
+  if (site) pending.set('worker.requests.site', (pending.get('worker.requests.site') ?? 0) + 1)
   if (lastFlush === 0) lastFlush = now
-  if (pending >= FLUSH_EVERY || now - lastFlush >= FLUSH_MS) {
-    flushes.push(addMetric(db, day, 'worker.requests', pending))
-    pending = 0
+  if ((pending.get('worker.requests') ?? 0) >= FLUSH_EVERY || now - lastFlush >= FLUSH_MS) {
+    flushes.push(...flushPending(db, day))
     lastFlush = now
   }
   return flushes.length ? Promise.all(flushes).then(() => undefined) : null
@@ -91,7 +97,7 @@ export function countRequest(db: D1Database, now = Date.now()): Promise<void> | 
 
 /** Tests only: resets the isolate's counter. */
 export function resetRequestCounter(): void {
-  pending = 0
+  pending.clear()
   pendingDay = ''
   lastFlush = 0
 }

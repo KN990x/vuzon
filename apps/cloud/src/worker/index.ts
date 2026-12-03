@@ -8,6 +8,8 @@ import { registrar } from './api/registrar'
 import { zones } from './api/zones'
 import { auth } from './auth/routes'
 import { ReconnectRequiredError, UpstreamUnavailableError } from './cf/connection'
+import { APP_ASSET_ROUTES, SPA_ROUTES } from '../shared/routes'
+import { appRobots, hostKind, parseHosts, shell, site, unknownHost } from './hosts'
 import { fetchAccountUsage } from './lib/cf-analytics'
 import { csrfAndJsonOnly, errorJson, MAX_BODY_BYTES } from './lib/http'
 import { logEvent } from './lib/log'
@@ -20,8 +22,8 @@ import type { AppEnv } from './types'
 
 export { ConnectionBroker } from './broker/connection-broker'
 
-// Only the `assets.run_worker_first` routes (wrangler.jsonc) reach here; the rest is the SPA from
-// Workers Static Assets.
+// The app host's API: only the `assets.run_worker_first` routes (wrangler.jsonc) reach the Worker,
+// and `fetch` below hands the shell, robots.txt and the PWA files out before this.
 const app = new Hono<AppEnv>()
 
 app.use(securityHeaders)
@@ -72,11 +74,29 @@ app.onError((error, c) => {
   )
 })
 
+const DEV_SERVER = import.meta.env.MODE === 'development'
+const SPA = new Set<string>(SPA_ROUTES)
+const APP_ASSETS = new Set<string>(APP_ASSET_ROUTES)
+
 export default {
+  // @change One Worker for app.vuzon.cc and vuzon.cc: the host gate comes first (hosts.ts).
   fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    const url = new URL(request.url)
+    const appHosts = parseHosts(env.APP_HOSTS)
+    // `pnpm dev` (vite dev only; not tests, not builds): the local server is the app host.
+    if (DEV_SERVER) appHosts.add(url.host)
+    const kind = hostKind(url, appHosts, parseHosts(env.SITE_HOSTS))
+    if (!kind) return unknownHost()
+
     // Request metric (Workers free quota): in memory, flushed to D1 from time to time.
-    const flush = countRequest(env.DB)
+    const flush = countRequest(env.DB, Date.now(), kind === 'site')
     if (flush) ctx.waitUntil(flush.catch(() => logEvent('warn', 'metrics.flush_failed')))
+
+    if (kind === 'site') return site(request, env.ASSETS)
+    const read = request.method === 'GET' || request.method === 'HEAD'
+    if (read && SPA.has(url.pathname)) return shell(request, env.ASSETS, DEV_SERVER)
+    if (read && APP_ASSETS.has(url.pathname)) return env.ASSETS.fetch(request)
+    if (read && url.pathname === '/robots.txt') return appRobots()
     return app.fetch(request, env, ctx)
   },
   async scheduled(_controller, env, ctx) {

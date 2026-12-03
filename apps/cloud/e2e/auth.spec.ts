@@ -69,11 +69,11 @@ test('login with (fake) Cloudflare: returns to the app with a __Host- session an
 
 test('returns to the SPA route the sign-in started from (return_to)', async ({ page, request }) => {
   await resetFake(request, { sub: 'e2e-user-return' })
-  await page.goto('/some/path?x=1')
-  await expect(page.getByTestId('signin')).toHaveAttribute('href', `/auth/login?return_to=${encodeURIComponent('/some/path?x=1')}`)
+  await page.goto('/?x=1')
+  await expect(page.getByTestId('signin')).toHaveAttribute('href', `/auth/login?return_to=${encodeURIComponent('/?x=1')}`)
   await page.getByTestId('signin').click()
   await expect(home(page)).toBeVisible()
-  expect(page.url()).toBe('http://127.0.0.1:3101/some/path?x=1')
+  expect(page.url()).toBe('http://127.0.0.1:3101/?x=1')
 })
 
 test('cancelling on Cloudflare shows the notice and leaves a clean URL', async ({ page, request }) => {

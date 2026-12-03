@@ -2,12 +2,19 @@ import { cloudflare } from '@cloudflare/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 
+import { headersFile } from './src/shared/headers-file.ts'
+import { SITE_HEADER_HOSTS } from './src/shared/routes.ts'
+
 // A single server: Vite serves the SPA and @cloudflare/vite-plugin runs the Worker (Hono, D1,
 // Durable Object) inside workerd, for the routes in `assets.run_worker_first` of wrangler.jsonc.
+// The SPA's HTML entry is `_app/index.html` and its bundle goes under `/_app/assets/`: the root of
+// the assets belongs to the website (apps/site), which the build merges in (`mergeSite`). The
+// Worker serves the shell on the SPA's routes (src/worker/hosts.ts).
 //
 // E2E (`scripts/e2e.ts`): `CLOUDFLARE_ENV=e2e` builds the `env.e2e` environment (the Worker against
 // the fake Cloudflare on 127.0.0.1:3102). `vite preview` serves that build with `VUZON_E2E=1` and no
@@ -44,11 +51,51 @@ function serviceWorker(): Plugin {
   }
 }
 
+const SITE_DIST = path.resolve(import.meta.dirname, '../site/dist')
+/** Files both builds emit; allowed only when byte-identical (the brand files are copies of @vuzon/panel's). */
+const SHARED_FILES = new Set(['favicon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'])
+
+function filesUnder(dir: string, prefix = ''): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? filesUnder(path.join(dir, entry.name), `${prefix}${entry.name}/`) : [`${prefix}${entry.name}`],
+  )
+}
+
+/**
+ * Merges the website's build (apps/site/dist, built first) into the client output, so one Static
+ * Assets directory serves both hosts. Any file both builds emit fails the build unless it is one
+ * of the shared brand files and identical. `_headers` is generated (src/shared/headers-file.ts).
+ */
+function mergeSite(): Plugin {
+  return {
+    name: 'vuzon-merge-site',
+    apply: 'build',
+    applyToEnvironment: (environment) => environment.name === 'client',
+    writeBundle(options) {
+      const out = options.dir
+      if (!out) throw new Error('vuzon-merge-site: no output directory')
+      if (!existsSync(path.join(SITE_DIST, 'index.html'))) {
+        throw new Error('apps/site/dist is missing: build the website first (pnpm --filter @vuzon/site run build)')
+      }
+      const own = new Set(filesUnder(out))
+      for (const file of filesUnder(SITE_DIST)) {
+        if (file === '_headers' || !own.has(file)) continue
+        const same = readFileSync(path.join(out, file)).equals(readFileSync(path.join(SITE_DIST, file)))
+        if (!SHARED_FILES.has(file) || !same) throw new Error(`vuzon-merge-site: the app and the website both emit ${file}`)
+      }
+      cpSync(SITE_DIST, out, { recursive: true, filter: (source) => statSync(source).isDirectory() || path.basename(source) !== '_headers' })
+      const siteHeaders = readFileSync(path.join(SITE_DIST, '_headers'), 'utf8')
+      writeFileSync(path.join(out, '_headers'), headersFile(siteHeaders, [...SITE_HEADER_HOSTS]))
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     serviceWorker(),
+    mergeSite(),
     cloudflare({
       persistState: e2e ? { path: '.wrangler/e2e-state' } : true,
       // No inspector: two workerd processes on the default port clash across projects.
@@ -58,5 +105,10 @@ export default defineConfig({
   define: { 'import.meta.env.VUZON_PANEL_VERSION': JSON.stringify(panelVersion) },
   server: { host: '127.0.0.1', port: 3100, strictPort: true },
   preview: { host: '127.0.0.1', port: e2e ? 3101 : 3100, strictPort: true },
-  build: { outDir: 'dist', emptyOutDir: true },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    assetsDir: '_app/assets',
+    rollupOptions: { input: '_app/index.html' },
+  },
 })

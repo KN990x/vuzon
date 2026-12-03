@@ -1,14 +1,19 @@
 // `pnpm prod:smoke`: quick production check, with no credentials and without changing anything for
 // users. Exits with a non-zero code if anything fails.
 //
-//   1. `/` → 200 with the SPA HTML and its security headers (`public/_headers`).
+// App host:
+//   1. `/` → 200 with the SPA shell and the app headers (src/shared/routes.ts).
 //   2. `/healthz` → 200 `{"ok":true}` with the Worker's headers (`lib/security-headers.ts`).
 //   3. `/api/me` without a session → 401 `auth.unauthorized`.
 //   4. `/auth/login` → 302 to `dash.cloudflare.com/oauth2/auth` with `LOGIN_SCOPES`, PKCE S256, the
 //      app's `redirect_uri` and the `__Host-vuzon_oauth` cookie. Leaves an unused `oauth_states` row,
 //      which the cron purges (it expires after 10 minutes).
 //   5. `/manifest.webmanifest` → 200 JSON with its content type, and `/sw.js` → 200 JavaScript, not
-//      cached and carrying the build version (the installable app).
+//      cached and carrying the build version (the installable app), and `/robots.txt` → Disallow.
+// Website hosts (SITE_HEADER_HOSTS in src/shared/routes.ts):
+//   6. `/` → 200 with the website's HTML and headers (HSTS with preload, frame-ancestors), never the
+//      app's; `noindex` only on the rehearsal host. `/robots.txt` allows crawling. The app's routes
+//      (`/api/me`, `/auth/login`, `/sw.js`) → 404.
 //
 // Variables:
 //   SMOKE_URL         origin to test (default https://app.vuzon.cc).
@@ -19,6 +24,7 @@ import type { LookupFunction } from 'node:net'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 
+import { SITE_HEADER_HOSTS } from '../src/shared/routes.ts'
 import { LOGIN_SCOPES } from '../src/worker/oauth/config.ts'
 
 const base = new URL(process.env.SMOKE_URL ?? 'https://app.vuzon.cc')
@@ -28,8 +34,8 @@ const TIMEOUT_MS = 15_000
 
 type Reply = { status: number; headers: Record<string, string | string[] | undefined>; body: string }
 
-function get(path: string): Promise<Reply> {
-  const url = new URL(path, base)
+function get(path: string, origin: URL = base): Promise<Reply> {
+  const url = new URL(path, origin)
   const send = url.protocol === 'https:' ? httpsRequest : httpRequest
   return new Promise((resolve, reject) => {
     const req = send(
@@ -100,7 +106,7 @@ await step('/ (SPA)', async () => {
   expect(reply.status === 200, '200', `HTTP ${reply.status}`)
   expect(header(reply, 'content-type').startsWith('text/html'), 'HTML', header(reply, 'content-type'))
   expect(reply.body.includes('<div id="root"></div>') && reply.body.includes('<title>vuzon</title>'), 'is the app index.html')
-  expect(/<script type="module"[^>]+src="\/assets\//.test(reply.body), 'loads the compiled bundle (/assets/…)')
+  expect(/<script type="module"[^>]+src="\/_app\/assets\//.test(reply.body), 'loads the compiled bundle (/_app/assets/…)')
   commonHeaders(reply)
   expect(/script-src 'self'(;|$)/.test(header(reply, 'content-security-policy')), "SPA CSP: script-src 'self' without inline")
 })
@@ -169,6 +175,35 @@ await step('/sw.js', async () => {
   expect(header(reply, 'cache-control') === 'no-cache', 'Cache-Control: no-cache', header(reply, 'cache-control') || 'no Cache-Control')
   expect(/const CACHE = 'vuzon-[0-9a-f]{12}'/.test(reply.body), 'with the build version', reply.body.slice(0, 80))
 })
+
+await step('/robots.txt', async () => {
+  const reply = await get('/robots.txt')
+  expect(reply.status === 200 && /Disallow: \/\s*$/.test(reply.body), 'Disallow: /', `HTTP ${reply.status}`)
+})
+
+for (const { host, noindex } of SITE_HEADER_HOSTS) {
+  const site = new URL(`https://${host}`)
+  await step(`${host} / (website)`, async () => {
+    const reply = await get('/', site)
+    expect(reply.status === 200, '200', `HTTP ${reply.status}`)
+    expect(/<html lang="en"/.test(reply.body) && !reply.body.includes('<div id="root"></div>'), 'is the website, not the app shell')
+    expect(/preload/.test(header(reply, 'strict-transport-security')), 'HSTS with preload', header(reply, 'strict-transport-security') || 'no HSTS')
+    expect(header(reply, 'content-security-policy') === "frame-ancestors 'none'", "CSP header: frame-ancestors 'none' only", header(reply, 'content-security-policy'))
+    expect(header(reply, 'x-frame-options') === 'DENY', 'X-Frame-Options: DENY')
+    const robotsTag = header(reply, 'x-robots-tag')
+    expect(noindex ? /noindex/.test(robotsTag) : robotsTag === '', noindex ? 'noindex (rehearsal host)' : 'indexable', robotsTag || 'no X-Robots-Tag')
+  })
+  await step(`${host} /robots.txt`, async () => {
+    const reply = await get('/robots.txt', site)
+    expect(reply.status === 200 && /Allow: \//.test(reply.body) && /Sitemap:/.test(reply.body), 'Allow and Sitemap', `HTTP ${reply.status}`)
+  })
+  await step(`${host}: no app routes`, async () => {
+    for (const path of ['/api/me', '/auth/login', '/sw.js']) {
+      const reply = await get(path, site)
+      expect(reply.status === 404 && !header(reply, 'set-cookie'), `${path} → 404`, `HTTP ${reply.status}`)
+    }
+  })
+}
 
 if (failures > 0) {
   console.error(`[prod:smoke] ✗ ${failures} check(s) failed.`)

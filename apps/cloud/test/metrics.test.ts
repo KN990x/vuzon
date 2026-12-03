@@ -45,6 +45,15 @@ describe('request counter', () => {
     expect(await metric('2031-03-04', 'worker.requests')).toBe(2)
     expect(await metric('2031-03-05', 'worker.requests')).toBe(1)
   })
+
+  it('counts website host requests in the total and on their own', async () => {
+    const start = Date.parse('2031-03-06T10:00:00Z')
+    expect(countRequest(env.DB, start, true)).toBeNull()
+    expect(countRequest(env.DB, start + 1000)).toBeNull()
+    await countRequest(env.DB, start + 61_000, true)
+    expect(await metric('2031-03-06', 'worker.requests')).toBe(3)
+    expect(await metric('2031-03-06', 'worker.requests.site')).toBe(2)
+  })
 })
 
 describe('runDailyMetrics (cron)', () => {
