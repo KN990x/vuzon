@@ -248,11 +248,14 @@ textarea:focus-visible {
  * the panel's own tokens, at the same weight as the © line opposite it: mono 11px, cream,
  * with the brand's warmth showing only in the cup and on hover.
  */
-/* Footer pills: the GitHub link and the Ko-fi button share the shape; Ko-fi keeps the accent. */
+/* Footer pills: Ko-fi, GitHub and © share the shape; Ko-fi keeps the accent. Centred, so a
+   pill stretched across a grid column on a phone keeps its label in the middle. */
 .footer-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
+  white-space: nowrap;
   border: 1px solid rgba(244, 239, 230, 0.12);
   border-radius: 9999px;
   background: rgba(255, 138, 30, 0.02);

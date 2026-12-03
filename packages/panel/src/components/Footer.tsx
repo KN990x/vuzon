@@ -57,46 +57,40 @@ interface FooterProps {
  * and only `frame-src` was opened for the embed.
  *
  * The year is computed on every render so nobody has to touch it each January.
+ *
+ * Layout (2026-12-03, same as the vuzon.cc footer): three pills, © always last. One line from
+ * 480 px, where the three fit even in Spanish with touch padding (Ko-fi and GitHub on the left, © on the right); below that a 2-column grid with Ko-fi
+ * across the top and GitHub | © under it, so a phone never leaves one pill alone on a row.
  */
 export function Footer({ onOpenSupport }: FooterProps) {
   const { t } = useI18n();
   const year = new Date().getFullYear();
 
   return (
-    <footer className="safe-footer mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 font-mono text-[11px] text-cream/60">
-      <p className="m-0">
-        © {year}{' '}
-        <a
-          href="https://kn990x.dev"
-          target="_blank"
-          rel="noreferrer"
-          className="text-cream/60 underline-offset-4 transition-colors duration-200 hover:text-accent hover:underline"
-        >
-          KN990x
-        </a>
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <a
-          href="https://github.com/KN990x/vuzon"
-          target="_blank"
-          rel="noreferrer"
-          aria-label={t('footer.github.aria')}
-          className="footer-pill"
-        >
-          <GitHubIcon size={13} />
-          {t('footer.github')}
-        </a>
-        <button
-          type="button"
-          onClick={onOpenSupport}
-          aria-haspopup="dialog"
-          aria-label={t('footer.kofi.aria')}
-          className="footer-pill kofi-trigger"
-        >
-          <KofiCupIcon />
-          {t('footer.kofi')}
-        </button>
-      </div>
+    <footer className="safe-footer mx-auto grid max-w-[1180px] grid-cols-2 gap-2 font-mono text-[11px] min-[480px]:flex min-[480px]:items-center">
+      <button
+        type="button"
+        onClick={onOpenSupport}
+        aria-haspopup="dialog"
+        aria-label={t('footer.kofi.aria')}
+        className="footer-pill kofi-trigger col-span-2"
+      >
+        <KofiCupIcon />
+        {t('footer.kofi')}
+      </button>
+      <a
+        href="https://github.com/KN990x/vuzon"
+        target="_blank"
+        rel="noreferrer"
+        aria-label={t('footer.github.aria')}
+        className="footer-pill"
+      >
+        <GitHubIcon size={13} />
+        {t('footer.github')}
+      </a>
+      <a href="https://kn990x.dev" target="_blank" rel="noreferrer" className="footer-pill min-[480px]:ml-auto">
+        © {year}&nbsp;KN990x
+      </a>
     </footer>
   );
 }
