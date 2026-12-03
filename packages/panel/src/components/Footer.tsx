@@ -46,7 +46,7 @@ interface FooterProps {
  *
  * GitHub used to be an icon button in the header. It moved here, next to Ko-fi, because
  * both are about the project rather than about the user's mail, and the header has to fit
- * a 390 px phone (KN-255).
+ * a 390 px phone.
  *
  * The control used to be a local recreation of Ko-fi's Widget_2 badge (cup + CTA +
  * #29abe0) linking out to their page. It now opens the widget in a modal (KofiDialog),

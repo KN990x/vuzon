@@ -2,8 +2,8 @@
  * Request error written BY THE PANEL, safe to show to the user verbatim.
  *
  * Deliberately distinct from `CloudflareApiError`: that one is always flattened into a
- * generic message because its text comes from Cloudflare and must not leak (AGENTS.md
- * invariant). This message is written by us, so it can travel intact to the client.
+ * generic message because its text comes from Cloudflare and must not leak (a
+ * project invariant). This message is written by us, so it can travel intact to the client.
  *
  * The message is ENGLISH and only a fallback: what the user reads comes from `code` +
  * `params`, translated in the browser (see platform/http/error-codes.js).

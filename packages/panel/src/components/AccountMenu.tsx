@@ -93,8 +93,8 @@ function toSections(items: AccountMenuItem[]) {
  * mechanics as LanguageMenu — click outside and Escape.
  *
  * The language sits here rather than in its own header button: with a zone switcher on the
- * left, logo + switcher + refresh + account + GitHub + language did not fit a 390 px phone
- * (KN-255). It is a labelled `group` of `menuitemradio`, each with its own `lang`, so a
+ * left, logo + switcher + refresh + account + GitHub + language did not fit a 390 px phone.
+ * It is a labelled `group` of `menuitemradio`, each with its own `lang`, so a
  * screen reader still hears which one is checked and pronounces "Español" in Spanish.
  *
  * `summary` and `footer` sit OUTSIDE the `role="menu"` element, in the same popup: a menu

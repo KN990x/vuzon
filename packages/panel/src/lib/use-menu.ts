@@ -144,7 +144,7 @@ export function useMenu({ initialFocus }: { initialFocus?: () => number } = {}) 
       // React commits a discrete event synchronously, so the document `keydown` listener the
       // open menu registers is already in place while THIS keypress is still bubbling: without
       // this it reached that listener too and moved focus one item past the initial one
-      // (KN-255, found by vuzon-cloud's E2E on its domain menu).
+      // (found by the hosted service's E2E on its domain menu).
       event.stopPropagation();
       setOpenIntent(event.key === 'ArrowUp' ? 'last' : 'first');
       setOpen(true);

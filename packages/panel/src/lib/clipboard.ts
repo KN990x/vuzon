@@ -9,8 +9,8 @@ export interface CopyResult {
  * (The Clipboard API is unavailable outside HTTPS/localhost, which is the normal case for
  * a homelab panel reached over plain HTTP.)
  *
- * There used to be a third tier, `prompt()`. It is gone for the same reasons AGENTS.md
- * gives for banning `window.confirm`: its buttons render in the BROWSER's language rather
+ * There used to be a third tier, `prompt()`. It is gone for the same reasons the panel
+ * bans `window.confirm`: its buttons render in the BROWSER's language rather
  * than the panel's, it blocks the main thread, and it is a silent no-op in a sandboxed
  * iframe — so the "fallback" did nothing precisely where it was supposed to help. The
  * caller already surfaces `failed: true` as the `dashboard.status.copyFailed` toast, which

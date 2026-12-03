@@ -33,7 +33,7 @@ export const addressSchema = z.object({
  *
  * Cloudflare also has `worker`, and vuzon shows and preserves those rules — but it never
  * builds one: pointing a rule at a Worker would need the script list, and that means a
- * `Workers Scripts: Read` scope this token deliberately does not have (see AGENTS.md).
+ * `Workers Scripts: Read` scope this token deliberately does not have.
  * A Worker action survives an edit because the route keeps the rule's current `actions`
  * whenever the request omits `action`.
  *

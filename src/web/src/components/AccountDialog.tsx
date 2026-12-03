@@ -31,7 +31,7 @@ interface AccountDialogProps {
  * on success.
  *
  * The overlay is hand-rolled — the panel ships no dialog library and no animation library
- * (see AGENTS.md); `.fade-in` in index.css is the whole transition budget.
+ * (deliberate bundle budget); `.fade-in` in index.css is the whole transition budget.
  */
 export function AccountDialog({
   mode,

@@ -412,7 +412,7 @@ textarea:focus-visible {
    list items stay readable over scrolling dashboard content. */
 .glass-menu {
   /* Nearly opaque: inside the `.glass` header a nested backdrop-filter has nothing behind it
-     to blur, so at 0.88 the page showed through the menus (KN-255). */
+     to blur, so at 0.88 the page showed through the menus. */
   background: rgba(17, 17, 17, 0.97);
   backdrop-filter: blur(24px);
 }

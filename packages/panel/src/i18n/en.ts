@@ -3,8 +3,7 @@
  *
  * `es.ts` is typed against this object (`satisfies Messages`), so a key added here and
  * forgotten there is a compile error, not a blank label at runtime. That compile-time
- * guarantee is why the panel carries no i18n library: the bundle budget is deliberate
- * (see AGENTS.md).
+ * guarantee is why the panel carries no i18n library: the bundle budget is deliberate.
  *
  * Placeholders are `{name}` and are filled by `interpolate` in locale.ts.
  * Keys ending in `.one` / `.other` are plural forms resolved by `tn`.

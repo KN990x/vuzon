@@ -29,7 +29,7 @@ export function Header({
 }: HeaderProps) {
   const { t } = useI18n();
   // The language lives in the account menu when there is one; the GitHub link, in the footer.
-  // That leaves refresh and one menu on the right, so the header fits a 390 px phone (KN-255).
+  // That leaves refresh and one menu on the right, so the header fits a 390 px phone.
   const hasAccountMenu = accountMenuItems !== undefined && accountMenuItems.length > 0;
 
   return (

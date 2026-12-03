@@ -11,7 +11,7 @@
  *   - `params` carries the values interpolated into the message (an email, an alias),
  *              never anything coming from Cloudflare.
  *
- * The invariant from AGENTS.md still holds: no Cloudflare text reaches the client.
+ * The invariant still holds: no Cloudflare text reaches the client.
  * `CLOUDFLARE_GENERIC` is precisely the code for "something upstream failed and we are
  * not saying what".
  *

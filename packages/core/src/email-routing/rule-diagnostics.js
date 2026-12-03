@@ -11,7 +11,7 @@ import { PanelRequestError } from '../http/panel-request-error.js';
  * `cloudflare.generic` message.
  *
  * Here the cause is deduced from state the panel already knows how to query, and we
- * write the resulting message ourselves. The AGENTS.md invariant still holds.
+ * write the resulting message ourselves. The invariant still holds: no Cloudflare text reaches the client.
  */
 
 /**

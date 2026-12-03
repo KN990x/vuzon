@@ -35,7 +35,7 @@ interface UseDialogOptions {
  * overlay's siblings, initial focus, focus restoration on unmount, Escape, and a Tab trap.
  *
  * Extracted from AccountDialog when ConfirmDialog needed the same behaviour. The panel
- * ships no dialog library (see AGENTS.md), so this is the one implementation — duplicating
+ * ships no dialog library (deliberate bundle budget), so this is the one implementation — duplicating
  * it was how the second dialog would have quietly ended up with a weaker version.
  */
 export function useDialog({ onClose, initialFocusRef, fallbackFocusRef }: UseDialogOptions) {
