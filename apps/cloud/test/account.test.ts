@@ -100,6 +100,26 @@ describe('POST /api/account/delete ("Delete my account")', () => {
     expect(crossSite.status).toBe(403)
   })
 
+  it('still revokes the access token when revoking the refresh token fails', async () => {
+    const sub = `delete-${++seq}-${crypto.randomUUID()}`
+    const fake = useFakeCloudflare({ sub })
+    const browser = new Browser()
+    await browser.login(fake)
+    const connection = await env.DB.prepare(
+      'SELECT c.id, c.user_id, c.access_token_enc FROM cf_connections c JOIN users u ON u.id = c.user_id WHERE u.cf_user_id = ?1',
+    )
+      .bind(sub)
+      .first<{ id: string; user_id: string; access_token_enc: string }>()
+    const tokenCrypto = await getTokenCrypto(env.TOKEN_ENC_KEYS)
+    const access = await tokenCrypto.decrypt(connection!.access_token_enc, { table: 'cf_connections', rowId: connection!.id, userId: connection!.user_id, field: 'access_token' })
+    // A refresh token that no longer decrypts: its revocation fails before reaching Cloudflare.
+    await env.DB.prepare(`UPDATE cf_connections SET refresh_token_enc = 'v1.broken' WHERE id = ?1`).bind(connection!.id).run()
+
+    const response = await browser.json('POST', '/api/account/delete', { confirm: true })
+    expect(response).toEqual({ status: 200, body: { ok: true, result: { revoked: false } } })
+    expect(fake.state.accessTokens.get(access)?.revoked).toBe(true)
+  })
+
   it('also deletes when the connection is already revoked in Cloudflare (Reconnect screen)', async () => {
     const sub = `delete-${++seq}-${crypto.randomUUID()}`
     const fake = useFakeCloudflare({ sub })

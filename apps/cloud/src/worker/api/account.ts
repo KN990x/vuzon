@@ -32,7 +32,11 @@ async function revokeAndDeleteConnection(env: Env, userId: string): Promise<bool
     }
   }
   // Refresh first (revoking it invalidates the family in Hydra), then access.
-  const revoked = (await revokeField(row.refresh_token_enc, 'refresh_token')) && (await revokeField(row.access_token_enc, 'access_token'))
+  // @change Both always run: with `&&`, a failed refresh revocation skipped the access token, which
+  // then stayed valid at Cloudflare for up to an hour after the row was gone.
+  const refreshRevoked = await revokeField(row.refresh_token_enc, 'refresh_token')
+  const accessRevoked = await revokeField(row.access_token_enc, 'access_token')
+  const revoked = refreshRevoked && accessRevoked
   await env.DB.prepare('DELETE FROM cf_connections WHERE id = ?1').bind(row.id).run()
   return revoked
 }
