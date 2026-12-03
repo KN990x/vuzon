@@ -86,7 +86,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'Intellectual property',
           paragraphs: [
-            'The code of vuzon is open source under the Apache-2.0 license (KN990x/vuzon). Unless stated otherwise, the texts, design and brand elements of this website belong to KN990x.',
+            'The code of vuzon is public in KN990x/vuzon: everything is under the Apache-2.0 license except the hosted service (apps/cloud), which uses the Functional Source License (FSL-1.1-ALv2) and becomes Apache-2.0 two years after each release. Unless stated otherwise, the texts, design and brand elements of this website belong to KN990x.',
             'Cloudflare and Email Routing are trademarks of Cloudflare, Inc. vuzon is an independent project, not affiliated with or endorsed by Cloudflare.',
           ],
         },
@@ -286,7 +286,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'Open source',
           paragraphs: [
-            'The Email Routing logic and the panel of vuzon are the open code of KN990x/vuzon, under the Apache-2.0 license.',
+            'The Email Routing logic and the panel of vuzon are the open code of KN990x/vuzon, under the Apache-2.0 license. The code of the service itself (apps/cloud) is in the same repository under the Functional Source License (FSL-1.1-ALv2).',
           ],
         },
         {
@@ -355,7 +355,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'Propiedad intelectual',
           paragraphs: [
-            'El código de vuzon es abierto, con licencia Apache-2.0 (KN990x/vuzon). Salvo que se indique lo contrario, los textos, el diseño y los elementos de marca de esta web pertenecen a KN990x.',
+            'El código de vuzon es público, en KN990x/vuzon: todo tiene licencia Apache-2.0 salvo el servicio alojado (apps/cloud), que usa la Functional Source License (FSL-1.1-ALv2) y pasa a Apache-2.0 dos años después de cada versión. Salvo que se indique lo contrario, los textos, el diseño y los elementos de marca de esta web pertenecen a KN990x.',
             'Cloudflare y Email Routing son marcas de Cloudflare, Inc. vuzon es un proyecto independiente, sin relación ni respaldo de Cloudflare.',
           ],
         },
@@ -555,7 +555,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'Código abierto',
           paragraphs: [
-            'La lógica de Email Routing y el panel de vuzon son el código abierto de KN990x/vuzon, con licencia Apache-2.0.',
+            'La lógica de Email Routing y el panel de vuzon son el código abierto de KN990x/vuzon, con licencia Apache-2.0. El código del propio servicio (apps/cloud) está en el mismo repositorio con la Functional Source License (FSL-1.1-ALv2).',
           ],
         },
         {

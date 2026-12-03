@@ -62,7 +62,7 @@ CF_API_TOKEN=cf_xxxxxxxxxxxxxxxx`,
     successCta: 'Self-hosting docs',
     openTitle: 'What is open',
     openText:
-      'The Cloudflare Email Routing logic, the panel and this self-hosted server are on GitHub under Apache-2.0. app.vuzon.cc runs those same packages, pinned to a commit of the public repository; only its own server — sign-in, sessions, domain purchase — is not open.',
+      'The Cloudflare Email Routing logic, the panel and this self-hosted server are on GitHub under Apache-2.0. app.vuzon.cc runs those same packages; its own server — sign-in, sessions, domain purchase — is in the same repository under the Functional Source License, and each version becomes Apache-2.0 two years after its release.',
     openStores: 'See what it stores.',
     openLinks: [
       { label: 'KN990x/vuzon', href: GITHUB_URL },
@@ -118,7 +118,7 @@ CF_API_TOKEN=cf_xxxxxxxxxxxxxxxx`,
     successCta: 'Docs del autoalojado',
     openTitle: 'Qué es abierto',
     openText:
-      'La lógica de Cloudflare Email Routing, el panel y este servidor autoalojado están en GitHub con licencia Apache-2.0. app.vuzon.cc usa esos mismos paquetes, fijados a un commit del repositorio público; solo su propio servidor (inicio de sesión, sesiones, compra de dominios) no es abierto.',
+      'La lógica de Cloudflare Email Routing, el panel y este servidor autoalojado están en GitHub con licencia Apache-2.0. app.vuzon.cc usa esos mismos paquetes; su propio servidor (inicio de sesión, sesiones, compra de dominios) está en el mismo repositorio con la Functional Source License, y cada versión pasa a Apache-2.0 dos años después de publicarse.',
     openStores: 'Mira qué guarda.',
     openLinks: [
       { label: 'KN990x/vuzon', href: GITHUB_URL },
@@ -276,7 +276,7 @@ const jsonLd = [
             />
           </div>
           <div class="success glass-strong" id="burst-box">
-            <canvas id="burst-canvas"></canvas>
+            <canvas id="burst-canvas" aria-hidden="true"></canvas>
             <div class="success-inner">
               <span class="success-icon"><Icon name="party-popper" size={28} /></span>
               <h3>{t.successTitle}</h3>
@@ -295,8 +295,8 @@ const jsonLd = [
           </div>
         </section>
 
-        {/* What is open and what is not, once, after the steps: honest on purpose — the
-             server of app.vuzon.cc (the hosted service) is private. */}
+        {/* What is open and under which license, once, after the steps: honest on purpose —
+             the server of app.vuzon.cc (apps/cloud) is source-available (FSL), not Apache-2.0. */}
         <section class="open" aria-labelledby="open" data-reveal>
           <div class="step-head">
             <span class="step-n"><Icon name="github" size={16} /></span>
