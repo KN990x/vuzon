@@ -29,21 +29,32 @@ language is remembered in `localStorage` and the landing redirects to it.
 ## Development
 
 ```bash
-pnpm install
-pnpm dev          # http://127.0.0.1:3040
+pnpm install      # from the repository root (one workspace, one lockfile)
+pnpm dev:site     # from the root, or `pnpm dev` here: http://127.0.0.1:3040
 ```
 
 ## Build & deploy
 
 `pnpm build` starts with `astro check`, so a change that fails it is never published.
-`pnpm check:all` adds the facts check: the numbers and labels the docs quote must match the
-hosted app's constants and catalogues, and the self-hosted facts must match the latest release.
+`pnpm check:all` adds oxlint, the facts check (the numbers and labels the docs quote must match
+the hosted app's constants and catalogues) and the links check over `dist/` (every internal link
+resolves, every doc is in the sidebar and both languages have the same pages).
+
+The self-hosted facts (version, `docker-compose.yml`, `.env.example`, token permissions) are read
+from the **latest stable release tag** (`v*` without a pre-release suffix), not from `main`, so the
+docs describe what users can install. A checkout without tags fails with a hint
+(`git fetch --tags`); after a release, deploy so the site picks the new tag up.
 
 ```bash
 pnpm build        # astro check + static output → dist/
 pnpm preview      # serve the build through wrangler on :3041
-pnpm check:all    # build + facts check
+pnpm check:all    # lint + build + facts and links checks
 ```
+
+There is no separate deployment: `dist/` is merged into the Worker of `apps/cloud`, which
+`pnpm run deploy:worker` publishes from the repository root. Every page is also checked by the
+end-to-end suite (`pnpm test:e2e` from the root): axe (WCAG 2.1 AA), no CSP violations and
+reciprocal `hreflang` links.
 
 ## Stack
 
@@ -54,9 +65,11 @@ pnpm check:all    # build + facts check
 - Served as static assets by the app's Worker (`apps/cloud`, deployed with `pnpm run deploy:worker`);
   `wrangler.jsonc` here is only for the local preview.
 
-The raster brand assets (`og.png`, `og-es.png`, `apple-touch-icon.png`, `icon-192.png`,
-`icon-512.png`) are rendered from `public/favicon.svg` by `scripts/brand-assets.ts`, by hand when
-the copy or the logo changes (it needs Playwright, which is not a dependency of this repo).
+The favicon and the PNG icons (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`) are
+byte-for-byte copies of the ones in `packages/panel/src/` (rendered there by
+`packages/panel/scripts/icons.mjs`); a guard test fails if they drift. Only the social cards
+(`og.png`, `og-es.png`) are rendered here, by `scripts/brand-assets.ts`, by hand when the copy or
+the logo changes (it needs Playwright, which is not a dependency of this repo).
 
 Content and design mirror the product: values shown (env vars, ports, the
 `docker-compose.yml`) are the real ones from this repository.

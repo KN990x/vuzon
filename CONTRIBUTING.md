@@ -23,7 +23,14 @@ corepack enable
 pnpm install
 ```
 
-This is a single **pnpm workspace** with two packages: the backend `@vuzon/server` in `src/server/` and the React + Vite SPA `@vuzon/web` in `src/web/`. There is **one root `pnpm-lock.yaml`**; `pnpm install` at the root installs both.
+This is a single **pnpm workspace** with **one root `pnpm-lock.yaml`**; `pnpm install` at the root installs everything:
+
+- `src/server/` (`@vuzon/server`) and `src/web/` (`@vuzon/web`): the self-hosted panel — the Express backend and the React + Vite SPA that wraps the panel UI.
+- `packages/core/` (`@vuzon/core`) and `packages/panel/` (`@vuzon/panel`): the Email Routing logic and the panel UI, shared by the self-hosted panel and the hosted service.
+- `apps/cloud/` (`@vuzon/cloud`): the hosted service at app.vuzon.cc — a Cloudflare Worker (Hono, D1, a Durable Object and a cron) plus its SPA. Licensed **FSL-1.1-ALv2**; everything else is Apache-2.0.
+- `apps/site/` (`@vuzon/site`): the static Astro website at vuzon.cc, served by the same Worker as the hosted service.
+
+The commands below are for the self-hosted panel; each app has its own README (`apps/cloud/README.md`, `apps/site/README.md`).
 
 ```bash
 pnpm run build    # builds the SPA (@vuzon/web) → src/web/dist
@@ -54,7 +61,9 @@ Only expose these ports on a trusted network — the Vite dev server has no auth
 - **Backend:** routes in `src/server/features/*/routes.js` (thin adapters over `@vuzon/core`); integrations in `src/server/platform/`; configuration in `src/server/config/`. Keep `src/server/server.js` as a thin entrypoint.
 - **Panel UI:** `packages/panel/src/` (`@vuzon/panel`) — the dashboard, its components, pure helpers in `lib/`, translations in `i18n/` and the theme tokens in `theme.css`. Keep business logic in `lib/` so it stays unit-testable.
 - **Self-hosted shell:** `src/web/src/` — login, setup, the account dialog and the session handling around the panel.
-- **Tests:** backend coverage in `src/server/tests/unit/` and `src/server/tests/integration/`; architecture guards in `src/server/tests/architecture/` (invariants no HTTP test can observe — not smoke checks); `packages/core/test/` (`node --test`); frontend tests in `packages/panel/src/**/*.test.ts` and `src/web/src/**/*.test.ts` (Vitest).
+- **Hosted service:** `apps/cloud/` — the Worker in `src/worker/` (OAuth sign-in, sessions, D1, multi-domain, domain purchases) and its SPA in `src/web/`. It reuses `@vuzon/core` and `@vuzon/panel`: never copy their logic or components into the app.
+- **Website:** `apps/site/` — pages, docs (MDX in `src/content/docs/`, English at the root and Spanish under `/es/`) and the facts the docs quote, which `scripts/facts-check.ts` compares with the code.
+- **Tests:** backend coverage in `src/server/tests/unit/` and `src/server/tests/integration/`; architecture guards in `src/server/tests/architecture/` (invariants no HTTP test can observe — not smoke checks); `packages/core/test/` (`node --test`); frontend tests in `packages/panel/src/**/*.test.ts` and `src/web/src/**/*.test.ts` (Vitest); the hosted service in `apps/cloud/test/` (Vitest on the Workers runtime) and the end-to-end suite for both hosts in `apps/cloud/e2e/` (Playwright).
 
 ## Code conventions
 
@@ -75,7 +84,7 @@ Before submitting a PR, on your machine:
 pnpm run check
 ```
 
-This runs the frontend build (TypeScript + Vite), syntax checks on `*.js` under `src/server`, ESLint (root) and oxlint (frontend), `node --test` (backend), and Vitest (frontend). See [Validation (details)](#validation-details) below for more context.
+This runs `check:selfhost` (the SPA build, ESLint and oxlint, the core and panel type checks, and every unit suite) and then `check:apps` (the website and the hosted service). See [Validation (details)](#validation-details) below for more context. Changes under `apps/*` or `packages/*` should also pass `pnpm run test:e2e`.
 
 If you changed the **Dockerfile**, **docker-compose**, or **server startup**, also run:
 
@@ -151,7 +160,10 @@ pnpm dev     # hot-reload development → http://localhost:5173
 Put credentials in a repo-root `.env` (see `.env.example`). The server loads it automatically when it is there.
 ### Validation details
 
-- `pnpm run check` executes the frontend build (TypeScript + Vite), syntax checks, ESLint + oxlint, `node --test`, and Vitest.
+- `pnpm run check` runs two halves:
+  - `check:selfhost`: the SPA build (TypeScript + Vite), ESLint (backend, `packages/`, scripts) and oxlint with `--deny-warnings` (the React packages share the root `.oxlintrc.json`), `tsc` over the JSDoc of `@vuzon/core` and over `@vuzon/panel`, then `pnpm test`, which runs the unit suites of core and server (`node --test`) and of panel and web (Vitest).
+  - `check:apps`: the website (oxlint, `astro check`, build, the facts and links checks) and the hosted service (types, `tsc`, oxlint, Vitest and a `wrangler deploy --dry-run`).
+- `pnpm run test:e2e` builds the website and runs the Playwright suite against both hosts of the Worker (the app, and every page of the website with axe and a CSP check).
 - `pnpm --filter @vuzon/panel run test:coverage` reports the panel's coverage (v8) over `src/lib` and `src/i18n` — the modules the suites actually target (`@vuzon/web` has the same script for the shell's `src/lib`). Screens and components are excluded on purpose: nothing tests them, and including them would report a number that describes the missing infrastructure rather than the covered code.
 - `.github/scripts/consumer-fixture.sh` installs `@vuzon/core` and `@vuzon/panel` from `pnpm pack` tarballs in a small app outside the workspace, then type-checks and builds it (CI runs it too). Run it after changing either package's `exports`, `files` or dependencies.
 - Container validation stays aligned with the same layout assumptions via `docker build -t vuzon-local .`.
@@ -159,14 +171,15 @@ Put credentials in a repo-root `.env` (see `.env.example`). The server loads it 
 
 ### Repository layout
 
-- Single **pnpm workspace** (`packages: [packages/*, src/server, src/web]`) with one root `pnpm-lock.yaml`. The root `package.json` is private and only orchestrates.
+- Single **pnpm workspace** (`packages: [packages/*, src/server, src/web, apps/*]`) with one root `pnpm-lock.yaml`. The root `package.json` is private and only orchestrates.
 - `src/server/`: `@vuzon/server` backend source split into `bootstrap/`, `features/`, `platform/`, and `config/`; entrypoint `server.js`.
 - `packages/core/`: `@vuzon/core` — Email Routing and Cloudflare logic shared by the server and other hosts, published as source (no build step).
 - `packages/panel/`: `@vuzon/panel` — the panel UI as TSX source; the host's Vite compiles it and its TypeScript checks it. A host imports `@vuzon/panel/theme.css` after Tailwind and points `@source` at the panel's sources.
 - `src/web/`: `@vuzon/web` — the self-hosted React + Vite SPA: the shell (`screens/` for login and setup, the account dialog, `lib/`) around `@vuzon/panel`.
-- The two packages carry the same version as the rest of the workspace (`pnpm run release:prep` bumps all five manifests).
+- The two packages carry the same version as the rest of the workspace (`pnpm run release:prep` bumps all five manifests). The apps have no version: the hosted service ships when it is deployed, and the website describes the latest release tag.
+- `apps/cloud/` and `apps/site/`: the hosted service and the website, one Cloudflare Worker between them.
 - `src/web/dist/`: generated SPA bundle and the only directory served by Express at runtime (not versioned).
-- `packages/core/src/email-routing/verified-status-cases.json`: data shared by the server and the panel — the truth table for "is this destination verified?". Backend and frontend each implement that predicate separately, and each has a test that runs the same table (`src/server/tests/architecture/verified-status-guard.test.js` and `packages/panel/src/lib/verification.test.ts`), so the two cannot drift. Add to it rather than forking the logic.
+- `packages/core/src/email-routing/verified-status-cases.json`: data shared by the server and the panel — the truth table for "is this destination verified?". Backend and frontend each implement that predicate separately, and each has a test that runs the same table (`src/server/tests/architecture/verified-status-guard.test.js` and `packages/panel/src/lib/verification.test.ts`), so the two cannot drift. Add to it rather than forking the logic. `rule-action-cases.json`, next to it, does the same for how a rule's actions are classified (`describeRuleActions` in core, `rules.ts` in the panel).
 - `docs/assets/`: images referenced by the README (not served by the app).
 
 #### The brand mark
@@ -175,14 +188,13 @@ The mailbox-on-amber-disc mark lives in three places, and they must stay identic
 
 | Where | What for |
 |---|---|
-| `src/web/public/favicon.svg` | Browser tab — the canonical copy |
+| `packages/panel/src/favicon.svg` | Browser tab — the canonical copy (`src/web/public/`, `apps/cloud/public/` and `apps/site/public/` each serve a byte-for-byte copy, and the PNG app icons are rendered from it with `packages/panel/scripts/icons.mjs`) |
 | `VuzonMark` in `packages/panel/src/components/primitives.tsx` | Header and login screen (inline SVG) |
 | `docs/assets/logo.svg` | README |
 
 All three are **vectors on purpose**: an architecture test asserts they share the same `d` attributes, so editing one without the others fails CI. Keep it that way — a raster copy could not be diffed and would silently drift, which is exactly how the favicon ended up in a different brand's palette.
 
 Colours come from the theme, never hardcoded twice: `VuzonMark` uses `currentColor` on `text-accent` plus `var(--color-ink)`, both defined in the `@theme` block of `packages/panel/src/theme.css`.
-- `src/server/shared/`: small cross-layer modules (for example Zod schemas consumed by both `config/` and `features/`). Keep it focused; avoid using it as a general dumping ground.
 - `src/server/tests/unit/` and `src/server/tests/integration/`: primary backend coverage. `src/server/tests/integration/server/app.test.js` doubles as the HTTP contract — it exercises every route, so update it whenever a route or payload changes.
 - `src/server/tests/architecture/`: invariants **no runtime test can observe**, not smoke checks. Alongside repository layout and version alignment it holds the guards for the four CSRF pillars, the KDF ordering in the credential routes, the setup revocation, the route-registration order for the catch-all, the server-side session age check, the password-policy mirror and the error-code/i18n pairing. A failure here is a real regression in something that cannot be caught by making a request — treat it as such, never as cosmetic.
 

@@ -18,6 +18,11 @@ pnpm --filter @vuzon/cloud run check
 pnpm test:e2e           # Playwright, against a fake Cloudflare; needs no secrets
 ```
 
+The Worker also serves the website: `vite build` merges `apps/site/dist` into its assets, so
+the website must be built first (`pnpm --filter @vuzon/site run build`). The root scripts
+(`pnpm run check`, `pnpm test:e2e`) already run them in that order; on a fresh clone, running this
+package's `check` on its own stops with a message saying so.
+
 Local secrets live in `.dev.vars` (never committed); `.dev.vars.example` lists them.
 
 ## Deployment
