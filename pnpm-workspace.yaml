@@ -7,6 +7,10 @@ packages:
 engineStrict: true
 strictPeerDependencies: true
 pmOnFail: error
+# Supply chain. pnpm 11 already holds back versions younger than 24 h (minimumReleaseAge);
+# this also refuses a version published with weaker trust evidence (no trusted publisher or
+# provenance) than an earlier one, which is what a hijacked maintainer token looks like.
+trustPolicy: no-downgrade
 allowBuilds:
   esbuild: true
   workerd: true
