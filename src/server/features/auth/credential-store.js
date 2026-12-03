@@ -4,6 +4,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { timingSafeStringEqual } from './safe-string-equal.js';
+import { writeFileAtomically } from '../../platform/storage/atomic-file.js';
 
 /**
  * The panel's own credentials, on disk.
@@ -23,8 +24,6 @@ const scrypt = promisify(crypto.scrypt);
 const AUTH_FILE_NAME = 'auth.json';
 const RECORD_VERSION = 1;
 
-/** Owner-only: the file is a password hash. */
-const FILE_MODE = 0o600;
 
 /**
  * Current KDF parameters. They are written into the record, so raising them later only
@@ -123,26 +122,7 @@ async function verifyPassword(password, record) {
  * @param {unknown} record
  */
 function writeRecordAtomically(filePath, record) {
-  // Unique temp name: a shared `${filePath}.tmp` let a second writer rmSync the file the
-  // first had just written, so its renameSync threw ENOENT. It also means a leftover .tmp
-  // from a crash is never reused, so its stale mode cannot apply to a new record.
-  const tmpPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-  const payload = `${JSON.stringify(record, null, 2)}\n`;
-
-  // Startup validates the data directory, so this only matters if the volume goes away
-  // underneath a running panel. Done here for the same reason session-epoch.js does it:
-  // all three writers into the data dir should fail or succeed the same way.
-  fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
-
-  try {
-    fs.writeFileSync(tmpPath, payload, { mode: FILE_MODE });
-    fs.chmodSync(tmpPath, FILE_MODE);
-    // rename() is atomic within a filesystem: readers see either the old file or the new
-    // one, never a half-written credential.
-    fs.renameSync(tmpPath, filePath);
-  } finally {
-    fs.rmSync(tmpPath, { force: true });
-  }
+  writeFileAtomically(filePath, `${JSON.stringify(record, null, 2)}\n`);
 }
 
 /**

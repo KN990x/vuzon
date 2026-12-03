@@ -1,8 +1,8 @@
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { SESSION_MAX_AGE_MS } from '../../platform/session/middleware.js';
+import { writeFileAtomically } from '../../platform/storage/atomic-file.js';
 
 /**
  * Session revocation mark.
@@ -22,7 +22,6 @@ import { SESSION_MAX_AGE_MS } from '../../platform/session/middleware.js';
  */
 
 const EPOCH_FILE_NAME = 'session-epoch';
-const FILE_MODE = 0o600;
 
 /** @type {number} */
 let revokedBefore = 0;
@@ -64,20 +63,7 @@ function readEpochFile(filePath) {
  * @param {number} value
  */
 function writeEpochFile(filePath, value) {
-  // Unique temp name: a shared `${filePath}.tmp` let a second writer rmSync the file the
-  // first had just written, so its renameSync threw ENOENT.
-  const tmpPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-  // Tests (and a first boot before anything else wrote here) may point at a data dir
-  // that exists for credentials but has not been mkdir'd yet when only the epoch is
-  // touched — create the parent the same way data-dir.js does for the volume root.
-  fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
-  try {
-    fs.writeFileSync(tmpPath, `${value}\n`, { mode: FILE_MODE });
-    fs.chmodSync(tmpPath, FILE_MODE);
-    fs.renameSync(tmpPath, filePath);
-  } finally {
-    fs.rmSync(tmpPath, { force: true });
-  }
+  writeFileAtomically(filePath, `${value}\n`);
 }
 
 /**

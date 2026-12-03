@@ -2,11 +2,10 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { resolveDataDir } from '../platform/storage/data-dir.js';
+import { withDurableTempFile } from '../platform/storage/atomic-file.js';
 
 const SECRET_FILE_NAME = 'session-secret';
 
-/** Owner-only: whoever reads this file can forge a logged-in cookie. */
-const FILE_MODE = 0o600;
 
 /**
  * @param {string} filePath
@@ -27,17 +26,10 @@ function readSecretFile(filePath) {
  * @param {string} filePath
  * @returns {string}
  */
+/** Owner-only (0600, via withDurableTempFile): whoever reads this file can forge a logged-in cookie. */
 function createSecretFile(filePath) {
   const secret = crypto.randomBytes(32).toString('hex');
-  // Unique temp name: a shared `${filePath}.tmp` let one process rmSync the file another
-  // had just written, so its renameSync threw ENOENT and aborted startup.
-  const tmpPath = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-  // Same reasoning as session-epoch.js and credential-store.js: the data dir is validated
-  // at startup, but all three writers into it should behave alike if it disappears later.
-  fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 });
-  try {
-    fs.writeFileSync(tmpPath, `${secret}\n`, { mode: FILE_MODE });
-    fs.chmodSync(tmpPath, FILE_MODE);
+  return withDurableTempFile(filePath, `${secret}\n`, (tmpPath) => {
     // link() is atomic AND fails with EEXIST instead of overwriting, unlike rename(): two
     // processes racing on a fresh data directory must end up with the SAME key, otherwise
     // the loser keeps signing cookies that the file on disk can no longer validate.
@@ -59,9 +51,7 @@ function createSecretFile(filePath) {
     }
     fs.renameSync(tmpPath, filePath);
     return secret;
-  } finally {
-    fs.rmSync(tmpPath, { force: true });
-  }
+  });
 }
 
 /**
