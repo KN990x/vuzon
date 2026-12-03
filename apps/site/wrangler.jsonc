@@ -1,21 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "vuzon-web",
+  // Local preview only (`pnpm preview`, port 3041). The website is deployed inside the app's Worker
+  // (apps/cloud, `pnpm run deploy:worker`), never from here: no routes, no workers.dev and no
+  // preview URLs, so even an accidental `wrangler deploy` reaches nothing (a repository test
+  // checks it).
+  "name": "vuzon-site-preview",
   "compatibility_date": "2026-07-23",
-  // Serve only through the custom domain (vuzon.cc).
-  // www is handled in Cloudflare DNS (CNAME) + Redirect Rule → apex.
-  // Disable the workers.dev route and preview URLs so deploys don't re-enable them.
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [
-    { "pattern": "vuzon.cc", "custom_domain": true }
-  ],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"
-  },
-  // Workers Logs: request logs on the dashboard (free tier quota), like the other product sites.
-  "observability": {
-    "enabled": true
   }
 }

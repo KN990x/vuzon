@@ -51,7 +51,8 @@ pnpm check:all    # build + facts check
 - Vanilla `<script>` islands for the canvas animations, toggles, scrollspy and
   copy buttons — no client framework at runtime.
 - Self-hosted fonts via `@fontsource` (Space Grotesk, JetBrains Mono).
-- Cloudflare Workers assets-only deploy (`wrangler.jsonc`).
+- Served as static assets by the app's Worker (`apps/cloud`, deployed with `pnpm run deploy:worker`);
+  `wrangler.jsonc` here is only for the local preview.
 
 The raster brand assets (`og.png`, `og-es.png`, `apple-touch-icon.png`, `icon-192.png`,
 `icon-512.png`) are rendered from `public/favicon.svg` by `scripts/brand-assets.ts`, by hand when
