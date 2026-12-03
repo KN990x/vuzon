@@ -118,6 +118,20 @@ test('credential-store: a record with an unexpected shape throws too', (t) => {
   assert.throws(() => createCredentialStore({ dataDir }), /expected shape/i);
 });
 
+test('credential-store: KDF parameters outside the bounds are refused, not run', async (t) => {
+  const dataDir = tempDataDir(t);
+  const store = createCredentialStore({ dataDir });
+  await store.save({ username: 'kn', password: PASSWORD });
+  const file = path.join(dataDir, 'auth.json');
+  const record = JSON.parse(fs.readFileSync(file, 'utf8'));
+
+  // N = 2^24 with r = 8 asks scrypt for 2 GiB on every sign-in attempt.
+  for (const password of [{ ...record.password, N: 2 ** 24 }, { ...record.password, N: 3000 }, { ...record.password, r: 64 }]) {
+    fs.writeFileSync(file, JSON.stringify({ ...record, password }));
+    assert.throws(() => createCredentialStore({ dataDir }), /expected shape/i);
+  }
+});
+
 test('credential-store: the username is trimmed on save, like the schema does', async (t) => {
   const store = createCredentialStore({ dataDir: tempDataDir(t) });
   await store.save({ username: '  kn  ', password: PASSWORD });

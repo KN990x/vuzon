@@ -50,15 +50,23 @@ function maxmemFor({ N, r }) {
   return 128 * N * r * 2;
 }
 
+/**
+ * Bounds on the KDF parameters read back from `auth.json`. They travel in the file so they can
+ * be raised without a migration, which also means a tampered or corrupted file could ask for
+ * an N that allocates gigabytes on every sign-in attempt. Generous on purpose (16× today's
+ * cost): a file outside them is refused like any other unreadable record.
+ */
+const MAX_SCRYPT_MEMORY_BYTES = 512 * 1024 * 1024;
+
 const passwordRecordSchema = z.object({
   algo: z.literal('scrypt'),
-  N: z.number().int().positive(),
-  r: z.number().int().positive(),
-  p: z.number().int().positive(),
-  keylen: z.number().int().positive(),
+  N: z.number().int().min(2 ** 10).max(2 ** 20).refine((n) => (n & (n - 1)) === 0, 'N must be a power of two'),
+  r: z.number().int().min(1).max(32),
+  p: z.number().int().min(1).max(16),
+  keylen: z.number().int().min(16).max(128),
   salt: z.string().min(1),
   hash: z.string().min(1),
-});
+}).refine((params) => maxmemFor(params) <= MAX_SCRYPT_MEMORY_BYTES, 'scrypt parameters need too much memory');
 
 const authRecordSchema = z.object({
   version: z.literal(RECORD_VERSION),
