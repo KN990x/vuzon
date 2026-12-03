@@ -12,8 +12,8 @@ import { pillButtonClass } from './primitives';
  * router, so there is nowhere to fall back to except a retry.
  *
  * It is a class because that is still the only way to catch a render error in React.
- * `contextType` is how a class reads the translator: the copy is the same pair of keys the
- * session-check failure already uses, so this adds no new strings to either catalogue.
+ * `contextType` is how a class reads the translator. Its own message (`app.renderFailed`): the
+ * session-check one blamed the connection to the server, which is not what went wrong here.
  */
 interface ErrorBoundaryState {
   failed: boolean;
@@ -43,9 +43,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
     const { t } = this.context;
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-ink px-6 font-sans text-cream">
-        <h1 className="sr-only">{t('app.sessionCheckFailed')}</h1>
+        <h1 className="sr-only">{t('app.renderFailed')}</h1>
         <p role="alert" className="m-0 text-center font-mono text-[13px] text-cream/70">
-          {t('app.sessionCheckFailed')}
+          {t('app.renderFailed')}
         </p>
         {/* A full reload, not `setState({ failed: false })`: the state that produced the
             bad render is still there, so re-rendering the same tree would just throw

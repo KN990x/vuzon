@@ -7,6 +7,7 @@ import type { Messages } from './en';
 export const es = {
   'app.loading': 'Cargando…',
   'app.sessionCheckFailed': 'No se pudo comprobar la sesión. Revisa la conexión con el servidor.',
+  'app.renderFailed': 'Algo ha fallado en esta pantalla. Recarga para continuar.',
   'app.retry': 'Reintentar',
   'app.skipToContent': 'Saltar al contenido',
 

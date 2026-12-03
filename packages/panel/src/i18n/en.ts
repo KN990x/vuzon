@@ -11,6 +11,7 @@
 export const en = {
   'app.loading': 'Loading…',
   'app.sessionCheckFailed': 'Could not check the session. Check the connection to the server.',
+  'app.renderFailed': 'Something went wrong on this screen. Reload to continue.',
   'app.retry': 'Retry',
   'app.skipToContent': 'Skip to content',
 
