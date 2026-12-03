@@ -17,19 +17,17 @@ import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
-import { getTokenCrypto, type TokenAad } from '../crypto/token-crypto'
+import { getTokenCrypto } from '../crypto/token-crypto'
 import { randomToken, sha256Hex } from '../lib/encoding'
 import { logEvent } from '../lib/log'
 import { clientIp } from '../lib/rate-limit'
 import { turnstileSiteKey, verifyTurnstile } from '../lib/turnstile'
-import { authorizeUrl, createPkce, exchangeCode, fetchSubject, parseScopes, revokeToken, type TokenSet } from '../oauth/client'
+import { authorizeUrl, createPkce, exchangeCode, fetchSubject, parseScopes, revokeToken } from '../oauth/client'
 import { connectionOf } from '../cf/connection'
 import {
-  CALLBACK_PATH,
   LOGIN_SCOPES,
   OAUTH_STATE_TTL_MS,
   RECONNECT_KEEPS_SCOPES,
-  REGISTRAR_SCOPE,
   REGISTRAR_UPGRADE_SCOPES,
   REQUIRED_SCOPES,
 } from '../oauth/config'
@@ -37,37 +35,9 @@ import { safeReturnTo } from '../oauth/return-to'
 import type { AppEnv } from '../types'
 import { audit } from './audit'
 import { clearSessionCookie, createSession, readSessionCookie, revokeSession, setSessionCookie, validateSession } from './sessions'
-
-export const OAUTH_COOKIE = 'vuzon_oauth'
-
-/**
- * Reasons the SPA knows how to show (`auth_error`). `challenge`: Turnstile (enabled) did not pass;
- * `rate_limited`: set by `ipRateLimit` on the /auth routes; `mismatch`: reconnected with a different
- * Cloudflare account than the session's (accounts are never mixed: nothing changes).
- */
-export type AuthErrorReason = 'access_denied' | 'state' | 'scopes' | 'failed' | 'disabled' | 'challenge' | 'rate_limited' | 'mismatch'
-
-/** How an upgrade ended (`?upgrade=` on the way back to the SPA). */
-export type UpgradeResult = 'granted' | 'denied' | 'scopes' | 'cancelled' | 'mismatch' | 'failed'
-
-/** Where a Registrar upgrade returns unless told otherwise: the purchase screen. */
-export const UPGRADE_DEFAULT_RETURN = '/buy'
-
-const stateAad = (stateId: string): TokenAad => ({ table: 'oauth_states', rowId: stateId, userId: '-', field: 'verifier' })
-const connectionAad = (connectionId: string, userId: string, field: 'access_token' | 'refresh_token'): TokenAad => ({
-  table: 'cf_connections',
-  rowId: connectionId,
-  userId,
-  field,
-})
-
-function redirectUri(c: Context<AppEnv>): string {
-  return `${new URL(c.req.url).origin}${CALLBACK_PATH}`
-}
-
-function fail(c: Context<AppEnv>, reason: AuthErrorReason) {
-  return c.redirect(`/?auth_error=${reason}`, 302)
-}
+import { revokeAll, saveConnection, upsertUser } from './connection-store'
+import { fail, OAUTH_COOKIE, redirectUri, stateAad, type PendingState } from './flow'
+import { finishUpgrade, UPGRADE_DEFAULT_RETURN } from './upgrade'
 
 export const auth = new Hono<AppEnv>()
 
@@ -229,149 +199,8 @@ async function callback(c: Context<AppEnv>) {
   return c.redirect(pending.return_to ?? '/', 302)
 }
 
-type PendingState = { id: string; purpose: string; user_id: string | null; verifier_enc: string; return_to: string | null; expires_at: number }
-
-/** `return_to` (relative, already validated) with `?upgrade=<result>`. */
-function withUpgradeResult(returnTo: string | null, result: UpgradeResult): string {
-  const url = new URL(returnTo ?? UPGRADE_DEFAULT_RETURN, 'https://app.invalid')
-  url.searchParams.set('upgrade', result)
-  return `${url.pathname}${url.search}${url.hash}`
-}
-
-/**
- * Return from an upgrade: same session that requested it and same Cloudflare person (`sub`). If the
- * user unticked something required, the previous connection stays and the new token is revoked.
- * If they only unticked Registrar, the connection is updated (new tokens) and the SPA explains it.
- */
-async function finishUpgrade(c: Context<AppEnv>, pending: PendingState) {
-  const back = (result: UpgradeResult) => {
-    c.header('cache-control', 'no-store')
-    return c.redirect(withUpgradeResult(pending.return_to, result), 302)
-  }
-  const session = await validateSession(c.env.DB, readSessionCookie(c))
-  if (!session || !pending.user_id || session.userId !== pending.user_id) return fail(c, 'state')
-  const userId = session.userId
-
-  const error = c.req.query('error')
-  if (error) return back(error === 'access_denied' ? 'cancelled' : 'failed')
-  const code = c.req.query('code')
-  if (!code) return back('failed')
-
-  const tokenCrypto = await getTokenCrypto(c.env.TOKEN_ENC_KEYS)
-  const verifier = await tokenCrypto.decrypt(pending.verifier_enc, stateAad(pending.id))
-  const exchange = await exchangeCode(c.env, { code, verifier, redirectUri: redirectUri(c) })
-  if (!exchange.ok) return back('failed')
-  const { tokens } = exchange
-  const grantedRaw = tokens.scope ?? c.req.query('scope') ?? null
-  if (grantedRaw === null) {
-    // Without knowing what was granted we cannot tell whether Registrar is there: leave the connection alone.
-    c.executionCtx.waitUntil(revokeAll(c.env, tokens))
-    return back('failed')
-  }
-  const granted = parseScopes(grantedRaw)
-
-  const sub = await fetchSubject(c.env, tokens.accessToken)
-  const user = await c.env.DB.prepare('SELECT cf_user_id FROM users WHERE id = ?1').bind(userId).first<{ cf_user_id: string }>()
-  if (!sub || !user || user.cf_user_id !== sub) {
-    // Another Cloudflare account (another tab, another dashboard session): never mixed.
-    c.executionCtx.waitUntil(revokeAll(c.env, tokens))
-    await audit(c.env.DB, { userId, action: 'auth.upgrade', outcome: 'denied' })
-    return back(sub ? 'mismatch' : 'failed')
-  }
-  if (REQUIRED_SCOPES.some((scope) => !granted.includes(scope))) {
-    c.executionCtx.waitUntil(revokeAll(c.env, tokens))
-    return back('scopes')
-  }
-
-  const previousRefresh = await saveConnection(c.env, userId, tokens, granted)
-  if (previousRefresh) c.executionCtx.waitUntil(revokeToken(c.env, previousRefresh, 'refresh_token'))
-  const hasRegistrar = granted.includes(REGISTRAR_SCOPE)
-  await audit(c.env.DB, { userId, action: 'auth.upgrade', outcome: hasRegistrar ? 'ok' : 'denied' })
-  return back(hasRegistrar ? 'granted' : 'denied')
-}
-
 auth.post('/logout', async (c) => {
   await revokeSession(c.env.DB, readSessionCookie(c))
   clearSessionCookie(c)
   return c.json({ ok: true })
 })
-
-async function revokeAll(env: Env, tokens: TokenSet): Promise<void> {
-  await Promise.all([
-    revokeToken(env, tokens.accessToken, 'access_token'),
-    tokens.refreshToken ? revokeToken(env, tokens.refreshToken, 'refresh_token') : Promise.resolve(true),
-  ])
-}
-
-async function upsertUser(db: D1Database, sub: string): Promise<{ id: string; status: string }> {
-  const now = Date.now()
-  // A single step: two concurrent callbacks for the same new user do not collide on the UNIQUE.
-  const row = await db
-    .prepare(
-      `INSERT INTO users (id, cf_user_id, created_at, updated_at, last_login_at) VALUES (?1, ?2, ?3, ?3, ?3)
-       ON CONFLICT (cf_user_id) DO UPDATE SET updated_at = ?3, last_login_at = ?3
-       RETURNING id, status`,
-    )
-    .bind(crypto.randomUUID(), sub, now)
-    .first<{ id: string; status: string }>()
-  if (!row) throw new Error('users upsert returned no row')
-  return row
-}
-
-/**
- * Stores the encrypted tokens in the user's connection (one per user) and marks it active.
- * Returns the previous refresh token, if any, so it can be revoked.
- */
-async function saveConnection(env: Env, userId: string, tokens: TokenSet, granted: string[], retried = false): Promise<string | null> {
-  const tokenCrypto = await getTokenCrypto(env.TOKEN_ENC_KEYS)
-  const now = Date.now()
-  const existing = await env.DB.prepare('SELECT id, refresh_token_enc FROM cf_connections WHERE user_id = ?1')
-    .bind(userId)
-    .first<{ id: string; refresh_token_enc: string | null }>()
-  const connectionId = existing?.id ?? crypto.randomUUID()
-  const accessEnc = await tokenCrypto.encrypt(tokens.accessToken, connectionAad(connectionId, userId, 'access_token'))
-  const refreshEnc = tokens.refreshToken ? await tokenCrypto.encrypt(tokens.refreshToken, connectionAad(connectionId, userId, 'refresh_token')) : null
-  const values = [
-    granted.join(' '),
-    granted.includes(REGISTRAR_SCOPE) ? 1 : 0,
-    accessEnc,
-    refreshEnc,
-    now + tokens.expiresIn * 1000,
-    tokens.refreshExpiresIn ? now + tokens.refreshExpiresIn * 1000 : null,
-    tokenCrypto.currentKeyId,
-    now,
-  ]
-
-  if (existing) {
-    // `generation + 1`: an in-flight broker refresh with the old generation does not overwrite this.
-    await env.DB.prepare(
-      `UPDATE cf_connections SET granted_scopes = ?2, has_registrar = ?3, access_token_enc = ?4, refresh_token_enc = ?5,
-         access_expires_at = ?6, refresh_expires_at = ?7, key_id = ?8, status = 'active', generation = generation + 1, updated_at = ?9
-       WHERE id = ?1`,
-    )
-      .bind(connectionId, ...values)
-      .run()
-    if (!existing.refresh_token_enc) return null
-    try {
-      return await tokenCrypto.decrypt(existing.refresh_token_enc, connectionAad(connectionId, userId, 'refresh_token'))
-    } catch {
-      return null
-    }
-  }
-
-  try {
-    await env.DB.prepare(
-      `INSERT INTO cf_connections (id, user_id, granted_scopes, has_registrar, access_token_enc, refresh_token_enc,
-         access_expires_at, refresh_expires_at, key_id, status, created_at, updated_at)
-       VALUES (?1, ?10, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'active', ?9, ?9)`,
-    )
-      .bind(connectionId, ...values, userId)
-      .run()
-  } catch (error) {
-    // @change Two first sign-ins racing: the loser hits UNIQUE(user_id) and goes again through the UPDATE
-    // path (the tokens are encrypted with the row id in their AAD, so the row id must be the stored one).
-    if (!retried && /UNIQUE/i.test(String(error))) return saveConnection(env, userId, tokens, granted, true)
-    throw error
-  }
-  return null
-}
