@@ -9,7 +9,8 @@
 //   4. Records the rollback points: the D1 Time Travel bookmark and the live Worker version.
 //   5. Applies the remote D1 migrations (always backward compatible: expand, then contract).
 //   6. `wrangler deploy`, then the production smoke test.
-//   7. Writes `<git-common-dir>/deploy/last.json` and prints how to roll back.
+//   7. Writes `<git-common-dir>/deploy/last.json` (before the smoke test, with its outcome after)
+//      and prints how to roll back.
 //
 // Usage: pnpm run deploy:worker [--force]   (--force: even if that commit is already the last deploy)
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -82,8 +83,10 @@ read('git', ['fetch', 'origin', 'main', '--quiet'], root)
 const sha = read('git', ['rev-parse', 'origin/main'], root)
 const short = sha.slice(0, 7)
 
-const last = existsSync(recordFile) ? (JSON.parse(readFileSync(recordFile, 'utf8')) as { sha?: string; date?: string }) : null
-if (last?.sha === sha && !force) {
+type DeployRecord = { sha?: string; date?: string; smoke?: 'pending' | 'passed' | 'failed' }
+const last = existsSync(recordFile) ? (JSON.parse(readFileSync(recordFile, 'utf8')) as DeployRecord) : null
+// A deploy whose smoke test failed (or never finished) is not "done": running again retries it.
+if (last?.sha === sha && (last.smoke ?? 'passed') === 'passed' && !force) {
   log(`origin/main (${short}) is already deployed (${last.date}). Nothing to do (--force to repeat).`)
   process.exit(0)
 }
@@ -137,18 +140,27 @@ const app = path.join(worktree, 'apps', 'cloud')
   }
   const version = liveVersion(app)
 
-  // Record before the smoke test: if it fails, the record still says what is live and how to go back.
-  mkdirSync(path.dirname(recordFile), { recursive: true })
-  writeFileSync(recordFile, `${JSON.stringify({ sha, date: new Date().toISOString(), version, previousVersion, bookmark }, null, 2)}\n`)
+  // Recorded before the smoke test (it says what is live and how to go back even if the smoke test
+  // dies midway), then again with its outcome.
+  const record = (smoke: DeployRecord['smoke']) => {
+    mkdirSync(path.dirname(recordFile), { recursive: true })
+    writeFileSync(recordFile, `${JSON.stringify({ sha, date: new Date().toISOString(), version, previousVersion, bookmark, smoke }, null, 2)}\n`)
+  }
+  record('pending')
 
+  // The Worker first: migrations are backward compatible, so the previous version runs on the new
+  // schema. Restoring D1 is the last resort: it throws away everything written since the bookmark.
   const rollback = [
-    previousVersion ? `    Worker: cd apps/cloud && pnpm exec wrangler rollback ${previousVersion} --env=` : '    Worker: previous version unknown (wrangler deployments list --env=)',
-    `    D1:     cd apps/cloud && pnpm exec wrangler d1 time-travel restore ${DATABASE} --bookmark=${bookmark}`,
+    previousVersion ? `    1. Worker: cd apps/cloud && pnpm exec wrangler rollback ${previousVersion} --env=` : '    1. Worker: previous version unknown (wrangler deployments list --env=)',
+    `    2. Only if the data is damaged, D1: cd apps/cloud && pnpm exec wrangler d1 time-travel restore ${DATABASE} --bookmark=${bookmark}`,
+    '       ⚠ This discards every write since the bookmark: sign-ins, sessions, zones and domain purchases.',
   ].join('\n')
 
   if (!step('node', ['scripts/prod-smoke.ts'], app)) {
+    record('failed')
     fail(`the production smoke test failed after deploying ${short}. To roll back:\n${rollback}`)
   }
+  record('passed')
 
   log(`✅ origin/main ${short} deployed (version ${version ?? 'unknown'}). Record: ${recordFile}`)
   log(`To roll back:\n${rollback}`)

@@ -6,7 +6,7 @@
 // `--dry-run`), but this guard does not take that for granted:
 //   - fails if the assets (`dist/client`) contain a `.dev.vars*` or `.env*` file;
 //   - fails if `.assetsignore` stops excluding `.dev.vars`;
-//   - with `--strip` (used by `deploy:main` before deploying), deletes the `.dev.vars*` files in `dist/`.
+//   - with `--strip` (used by `scripts/deploy.ts` before deploying), deletes the `.dev.vars*` files in `dist/`.
 // It never reads the contents of any secrets file: it only looks at names.
 //
 // Usage: node scripts/build-guard.ts [--strip]
