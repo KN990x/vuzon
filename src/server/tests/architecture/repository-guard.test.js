@@ -65,6 +65,14 @@ test('package: release-prep bumps exactly the manifests the version test checks'
   assert.deepEqual(bumped, MANIFESTS.map((segments) => segments.join('/')).sort());
 });
 
+test('package: no manifest defines a "deploy" script', () => {
+  // `pnpm --filter @vuzon/server deploy` in the Dockerfile is pnpm's built-in deploy command, but a
+  // script named "deploy" in the workspace shadows it and the image build fails.
+  for (const segments of [...MANIFESTS, ['apps', 'cloud', 'package.json'], ['apps', 'site', 'package.json']]) {
+    assert.equal(readJsonFile(repoRoot, ...segments).scripts?.deploy, undefined, `${segments.join('/')} scripts.deploy`);
+  }
+});
+
 test('package: the Node engine constraint does not drift between the manifests', () => {
   const root = readJsonFile(repoRoot, 'package.json');
 

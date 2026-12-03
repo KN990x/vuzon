@@ -22,7 +22,7 @@ Local secrets live in `.dev.vars` (never committed); `.dev.vars.example` lists t
 
 ## Deployment
 
-Only by hand, with `pnpm run deploy` from the repository root: it deploys `origin/main` once
+Only by hand, with `pnpm run deploy:worker` from the repository root: it deploys `origin/main` once
 both workflows have passed on that commit, from a clean checkout, after recording a D1 Time
 Travel bookmark and the live Worker version, and finishes with a production smoke test. It
 prints the rollback commands.

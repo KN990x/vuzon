@@ -1,4 +1,4 @@
-// `pnpm run deploy` (from the repository root): deploys `origin/main` to the production Worker.
+// `pnpm run deploy:worker` (from the repository root): deploys `origin/main` to the production Worker.
 // It is the only way to deploy; there is no token in CI.
 //
 //   1. Refuses unless both workflows (CI and Apps) passed on that exact commit.
@@ -10,7 +10,7 @@
 //   6. `wrangler deploy`, then the production smoke test.
 //   7. Writes `<git-common-dir>/deploy/last.json` and prints how to roll back.
 //
-// Usage: pnpm run deploy [--force]   (--force: even if that commit is already the last deploy)
+// Usage: pnpm run deploy:worker [--force]   (--force: even if that commit is already the last deploy)
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -128,10 +128,10 @@ const app = path.join(worktree, 'apps', 'cloud')
   // --- 5 and 6. Migrations, deploy, smoke test
 
   if (!step('pnpm', ['exec', 'wrangler', 'd1', 'migrations', 'apply', 'DB', '--env=', '--remote'], app)) {
-    fail('the remote D1 migrations failed: production still runs the previous version. Fix it and rerun `pnpm run deploy`.')
+    fail('the remote D1 migrations failed: production still runs the previous version. Fix it and rerun `pnpm run deploy:worker`.')
   }
   if (!step('pnpm', ['exec', 'wrangler', 'deploy', '--env='], app)) {
-    fail('`wrangler deploy` failed (the migrations are applied; they are backward compatible). Rerun `pnpm run deploy`.')
+    fail('`wrangler deploy` failed (the migrations are applied; they are backward compatible). Rerun `pnpm run deploy:worker`.')
   }
   const version = liveVersion(app)
 
