@@ -51,7 +51,7 @@ const copy = {
         icon: 'arrow-right' as const,
         name: 'Forward',
         desc: 'Deliver to any verified inbox',
-        example: 'hello@ → carlos@gmail.com',
+        example: 'hello@ → carlos@example.com',
         tone: 'ok',
       },
       {
@@ -112,7 +112,7 @@ const copy = {
         icon: 'arrow-right' as const,
         name: 'Reenviar',
         desc: 'Entregar en cualquier buzón verificado',
-        example: 'hola@ → carlos@gmail.com',
+        example: 'hola@ → carlos@example.com',
         tone: 'ok',
       },
       {
@@ -153,31 +153,31 @@ const fallbackDomain = ui[locale].demoDomainFallback;
 const aliases =
   locale === 'es'
     ? [
-        { local: 'hola', to: 'carlos@gmail.com', on: true },
-        { local: 'facturas', to: 'carlos@gmail.com', on: true },
-        { local: 'amazon', to: 'compras@proton.me', on: true },
-        { local: 'newsletter', to: 'compras@proton.me', on: false },
-        { local: 'soporte', to: 'carlos@gmail.com', on: true },
+        { local: 'hola', to: 'carlos@example.com', on: true },
+        { local: 'facturas', to: 'carlos@example.com', on: true },
+        { local: 'amazon', to: 'compras@example.net', on: true },
+        { local: 'newsletter', to: 'compras@example.net', on: false },
+        { local: 'soporte', to: 'carlos@example.com', on: true },
       ]
     : [
-        { local: 'hello', to: 'carlos@gmail.com', on: true },
-        { local: 'invoices', to: 'carlos@gmail.com', on: true },
-        { local: 'amazon', to: 'shopping@proton.me', on: true },
-        { local: 'newsletter', to: 'shopping@proton.me', on: false },
-        { local: 'support', to: 'carlos@gmail.com', on: true },
+        { local: 'hello', to: 'carlos@example.com', on: true },
+        { local: 'invoices', to: 'carlos@example.com', on: true },
+        { local: 'amazon', to: 'shopping@example.net', on: true },
+        { local: 'newsletter', to: 'shopping@example.net', on: false },
+        { local: 'support', to: 'carlos@example.com', on: true },
       ];
 
 const destinations =
   locale === 'es'
     ? [
-        { email: 'carlos@gmail.com', verified: true },
-        { email: 'compras@proton.me', verified: true },
-        { email: 'lectura@proton.me', verified: false },
+        { email: 'carlos@example.com', verified: true },
+        { email: 'compras@example.net', verified: true },
+        { email: 'lectura@example.net', verified: false },
       ]
     : [
-        { email: 'carlos@gmail.com', verified: true },
-        { email: 'shopping@proton.me', verified: true },
-        { email: 'reading@proton.me', verified: false },
+        { email: 'carlos@example.com', verified: true },
+        { email: 'shopping@example.net', verified: true },
+        { email: 'reading@example.net', verified: false },
       ];
 
 const verifiedEmails = destinations.filter((d) => d.verified).map((d) => d.email);
@@ -372,7 +372,7 @@ const initialCount = (aliases.length === 1 ? t.countOne : t.countOther).replace(
           <p class="sg-text">{t.catchallText}</p>
           <div class="ca-dest" id="ca-dest">
             <Icon name="arrow-right" size={13} style="flex: none" />
-            carlos@gmail.com
+            carlos@example.com
           </div>
         </section>
 
