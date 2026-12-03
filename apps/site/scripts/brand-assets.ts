@@ -53,7 +53,12 @@ const copy = {
 } as const;
 
 const favicon = await readFile(pub('favicon.svg'), 'utf8');
-const mark = favicon.replace(/<!--[\s\S]*?-->/g, '');
+// Until nothing changes: one pass could leave a comment rebuilt from the pieces of two.
+let mark = favicon;
+for (let previous = ''; previous !== mark; ) {
+  previous = mark;
+  mark = mark.replace(/<!--[\s\S]*?-->/g, '');
+}
 
 function ogHtml(lang: keyof typeof copy): string {
   const t = copy[lang];

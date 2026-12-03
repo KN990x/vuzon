@@ -59,7 +59,9 @@ const segment = (id: string) => encodeURIComponent(id);
  * the self-hosted server.
  */
 export function createHttpPanelApi({ base = '/api' }: { base?: string } = {}): PanelApi {
-  const root = base.replace(/\/+$/, '');
+  // Trailing slashes off, without a regex (a `/+$` pattern backtracks on long runs of `/`).
+  let root = base;
+  while (root.endsWith('/')) root = root.slice(0, -1);
   return {
     listRules: async () => asList<Rule>(await apiRequest(`${root}/rules`)),
     listAddresses: async () => asList<Destination>(await apiRequest(`${root}/addresses`)),

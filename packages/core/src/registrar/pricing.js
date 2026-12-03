@@ -42,7 +42,11 @@ export function normalizePrice(amount, currency) {
   }
   const exponent = currencyExponent(currency);
   const whole = match[1].replace(/^0+(?=\d)/, '');
-  const fraction = (match[2] ?? '').replace(/0+$/, '');
+  // Trailing zeros off, without a regex (a `0+$` pattern backtracks on long runs of zeros).
+  let fraction = match[2] ?? '';
+  while (fraction.endsWith('0')) {
+    fraction = fraction.slice(0, -1);
+  }
   if (fraction.length > exponent) {
     return null;
   }
