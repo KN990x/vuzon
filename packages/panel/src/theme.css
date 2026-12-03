@@ -202,7 +202,8 @@ textarea:focus-visible {
  * the panel's own tokens, at the same weight as the © line opposite it: mono 11px, cream,
  * with the brand's warmth showing only in the cup and on hover.
  */
-.kofi-trigger {
+/* Footer pills: the GitHub link and the Ko-fi button share the shape; Ko-fi keeps the accent. */
+.footer-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -219,6 +220,12 @@ textarea:focus-visible {
     color 0.2s ease,
     border-color 0.2s ease,
     background-color 0.2s ease;
+}
+
+.footer-pill:hover,
+.footer-pill:focus-visible {
+  border-color: rgba(244, 239, 230, 0.3);
+  color: var(--color-cream);
 }
 
 .kofi-trigger svg {
@@ -347,7 +354,9 @@ textarea:focus-visible {
 /* Header dropdown menus: same blur + rim as .glass-header, with a denser fill so
    list items stay readable over scrolling dashboard content. */
 .glass-menu {
-  background: rgba(17, 17, 17, 0.88);
+  /* Nearly opaque: inside the `.glass` header a nested backdrop-filter has nothing behind it
+     to blur, so at 0.88 the page showed through the menus (KN-255). */
+  background: rgba(17, 17, 17, 0.97);
   backdrop-filter: blur(24px);
 }
 

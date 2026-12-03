@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n/context';
+import { GitHubIcon } from './primitives';
 
 /**
  * Ko-fi cup (heart steam + mug). Inlined because CSP is `img-src 'self' data:` —
@@ -41,7 +42,11 @@ interface FooterProps {
 }
 
 /**
- * Discreet footer: authorship and a Ko-fi support control.
+ * Discreet footer: authorship, the link to the source code and a Ko-fi support control.
+ *
+ * GitHub used to be an icon button in the header. It moved here, next to Ko-fi, because
+ * both are about the project rather than about the user's mail, and the header has to fit
+ * a 390 px phone (KN-255).
  *
  * The control used to be a local recreation of Ko-fi's Widget_2 badge (cup + CTA +
  * #29abe0) linking out to their page. It now opens the widget in a modal (KofiDialog),
@@ -70,16 +75,28 @@ export function Footer({ onOpenSupport }: FooterProps) {
           KN990x
         </a>
       </p>
-      <button
-        type="button"
-        onClick={onOpenSupport}
-        aria-haspopup="dialog"
-        aria-label={t('footer.kofi.aria')}
-        className="kofi-trigger"
-      >
-        <KofiCupIcon />
-        {t('footer.kofi')}
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <a
+          href="https://github.com/KN990x/vuzon"
+          target="_blank"
+          rel="noreferrer"
+          aria-label={t('footer.github.aria')}
+          className="footer-pill"
+        >
+          <GitHubIcon size={13} />
+          {t('footer.github')}
+        </a>
+        <button
+          type="button"
+          onClick={onOpenSupport}
+          aria-haspopup="dialog"
+          aria-label={t('footer.kofi.aria')}
+          className="footer-pill kofi-trigger"
+        >
+          <KofiCupIcon />
+          {t('footer.kofi')}
+        </button>
+      </div>
     </footer>
   );
 }

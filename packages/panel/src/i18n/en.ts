@@ -200,6 +200,8 @@ export const en = {
   // invitation, and a button that reads like a link owes a screen reader the difference.
   'footer.kofi': 'Buy me a coffee',
   'footer.kofi.aria': 'Buy me a coffee on Ko-fi (opens a dialog)',
+  'footer.github': 'GitHub',
+  'footer.github.aria': 'vuzon source code on GitHub (opens in a new tab)',
 
   // Ko-fi support dialog.
   'kofi.title': 'Support vuzon',

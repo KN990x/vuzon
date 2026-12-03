@@ -189,6 +189,8 @@ export const es = {
 
   'footer.kofi': 'Invítame a un café',
   'footer.kofi.aria': 'Invítame a un café en Ko-fi (abre un diálogo)',
+  'footer.github': 'GitHub',
+  'footer.github.aria': 'Código fuente de vuzon en GitHub (se abre en otra pestaña)',
 
   'kofi.title': 'Apoya vuzon',
   'kofi.subtitle': 'Ko-fi gestiona el pago; este panel no envía nada.',

@@ -52,10 +52,11 @@ export interface PanelProfile {
 
 /**
  * Host-owned pieces of the Dashboard chrome. Both are optional; without them the header
- * shows only refresh, GitHub and language.
+ * shows only refresh and the language menu (the GitHub link lives in the footer).
  *
  * - `headerStart`: rendered right after the logo (a zone switcher, for instance).
- * - `accountMenuItems`: the account menu's entries, in order. No items, no menu.
+ * - `accountMenuItems`: the account menu's entries, in order. No items, no menu; with a
+ *   menu, the language moves inside it, above these entries.
  */
 export interface DashboardSlots {
   headerStart?: ReactNode;
