@@ -72,7 +72,8 @@ test('package: the Node engine constraint does not drift between the manifests',
   // copies it into /prod as the ENTIRE manifest of the runtime bundle. Declared only at the
   // root, the constraint was checked at install time in this workspace and then vanished —
   // a derived image on node:20 crashed at runtime instead of refusing to install.
-  for (const segments of MANIFESTS) {
+  // The apps carry no version (release-prep leaves them alone) but run on the same Node.
+  for (const segments of [...MANIFESTS, ['apps', 'cloud', 'package.json'], ['apps', 'site', 'package.json']]) {
     assert.equal(
       readJsonFile(repoRoot, ...segments).engines?.node,
       root.engines?.node,

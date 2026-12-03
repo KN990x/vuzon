@@ -3,8 +3,18 @@ packages:
   - packages/*
   - src/server
   - src/web
+  - apps/*
 engineStrict: true
 strictPeerDependencies: true
 pmOnFail: error
 allowBuilds:
   esbuild: true
+  workerd: true
+  sharp: true
+overrides:
+  # GHSA ws < 8.23.0 (pong flood DoS): miniflare (wrangler, @cloudflare/vite-plugin) pins
+  # ws 8.21/8.22. Dev only. Drop it once miniflare moves to ws >= 8.23.0.
+  "ws@<8.23.0": "^8.23.0"
+  # astro check: the peer of @astrojs/check resolved to a beta whose bridge lacks deleteEnv
+  # and crashes. Pinned to the last working release.
+  "@emnapi/runtime": "1.11.3"

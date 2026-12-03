@@ -48,7 +48,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Validate repository
-        run: pnpm run check
+        run: pnpm run check:selfhost
 
       # Buildx with a GitHub Actions cache: plain `docker build` rebuilt every layer from
       # scratch on each run, including the pnpm install. `load: true` puts the result in the
