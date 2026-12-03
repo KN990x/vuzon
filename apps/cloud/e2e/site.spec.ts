@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs'
+
 import { expect, test } from '@playwright/test'
+
+import { collectCspViolations, seriousA11yViolations } from './support'
 
 // The website host. The same server as the app, reached as `localhost` instead of `127.0.0.1`: the
 // Worker's host gate tells them apart (APP_HOSTS / SITE_HOSTS of `env.e2e` in wrangler.jsonc).
@@ -44,4 +48,41 @@ test('no app route exists on the website host', async ({ request }) => {
     expect(response.status(), path).toBe(404)
     expect(response.headers()['set-cookie'], path).toBeUndefined()
   }
+})
+
+// @change Every page of the sitemap, not a sample: no CSP violation, no serious axe finding
+// (WCAG 2.1 AA) and reciprocal hreflang pairs. Reads the sitemap of the build under test.
+test('every sitemap page passes the CSP, axe and has its hreflang pair', async ({ page }) => {
+  test.setTimeout(300_000)
+  const sitemap = readFileSync(new URL('../../site/dist/sitemap-0.xml', import.meta.url), 'utf8')
+  const paths = [...sitemap.matchAll(/<loc>https:\/\/vuzon\.cc([^<]*)<\/loc>/g)].map((match) => match[1] ?? '/')
+  expect(paths.length).toBeGreaterThan(20)
+
+  const violations = await collectCspViolations(page)
+  // Reduced motion: no decorative animation left running for axe to wait on.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const alternates = new Map<string, Record<string, string>>()
+  const problems: string[] = []
+  for (const path of paths) {
+    const response = await page.goto(`${SITE}${path}`)
+    if (response?.status() !== 200) {
+      problems.push(`${path}: HTTP ${response?.status()}`)
+      continue
+    }
+    for (const finding of await seriousA11yViolations(page)) problems.push(`${path}: ${finding}`)
+    const links = await page.locator('link[rel="alternate"][hreflang]').evaluateAll((nodes) =>
+      Object.fromEntries(nodes.map((node) => [node.getAttribute('hreflang') ?? '', new URL(node.getAttribute('href') ?? '').pathname])),
+    )
+    alternates.set(path, links)
+  }
+  for (const [path, links] of alternates) {
+    const own = path.startsWith('/es/') ? 'es' : 'en'
+    const other = own === 'es' ? 'en' : 'es'
+    if (links[own] !== path) problems.push(`${path}: hreflang="${own}" is ${links[own] ?? 'missing'}, not itself`)
+    const pair = links[other]
+    if (!pair) problems.push(`${path}: no hreflang="${other}"`)
+    else if (alternates.get(pair)?.[own] !== path) problems.push(`${path}: its ${other} pair ${pair} does not link back`)
+  }
+  expect(problems).toEqual([])
+  expect(violations).toEqual([])
 })

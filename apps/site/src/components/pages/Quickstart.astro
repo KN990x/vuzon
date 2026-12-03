@@ -233,7 +233,7 @@ const jsonLd = [
           <div class="block">
             <Callout>
               <strong>{t.launchNotePre}</strong> <code>CF_API_TOKEN</code> {t.launchNote}{' '}
-              <a href={localePath(locale, '/docs/cloudflare/')}>{t.launchNoteLink}</a>.
+              <a class="inline-link" href={localePath(locale, '/docs/cloudflare/')}>{t.launchNoteLink}</a>.
             </Callout>
           </div>
           <div class="block">
@@ -516,6 +516,13 @@ const jsonLd = [
   .open-links a {
     color: var(--accent);
     text-underline-offset: 4px;
+  }
+  /* A link inside running text is underlined: its colour alone does not tell it apart (axe
+     link-in-text-block, WCAG 1.4.1). */
+  .open .step-intro a,
+  .inline-link {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .open .step-intro a:hover,
   .open .step-intro a:focus-visible,
