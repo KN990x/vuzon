@@ -55,15 +55,20 @@ export async function createSession(
 }
 
 /**
- * Returns the session if valid (touching it when due), or null. An expired session is deleted.
+ * Returns the session if valid (touching it when due), or null. An expired session, or one whose
+ * user is no longer `active`, is deleted.
  */
 export async function validateSession(db: D1Database, token: string | undefined | null, now = Date.now()): Promise<ValidSession | null> {
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null
   const sessionId = await sha256Hex(token)
-  const row = await db.prepare('SELECT * FROM sessions WHERE id = ?1').bind(sessionId).first<SessionRecord>()
+  // @change Joined with `users`: a disabled user kept every open session until it expired.
+  const row = await db
+    .prepare('SELECT s.*, u.status AS user_status FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?1')
+    .bind(sessionId)
+    .first<SessionRecord & { user_status: string }>()
   if (!row) return null
 
-  if (now >= row.idle_expires_at || now >= row.absolute_expires_at) {
+  if (row.user_status !== 'active' || now >= row.idle_expires_at || now >= row.absolute_expires_at) {
     await db.prepare('DELETE FROM sessions WHERE id = ?1').bind(sessionId).run()
     return null
   }

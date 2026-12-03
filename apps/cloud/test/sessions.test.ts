@@ -39,6 +39,14 @@ describe('sessions', () => {
     expect(await validateSession(env.DB, undefined)).toBeNull()
   })
 
+  it('ends the sessions of a user who is no longer active', async () => {
+    const userId = await createUser()
+    const { token, sessionId } = await createSession(env.DB, userId)
+    await env.DB.prepare(`UPDATE users SET status = 'disabled' WHERE id = ?1`).bind(userId).run()
+    expect(await validateSession(env.DB, token)).toBeNull()
+    expect(await env.DB.prepare('SELECT id FROM sessions WHERE id = ?1').bind(sessionId).first()).toBeNull()
+  })
+
   it('expires after 7 days of inactivity and deletes it', async () => {
     const userId = await createUser()
     const t0 = Date.now()
