@@ -23,7 +23,7 @@ vuzon runs as a single service: no external database, no queues. This is the ref
 
 #### Image tags
 
-The image is published to `ghcr.io/kn990x/vuzon` on every release, multi-arch **amd64 / arm64**. `latest` always points at the newest published image — **including a new major version**, which is where breaking changes live, so read the release notes before you update. To decide when a jump happens, pin a concrete version on the `image:` line instead — see [Updates and backups](None/docs/maintenance/).
+The image is published to `ghcr.io/kn990x/vuzon` on every release, multi-arch **amd64 / arm64**. `latest` always points at the newest published image — **including a new major version**, which is where breaking changes live, so read the release notes before you update. To decide when a jump happens, pin a concrete version on the `image:` line instead — see [Updates and backups](/docs/maintenance/).
 
 ### Ports and network
 
@@ -43,7 +43,7 @@ There is **no database**. The only writable path is the `vuzon-data` volume, mou
 - The **cookie signing key** the panel generates for itself.
 - The **session revocation mark**, which is what makes a sign-out survive a restart.
 
-Losing this volume means losing the panel password: the setup wizard reopens and the first visitor claims the panel. Back it up like any other homelab state — see [Updates and backups](None/docs/maintenance/).
+Losing this volume means losing the panel password: the setup wizard reopens and the first visitor claims the panel. Back it up like any other homelab state — see [Updates and backups](/docs/maintenance/).
 
 ### Hardening baked in
 
@@ -62,7 +62,7 @@ The panel login is **not** an environment variable — you choose it in the brow
 
 | Variable | Purpose |
 | --- | --- |
-| `CF_API_TOKEN` | Cloudflare API token with the three scopes listed in [Cloudflare](None/docs/cloudflare/). |
+| `CF_API_TOKEN` | Cloudflare API token with the three scopes listed in [Cloudflare](/docs/cloudflare/). |
 | `DOMAIN` | Zone apex in Cloudflare; used to resolve zone/account if IDs are not set. |
 
 <CodeBlock filename=".env" lang="env" locale="en" code={envRequired.en} />

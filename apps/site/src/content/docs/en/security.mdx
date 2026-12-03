@@ -26,14 +26,14 @@ import Callout from '../../../components/Callout.astro';
 
 **The container**
 
-- Runs as a **non-root** user, read-only, with every capability dropped — see [Configuration](None/docs/configuration/).
+- Runs as a **non-root** user, read-only, with every capability dropped — see [Configuration](/docs/configuration/).
 
 ## What is left to you
 
-- Use an **API token with least privilege** — one zone, one account — never the Global API Key. See [Cloudflare](None/docs/cloudflare/).
-- Choose a panel password of at least **12 characters**, and finish the setup wizard immediately — until you do, the panel has no owner. See [Install with Docker](None/docs/install-docker/).
+- Use an **API token with least privilege** — one zone, one account — never the Global API Key. See [Cloudflare](/docs/cloudflare/).
+- Choose a panel password of at least **12 characters**, and finish the setup wizard immediately — until you do, the panel has no owner. See [Install with Docker](/docs/install-docker/).
 - If the panel is reachable from the internet, serve it over **TLS** and set `COOKIE_SECURE=1`. See [Reverse proxy & TLS](/docs/reverse-proxy/).
-- Back up the `vuzon-data` volume and treat it as secret — see [Updates and backups](None/docs/maintenance/).
+- Back up the `vuzon-data` volume and treat it as secret — see [Updates and backups](/docs/maintenance/).
 
 <Callout type="warning">
   vuzon is built for **one person on a homelab or private network**: a single
