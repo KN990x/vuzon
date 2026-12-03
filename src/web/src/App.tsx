@@ -75,7 +75,7 @@ export default function App() {
 
   if (session === 'checking') {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-ink font-mono text-cream/70">
+      <main className="flex min-h-dvh items-center justify-center bg-ink font-mono text-cream/70">
         {/* `sr-only` heading: the screen is a single status line, but a page with no
             heading at all leaves a screen-reader user with nothing to orient by. */}
         <h1 className="sr-only">{t('app.loading')}</h1>
@@ -88,7 +88,7 @@ export default function App() {
 
   if (session === 'error') {
     return (
-      <main className="relative flex min-h-screen flex-col items-center justify-center gap-5 bg-ink px-6 font-sans text-cream">
+      <main className="relative flex min-h-dvh flex-col items-center justify-center gap-5 bg-ink px-6 font-sans text-cream">
         {/* Login and Setup both offer the switcher; this screen is where a user is most
             likely to be stuck, and it was the one place they could not change language. */}
         <div className="absolute right-5 top-5">
@@ -139,7 +139,7 @@ export default function App() {
 
   if (!profile) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-ink font-mono text-cream/70">
+      <main className="flex min-h-dvh items-center justify-center bg-ink font-mono text-cream/70">
         <h1 className="sr-only">{t('app.loading')}</h1>
         <p role="status" className="m-0 text-[13px] uppercase tracking-[0.22em]">
           {t('app.loading')}
