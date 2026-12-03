@@ -27,14 +27,20 @@ export function registerPageRoutes(app, {
     res.json({ ok: true });
   });
 
+  // One limiter for everything below, mounted once. Per route, a deep link (`/foo`) went
+  // through it twice: once for the static middleware that missed and once for the SPA
+  // catch-all, so it spent two units of the quota. /api never gets here: its JSON 404 is
+  // registered first (create-app.js).
+  app.use(pagesLimiter);
+
   // The HTML is always served; the React client picks login/panel based on /api/me.
-  app.get(['/', '/index.html'], pagesLimiter, (_req, res, next) => {
+  app.get(['/', '/index.html'], (_req, res, next) => {
     sendIndexHtml(publicDir, res, next);
   });
 
-  // Rate-limited like the two HTML routes around it. Left unthrottled, the asset directory
-  // was the only unauthenticated endpoint with no ceiling at all.
-  app.use(pagesLimiter, express.static(publicDir, {
+  // Rate-limited like the HTML routes (the limiter above). Left unthrottled, the asset
+  // directory was the only unauthenticated endpoint with no ceiling at all.
+  app.use(express.static(publicDir, {
     index: false,
     setHeaders(res, filePath) {
       const relative = path.relative(publicDir, filePath);
@@ -45,7 +51,7 @@ export function registerPageRoutes(app, {
   }));
 
   // SPA catch-all: any GET outside /api/* that did not match a static file.
-  app.get(/^(?!\/api(?:\/|$)).*/, pagesLimiter, (_req, res, next) => {
+  app.get(/^(?!\/api(?:\/|$)).*/, (_req, res, next) => {
     sendIndexHtml(publicDir, res, next);
   });
 }

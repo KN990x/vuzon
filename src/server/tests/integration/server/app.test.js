@@ -9,6 +9,7 @@ import { CloudflareApiError } from '../../../platform/cloudflare/client.js';
 import {
   createApiRateLimiter,
   createLoginRateLimiter,
+  createPagesRateLimiter,
 } from '../../../platform/http/rate-limiters.js';
 import { ERROR_CODES } from '../../../platform/http/error-codes.js';
 import {
@@ -774,6 +775,30 @@ test('HTTP integration: authenticated API rate limit answers 429', async (t) => 
     const data = await readJson(limited);
     assert.ok(data && typeof data.error === 'string' && data.error.length > 0);
     assert.equal(data.code, ERROR_CODES.RATE_LIMIT_API);
+  } finally {
+    await new Promise((resolve) => {
+      server.close(resolve);
+    });
+  }
+});
+
+test('HTTP integration: a deep link spends one unit of the pages quota, not two', async (t) => {
+  const publicDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vuzon-public-'));
+  t.after(() => fs.rmSync(publicDir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(publicDir, 'index.html'), '<!doctype html><div id="root"></div>');
+  const { app } = createTestApp(t, {
+    env: { CF_ZONE_ID: 'zone_test_1', CF_ACCOUNT_ID: 'acct_test_1', DOMAIN: 'example.com', NODE_ENV: 'development' },
+    cloudflareClient: createMockCloudflareClient(),
+    credentialStore: createTestCredentialStore(),
+    publicDir,
+    pagesLimiter: createPagesRateLimiter({ max: 2, windowMs: 60_000 }),
+  });
+  const { server, baseUrl } = await listen(app);
+  try {
+    // Both miss the static directory and reach the SPA catch-all.
+    assert.equal((await fetch(`${baseUrl}/settings/a`)).status, 200);
+    assert.equal((await fetch(`${baseUrl}/settings/b`)).status, 200);
+    assert.equal((await fetch(`${baseUrl}/settings/c`)).status, 429);
   } finally {
     await new Promise((resolve) => {
       server.close(resolve);
