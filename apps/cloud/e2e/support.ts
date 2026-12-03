@@ -26,6 +26,9 @@ export async function collectCspViolations(page: Page): Promise<string[]> {
 
 /** Serious or critical accessibility violations on the current screen (axe, WCAG 2.1 AA). */
 export async function seriousA11yViolations(page: Page): Promise<string[]> {
+  // @change Wait for running animations first: mid fade-in, text is drawn at partial opacity and
+  // axe reports a contrast failure that a slower machine (the CI runner) hits and a fast one does not.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))))
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   return results.violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
