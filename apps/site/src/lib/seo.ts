@@ -1,10 +1,11 @@
 import { localePath, type Locale } from '../i18n';
 import { APP_URL, AUTHOR, GITHUB_URL } from './product';
+import { PRODUCT_VERSION } from './release';
 
 export const SITE_NAME = 'vuzon';
 export const SITE_ORIGIN = 'https://vuzon.cc';
-/** Latest released product version — bump alongside a vuzon release. */
-export const PRODUCT_VERSION = '2.3.0';
+/** Latest released product version, read from the newest release tag at build time. */
+export { PRODUCT_VERSION };
 /** Social card per language, rendered by scripts/brand-assets.ts. */
 export const OG_IMAGE_PATH: Record<Locale, string> = {
   en: '/og.png',

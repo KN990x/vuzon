@@ -5,7 +5,7 @@
 //
 // - design tokens of src/styles/global.css = packages/panel/src/theme.css (working tree);
 // - the self-hosted edition is described as of its LATEST RELEASE (the newest `v*` tag), read with
-//   `git show <tag>:<path>`: the docker-compose.yml snippet byte for byte, PRODUCT_VERSION, the
+//   `git show <tag>:<path>`: the docker-compose.yml snippet byte for byte, the
 //   environment variables of .env.example and the API token permissions of the README table;
 // - the hosted service (apps/cloud, working tree): the numbers of src/lib/cloudFacts.ts, the
 //   Cloudflare permissions (ids, and which are optional) quoted by the docs, /cloud/ and the
@@ -16,6 +16,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
+import { latestReleaseTag } from '../src/lib/release.ts';
 import { composeYaml } from '../src/lib/snippets.ts';
 
 const root = new URL('../', import.meta.url);
@@ -27,10 +28,10 @@ const git = (args: string[]) => execFileSync('git', args, { cwd: repoRoot, encod
 /** A file of the working tree, relative to the repository root. */
 const workTree = (path: string) => readFileSync(new URL(path, repoRoot), 'utf8');
 
-/** The newest self-hosted release tag (`v2.3.0`). */
+/** The newest self-hosted release tag (`v2.3.0`), the same one the site shows. */
 let tag: string | undefined;
 function latestRelease(): string {
-  tag ??= git(['describe', '--tags', '--abbrev=0', '--match', 'v*', 'HEAD']).trim();
+  tag ??= latestReleaseTag(repoRoot);
   return tag;
 }
 
@@ -98,15 +99,6 @@ export const productChecks: Check[] = [
       return composeYaml.trimEnd() === product
         ? []
         : ['src/lib/snippets.ts composeYaml differs from docker-compose.yml: copy it again'];
-    },
-  },
-  {
-    name: 'PRODUCT_VERSION = latest vuzon release',
-    run() {
-      const declared = read('src/lib/seo.ts').match(/PRODUCT_VERSION\s*=\s*'([^']+)'/)?.[1];
-      const released = latestRelease().replace(/^v/, '');
-      if (!declared) return ['PRODUCT_VERSION not found in src/lib/seo.ts'];
-      return declared === released ? [] : [`PRODUCT_VERSION is ${declared}, the latest release is ${released}`];
     },
   },
   {

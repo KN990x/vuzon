@@ -81,3 +81,8 @@ for (const manifest of MANIFESTS) {
 }
 
 console.log(`\nAll ${MANIFESTS.length} manifests are at ${version}. Next: pnpm run check, commit, then tag v${version}.`);
+console.log(
+  'After the tag, the website describes this release: if docker-compose.yml, .env.example or the\n'
+    + "token permissions changed, update apps/site (pnpm --filter @vuzon/site run facts:check says what)\n"
+    + 'and deploy it (pnpm run deploy:worker). Its version is read from the tag.',
+);
