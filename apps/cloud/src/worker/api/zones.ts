@@ -58,6 +58,11 @@ function zoneNotFound(c: Context<AppEnv>) {
   return errorJson(c, 404, ERROR_CODES.ZONE_NOT_FOUND, 'Zone not found')
 }
 
+/** A 5xx, a timeout or a dropped connection: the request may have been carried out. */
+function mayHaveReachedCloudflare(error: unknown): boolean {
+  return error instanceof CloudflareApiError && error.status >= 500
+}
+
 function isNotFoundOrForbidden(error: unknown): boolean {
   return error instanceof CloudflareApiError && (error.status === 403 || error.status === 404)
 }
@@ -86,6 +91,14 @@ const zoneScope: MiddlewareHandler<AppEnv> = async (c, next) => {
   c.set('cf', cf)
   await next()
 
+  // @change A zone marked `lost_access` that answers again (access granted back) is active again:
+  // before, it stayed flagged for good unless the user removed and re-added it.
+  if (!c.error && zone.status === 'lost_access' && c.res.ok) {
+    await c.env.DB.prepare(`UPDATE user_zones SET status = 'active' WHERE user_id = ?1 AND zone_id = ?2 AND status = 'lost_access'`)
+      .bind(userId, zone.id)
+      .run()
+    return
+  }
   if (!c.error || !isNotFoundOrForbidden(c.error)) return
   const lost = await cf.fetchCloudflare(`/zones/${zone.id}`).then(
     () => false,
@@ -172,7 +185,9 @@ zoneApi.post('/addresses', async (c) => {
   try {
     result = (await serviceFor(c).createAddress(body)) as { id?: unknown }
   } catch (error) {
-    await releaseQuota(c.env.DB, reservation)
+    // @change Kept on a 5xx or a timeout: Cloudflare may have created it anyway, and giving the slot
+    // back let a flaky upstream turn into more than MAX_DESTINATIONS_PER_DAY verification emails.
+    if (!mayHaveReachedCloudflare(error)) await releaseQuota(c.env.DB, reservation)
     throw error
   }
   // Only the id: the destination email is not stored (minimization).
@@ -269,19 +284,20 @@ zones.post('/zones', requireSession, async (c) => {
   const accountId = zone?.account?.id
   if (!zone || zone.id !== zoneId || typeof zone.name !== 'string' || typeof accountId !== 'string') return zoneNotFound(c)
 
-  const counts = await c.env.DB.prepare('SELECT COUNT(*) AS n, SUM(zone_id = ?2) AS present FROM user_zones WHERE user_id = ?1')
-    .bind(userId, zoneId)
-    .first<{ n: number; present: number | null }>()
-  if (!counts?.present && (counts?.n ?? 0) >= MAX_ZONES_PER_USER) {
-    throw new PanelRequestError('Domain limit reached', { status: 409, code: CLOUD_ERRORS.ZONE_LIMIT, params: { limit: MAX_ZONES_PER_USER } })
-  }
-
-  await c.env.DB.prepare(
-    `INSERT INTO user_zones (user_id, zone_id, account_id, zone_name, status, added_at) VALUES (?1, ?2, ?3, ?4, 'active', ?5)
+  // @change One statement: a COUNT and then an INSERT let parallel requests go past the limit.
+  // Re-adding a zone the user already has never counts against it.
+  const inserted = await c.env.DB.prepare(
+    `INSERT INTO user_zones (user_id, zone_id, account_id, zone_name, status, added_at)
+     SELECT ?1, ?2, ?3, ?4, 'active', ?5
+     WHERE EXISTS (SELECT 1 FROM user_zones WHERE user_id = ?1 AND zone_id = ?2)
+        OR (SELECT COUNT(*) FROM user_zones WHERE user_id = ?1) < ?6
      ON CONFLICT (user_id, zone_id) DO UPDATE SET account_id = excluded.account_id, zone_name = excluded.zone_name, status = 'active'`,
   )
-    .bind(userId, zoneId, accountId, zone.name, Date.now())
+    .bind(userId, zoneId, accountId, zone.name, Date.now(), MAX_ZONES_PER_USER)
     .run()
+  if (!inserted.meta.changes) {
+    throw new PanelRequestError('Domain limit reached', { status: 409, code: CLOUD_ERRORS.ZONE_LIMIT, params: { limit: MAX_ZONES_PER_USER } })
+  }
   await audit(c.env.DB, { userId, action: 'zone.add', target: zoneId, outcome: 'ok' })
   const result: ManagedZone = { id: zoneId, accountId, name: zone.name, status: 'active' }
   return c.json({ ok: true, result })

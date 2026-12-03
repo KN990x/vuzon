@@ -93,12 +93,18 @@ describe('zoneScope', () => {
   it('if the account loses access to the zone → 403 zone.lost_access and the zone becomes lost_access', async () => {
     const { browser, fake } = await signedIn()
     await browser.json('POST', '/api/zones', { zoneId: 'zone_a' })
-    fake.state.zones.splice(fake.state.zones.findIndex((zone) => zone.id === 'zone_a'), 1)
+    const index = fake.state.zones.findIndex((zone) => zone.id === 'zone_a')
+    const [removed] = fake.state.zones.splice(index, 1)
     const response = await browser.json('GET', '/api/zones/zone_a/rules')
     expect(response.status).toBe(403)
     expect(response.body.code).toBe('zone.lost_access')
     expect(JSON.stringify(response.body)).not.toContain('Invalid zone identifier')
     expect((await browser.json('GET', '/api/zones')).body.result[0].status).toBe('lost_access')
+
+    // Access granted back: the next request that works makes it active again.
+    fake.state.zones.splice(index, 0, removed!)
+    expect((await browser.json('GET', '/api/zones/zone_a/rules')).status).toBe(200)
+    expect((await browser.json('GET', '/api/zones')).body.result[0].status).toBe('active')
   })
 
   it('a 404 for a rule that does not exist is NOT a loss of access', async () => {

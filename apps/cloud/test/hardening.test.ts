@@ -109,6 +109,18 @@ describe('quotas in D1', () => {
     expect(blocked.body).toMatchObject({ code: 'zone.limit_reached', params: { limit: MAX_ZONES_PER_USER } })
   })
 
+  it('zones: parallel adds do not go past the limit', async () => {
+    const zones = Array.from({ length: MAX_ZONES_PER_USER + 3 }, (_, i) => ({
+      id: `zone_par_${i}`,
+      name: `par-${i}.example`,
+      accountId: 'acc_0001',
+    }))
+    const { browser } = await signedIn(env, { zones })
+    const results = await Promise.all(zones.map((zone) => browser.json('POST', '/api/zones', { zoneId: zone.id })))
+    expect(results.filter((result) => result.status === 200)).toHaveLength(MAX_ZONES_PER_USER)
+    expect(results.filter((result) => result.body.code === 'zone.limit_reached')).toHaveLength(3)
+  })
+
   it(`destinations: at most ${MAX_DESTINATIONS_PER_DAY} new ones in 24 h; the audit log stores the id, not the email`, async () => {
     const { browser } = await signedIn()
     expect((await browser.json('POST', '/api/zones', { zoneId: 'zone_0001' })).status).toBe(200)
@@ -164,6 +176,24 @@ describe('quotas in D1', () => {
     )
     expect(results.filter((result) => result.status === 200)).toHaveLength(MAX_DESTINATIONS_PER_DAY)
     expect(results.filter((result) => result.status === 429)).toHaveLength(5)
+  })
+
+  it('destinations: a 5xx keeps the reservation (Cloudflare may have created it)', async () => {
+    const { browser } = await signedIn()
+    expect((await browser.json('POST', '/api/zones', { zoneId: 'zone_0001' })).status).toBe(200)
+    const upstream = globalThis.fetch
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init)
+      if (request.method === 'POST' && new URL(request.url).pathname.endsWith('/email/routing/addresses')) {
+        return Promise.resolve(Response.json({ success: false, errors: [{ code: 10000, message: 'boom' }] }, { status: 500 }))
+      }
+      return upstream(request)
+    })
+    const failed = await browser.json('POST', '/api/zones/zone_0001/addresses', { email: 'flaky@example.net' })
+    expect(failed.status).toBeGreaterThanOrEqual(500)
+    const user = await env.DB.prepare('SELECT user_id FROM user_zones WHERE zone_id = ?1 ORDER BY added_at DESC LIMIT 1').bind('zone_0001').first<{ user_id: string }>()
+    const used = await env.DB.prepare('SELECT COUNT(*) AS n FROM quota_usage WHERE subject = ?1').bind(await quotaSubject(env.DB, user!.user_id)).first<{ n: number }>()
+    expect(used?.n).toBe(1)
   })
 
   it('destinations: if Cloudflare does not create it, no quota is spent', async () => {
