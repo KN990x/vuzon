@@ -91,6 +91,21 @@ describe('Registrar permission (upgrade)', () => {
     expect(revoked.every((record) => record.revoked)).toBe(true)
   })
 
+  it('never trusts the scopes in the callback URL, only those of the token endpoint', async () => {
+    const { fake, browser } = await signedIn()
+    fake.state.scenario.withholdScopes = ['registrar-domains.admin']
+    fake.state.scenario.omitTokenScope = true
+    const start = await browser.fetch('/auth/upgrade?scope=registrar')
+    const authorize = new URL(start.headers.get('location') ?? '')
+    const consent = await fake.fetch(new Request(authorize))
+    const callback = new URL(consent.headers.get('location') ?? '')
+    // Hand-edited callback: claims every requested scope, Registrar included.
+    callback.searchParams.set('scope', authorize.searchParams.get('scope') ?? '')
+    const upgrade = await browser.fetch(`${callback.pathname}${callback.search}`)
+    expect(upgrade.headers.get('location')).toBe('/buy?upgrade=failed')
+    expect((await browser.json('GET', '/api/me')).body.result.connection.hasRegistrar).toBe(false)
+  })
+
   it('cancelling at Cloudflare: ?upgrade=cancelled; without a session, to the SPA; and honours return_to', async () => {
     const { fake, browser } = await signedIn()
     expect((await browser.upgrade(fake, { deny: true })).headers.get('location')).toBe('/buy?upgrade=cancelled')

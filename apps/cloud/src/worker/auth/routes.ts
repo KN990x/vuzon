@@ -151,8 +151,9 @@ async function callback(c: Context<AppEnv>) {
   const { tokens } = exchange
 
   // Granted scopes: those in the token endpoint response, which includes them (verified against
-  // Cloudflare), or the callback's. If they ever stopped arriving, the requested ones are assumed.
-  const grantedRaw = tokens.scope ?? c.req.query('scope') ?? null
+  // Cloudflare). If they ever stopped arriving, the requested ones are assumed.
+  // @change Not the callback's `scope` query any more: that one is in a URL the user can edit.
+  const grantedRaw = tokens.scope ?? null
   const granted = grantedRaw === null ? [...LOGIN_SCOPES] : parseScopes(grantedRaw)
   if (REQUIRED_SCOPES.some((scope) => !granted.includes(scope))) {
     c.executionCtx.waitUntil(revokeAll(c.env, tokens))

@@ -28,6 +28,8 @@ export type FakeScenario = {
   grantedScope?: string
   /** Scopes the user unticks on the consent screen (removed from the requested ones). */
   withholdScopes?: string[]
+  /** The token endpoint leaves `scope` out of its answer (the callback URL still carries it). */
+  omitTokenScope?: boolean
   /**
    * Registrar (needs `registrar-domains.admin` on the token; otherwise 403 9109 like the real one):
    * - `taken`, `premium`, `unsupportedTlds`: how each domain shows up in `domain-check`.
@@ -148,12 +150,12 @@ async function s256(verifier: string) {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-function tokenResponse(tokens: { accessToken: string; refreshToken: string | null; expiresIn: number }, scope: string) {
+function tokenResponse(tokens: { accessToken: string; refreshToken: string | null; expiresIn: number }, scope: string | null) {
   return json({
     access_token: tokens.accessToken,
     token_type: 'bearer',
     expires_in: tokens.expiresIn,
-    scope,
+    ...(scope === null ? {} : { scope }),
     ...(tokens.refreshToken ? { refresh_token: tokens.refreshToken } : {}),
   })
 }
@@ -260,7 +262,7 @@ export function createFakeCloudflare(scenario: FakeScenario = {}): FakeCloudflar
           return oauthError(400, 'invalid_grant', 'PKCE verification failed')
         }
         const tokens = issueTokens(entry.scope)
-        return tokenResponse(tokens, entry.scope)
+        return tokenResponse(tokens, scenario.omitTokenScope ? null : entry.scope)
       }
       if (grant === 'refresh_token') {
         const old = form.get('refresh_token') ?? ''

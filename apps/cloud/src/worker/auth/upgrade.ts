@@ -48,7 +48,8 @@ export async function finishUpgrade(c: Context<AppEnv>, pending: PendingState) {
   const exchange = await exchangeCode(c.env, { code, verifier, redirectUri: redirectUri(c) })
   if (!exchange.ok) return back('failed')
   const { tokens } = exchange
-  const grantedRaw = tokens.scope ?? c.req.query('scope') ?? null
+  // @change Only the token endpoint's answer: the callback's `scope` query is in a URL the user can edit.
+  const grantedRaw = tokens.scope ?? null
   if (grantedRaw === null) {
     // Without knowing what was granted we cannot tell whether Registrar is there: leave the connection alone.
     c.executionCtx.waitUntil(revokeAll(c.env, tokens))
