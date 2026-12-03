@@ -1,11 +1,11 @@
 /**
- * Renders the site's raster brand assets into public/:
- *   - og.png / og-es.png: the social cards (1200×630), one per language;
- *   - apple-touch-icon.png (180), icon-192.png, icon-512.png: from public/favicon.svg.
+ * Renders the site's social cards into public/: og.png / og-es.png (1200×630), one per language.
+ * The favicon and the PNG icons are not made here: they are copies of the @vuzon/panel ones
+ * (packages/panel/scripts/icons.mjs renders those), and a guard test keeps them identical.
  *
  * Run by hand when the copy or the logo changes: `node scripts/brand-assets.ts`.
  * It uses the Playwright + Chromium preinstalled on the dev server (not a dependency of
- * this repo, so Workers Builds never downloads a browser); point NODE_PATH at any
+ * this repo, so no build ever downloads a browser); point NODE_PATH at any
  * node_modules that holds `playwright` if it is not resolvable from here. The PNGs are
  * committed: the build does not render anything.
  */
@@ -78,17 +78,6 @@ function ogHtml(lang: keyof typeof copy): string {
   </div></body></html>`;
 }
 
-function iconHtml(size: number, opaque: boolean): string {
-  // Opaque icons (iOS fills transparency with black, Android masks): the round mark on
-  // the brand ink with a small margin.
-  const inner = opaque ? Math.round(size * 0.84) : size;
-  return `<!doctype html><html><head><style>
-  * { margin: 0; } body { width: ${size}px; height: ${size}px; display: grid; place-items: center;
-    background: ${opaque ? '#0a0a0a' : 'transparent'}; }
-  svg { width: ${inner}px; height: ${inner}px; display: block; }
-  </style></head><body>${mark}</body></html>`;
-}
-
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
@@ -97,16 +86,7 @@ try {
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: pub(lang === 'en' ? 'og.png' : 'og-es.png') });
   }
-  for (const [name, size, opaque] of [
-    ['apple-touch-icon.png', 180, true],
-    ['icon-192.png', 192, false],
-    ['icon-512.png', 512, false],
-  ] as const) {
-    await page.setViewportSize({ width: size, height: size });
-    await page.setContent(iconHtml(size, opaque), { waitUntil: 'load' });
-    await page.screenshot({ path: pub(name), omitBackground: !opaque });
-  }
 } finally {
   await browser.close();
 }
-console.log('brand assets written to public/');
+console.log('social cards written to public/');

@@ -113,30 +113,40 @@ test('tree: no leftovers from the workspace migration', () => {
 });
 
 // The canonical favicon ships in @vuzon/panel (`@vuzon/panel/favicon.svg`), so every host of
-// the panel serves the same mark. The self-hosted SPA serves a copy from src/web/public/.
+// the panel serves the same mark: the self-hosted SPA, the hosted app and the website each keep
+// a copy in their public folder.
 const panelFaviconPath = path.join(repoRoot, 'packages', 'panel', 'src', 'favicon.svg');
+const BRAND_HOSTS = [['src', 'web', 'public'], ['apps', 'cloud', 'public'], ['apps', 'site', 'public']];
 
-test('brand: the self-hosted favicon is the panel package\'s, byte for byte', () => {
-  const served = fs.readFileSync(path.join(repoRoot, 'src', 'web', 'public', 'favicon.svg'), 'utf8');
-  assert.equal(
-    served,
-    fs.readFileSync(panelFaviconPath, 'utf8'),
-    'src/web/public/favicon.svg drifted from packages/panel/src/favicon.svg: copy the package one over it.',
-  );
+test('brand: every host serves the panel package\'s favicon, byte for byte', () => {
+  for (const host of BRAND_HOSTS) {
+    const served = fs.readFileSync(path.join(repoRoot, ...host, 'favicon.svg'), 'utf8');
+    assert.equal(
+      served,
+      fs.readFileSync(panelFaviconPath, 'utf8'),
+      `${host.join('/')}/favicon.svg drifted from packages/panel/src/favicon.svg: copy the package one over it.`,
+    );
+  }
 });
 
 // The PNG app icons are rasterised from that favicon (packages/panel/scripts/icons.mjs) and
-// ship next to it; the self-hosted SPA serves copies for its web app manifest.
+// ship next to it; the hosts serve copies (the self-hosted SPA needs all of them for its manifest).
 const PANEL_ICONS = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
-test('brand: the self-hosted app icons are the panel package\'s, byte for byte', () => {
+test('brand: the app icons every host serves are the panel package\'s, byte for byte', () => {
   for (const icon of PANEL_ICONS) {
-    const served = fs.readFileSync(path.join(repoRoot, 'src', 'web', 'public', icon));
     const canonical = fs.readFileSync(path.join(repoRoot, 'packages', 'panel', 'src', icon));
-    assert.ok(
-      served.equals(canonical),
-      `src/web/public/${icon} drifted from packages/panel/src/${icon}: copy the package one over it.`,
-    );
+    for (const host of BRAND_HOSTS) {
+      const file = path.join(repoRoot, ...host, icon);
+      if (!fs.existsSync(file)) {
+        assert.notEqual(host[0], 'src', `src/web/public/${icon} is missing`);
+        continue;
+      }
+      assert.ok(
+        fs.readFileSync(file).equals(canonical),
+        `${host.join('/')}/${icon} drifted from packages/panel/src/${icon}: copy the package one over it.`,
+      );
+    }
   }
 });
 
