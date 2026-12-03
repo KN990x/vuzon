@@ -11,6 +11,7 @@ import { ReconnectRequiredError, UpstreamUnavailableError } from './cf/connectio
 import { APP_ASSET_ROUTES, SPA_ROUTES } from '../shared/routes'
 import { appRobots, hostKind, parseHosts, shell, site, unknownHost } from './hosts'
 import { fetchAccountUsage } from './lib/cf-analytics'
+import { cronJob } from './lib/cron'
 import { csrfAndJsonOnly, errorJson, MAX_BODY_BYTES } from './lib/http'
 import { logEvent } from './lib/log'
 import { ipRateLimit } from './lib/rate-limit'
@@ -100,8 +101,14 @@ export default {
     return app.fetch(request, env, ctx)
   },
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(runDailyPurge(env.DB).then((summary) => logEvent('info', 'cron.purge', summary)))
-    ctx.waitUntil(runPurchaseSweep(env).then((summary) => logEvent('info', 'cron.purchases', summary)))
-    ctx.waitUntil(runDailyMetrics(env.DB, Date.now(), (day) => fetchAccountUsage(env, day)).then((summary) => logEvent('info', 'cron.metrics', { day: summary.day, count: summary.warnings.length })))
+    ctx.waitUntil(cronJob('cron.purge', () => runDailyPurge(env.DB)))
+    ctx.waitUntil(cronJob('cron.purchases', () => runPurchaseSweep(env)))
+    ctx.waitUntil(
+      cronJob('cron.metrics', async () => {
+        const summary = await runDailyMetrics(env.DB, Date.now(), (day) => fetchAccountUsage(env, day))
+        return { day: summary.day, count: summary.warnings.length }
+      }),
+    )
   },
 } satisfies ExportedHandler<AppEnv['Bindings']>
+
