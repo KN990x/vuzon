@@ -10,21 +10,24 @@
 //      which the cron purges (it expires after 10 minutes).
 //   5. `/manifest.webmanifest` → 200 JSON with its content type, and `/sw.js` → 200 JavaScript, not
 //      cached and carrying the build version (the installable app), and `/robots.txt` → Disallow.
+//   6. Every other app route (`SPA_ROUTES`, `APP_ASSET_ROUTES`, the files in `public/`) → 200 from
+//      the app itself: a 301 means the zone's Single Redirect to vuzon.cc is missing its exclusion.
 // Website hosts (SITE_HEADER_HOSTS in src/shared/routes.ts):
-//   6. `/` → 200 with the website's HTML and headers (HSTS with preload, frame-ancestors), never the
+//   7. `/` → 200 with the website's HTML and headers (HSTS with preload, frame-ancestors), never the
 //      app's; `noindex` only on the rehearsal host. `/robots.txt` allows crawling. The app's routes
-//      (`/api/me`, `/auth/login`, `/sw.js`) → 404.
+//      (`/api/me`, `/auth/login`, `/sw.js`, `/buy`) → 404.
 //
 // Variables:
 //   SMOKE_URL         origin to test (default https://app.vuzon.cc).
 //   SMOKE_OAUTH_BASE  expected OAuth server (default https://dash.cloudflare.com).
 //   SMOKE_IP          connect to this IP instead of resolving the name (e.g. 104.16.0.1 to force an
 //                     edge IP when the local network blocks Cloudflare). SNI is still the host.
+import { readdirSync } from 'node:fs'
 import type { LookupFunction } from 'node:net'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 
-import { SITE_HEADER_HOSTS } from '../src/shared/routes.ts'
+import { APP_ASSET_ROUTES, SITE_HEADER_HOSTS, SPA_ROUTES } from '../src/shared/routes.ts'
 import { LOGIN_SCOPES } from '../src/worker/oauth/config.ts'
 
 const base = new URL(process.env.SMOKE_URL ?? 'https://app.vuzon.cc')
@@ -42,7 +45,7 @@ function get(path: string, origin: URL = base): Promise<Reply> {
       url,
       {
         method: 'GET',
-        headers: { 'user-agent': 'vuzon-cloud-prod-smoke', accept: '*/*' },
+        headers: { 'user-agent': 'vuzon-prod-smoke', accept: '*/*' },
         timeout: TIMEOUT_MS,
         ...(forcedIp
           ? {
@@ -181,6 +184,21 @@ await step('/robots.txt', async () => {
   expect(reply.status === 200 && /Disallow: \/\s*$/.test(reply.body), 'Disallow: /', `HTTP ${reply.status}`)
 })
 
+await step('app routes are served by the app, not redirected', async () => {
+  // `/offline.html` is the asset behind `/offline`: Static Assets sends it there (307, same host).
+  const files = readdirSync(new URL('../public/', import.meta.url)).map((name) => `/${name}`)
+  const paths = new Set<string>([...SPA_ROUTES, ...APP_ASSET_ROUTES, ...files])
+  paths.delete('/')
+  for (const path of paths) {
+    const reply = await get(path)
+    if (path === '/offline.html') {
+      expect(reply.status === 307 && header(reply, 'location').endsWith('/offline'), `${path} → 307 /offline`, `HTTP ${reply.status} ${header(reply, 'location')}`)
+      continue
+    }
+    expect(reply.status === 200, `${path} → 200`, `HTTP ${reply.status}${header(reply, 'location') ? ` → ${header(reply, 'location')}` : ''}`)
+  }
+})
+
 for (const { host, noindex } of SITE_HEADER_HOSTS) {
   const site = new URL(`https://${host}`)
   await step(`${host} / (website)`, async () => {
@@ -198,7 +216,7 @@ for (const { host, noindex } of SITE_HEADER_HOSTS) {
     expect(reply.status === 200 && /Allow: \//.test(reply.body) && /Sitemap:/.test(reply.body), 'Allow and Sitemap', `HTTP ${reply.status}`)
   })
   await step(`${host}: no app routes`, async () => {
-    for (const path of ['/api/me', '/auth/login', '/sw.js']) {
+    for (const path of ['/api/me', '/auth/login', '/sw.js', '/buy']) {
       const reply = await get(path, site)
       expect(reply.status === 404 && !header(reply, 'set-cookie'), `${path} → 404`, `HTTP ${reply.status}`)
     }
