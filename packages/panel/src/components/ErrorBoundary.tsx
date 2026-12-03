@@ -42,7 +42,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
 
     const { t } = this.context;
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-ink px-6 font-sans text-cream">
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-ink px-6 font-sans text-cream">
         <h1 className="sr-only">{t('app.sessionCheckFailed')}</h1>
         <p role="alert" className="m-0 text-center font-mono text-[13px] text-cream/70">
           {t('app.sessionCheckFailed')}

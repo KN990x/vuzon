@@ -94,7 +94,7 @@ export function Setup({ onSuccess, onAlreadyConfigured }: SetupProps) {
   // `py-10` and not just `px-6` like the login screen: the wizard is taller, so on a short
   // screen the page scrolls instead of centring and the card must not touch the top edge.
   return (
-    <main className="fade-in flex min-h-screen items-center justify-center bg-ink px-6 py-10 font-sans text-cream">
+    <main className="fade-in flex min-h-dvh items-center justify-center bg-ink px-6 py-10 font-sans text-cream">
       <div className="glass relative w-full max-w-sm rounded-panel p-8">
         <div className="mb-5 flex items-center gap-3">
           <span className="flex items-center gap-2.5">

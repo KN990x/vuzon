@@ -88,7 +88,7 @@ export function Login({
     : error === null ? '' : buildLoginErrorMessage(i18n, error);
 
   return (
-    <main className="fade-in flex min-h-screen items-center justify-center bg-ink px-6 font-sans text-cream">
+    <main className="fade-in flex min-h-dvh items-center justify-center bg-ink px-6 font-sans text-cream">
       <div className="glass relative w-full max-w-sm rounded-panel p-8">
         <div className="mb-7 flex items-center gap-3">
           <span className="flex items-center gap-2.5">
