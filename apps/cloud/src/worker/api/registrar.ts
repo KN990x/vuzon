@@ -112,10 +112,13 @@ registrar.get('/registrar/search', requireSession, async (c) => {
     throw new PanelRequestError('Too many searches, wait a moment', { status: 429, code: CLOUD_ERRORS.SEARCH_RATE_LIMITED })
   }
   const { q } = domainSearchInputSchema.parse({ q: c.req.query('q') })
-  const accountId = await ownAccount(c, scopes, c.req.query('accountId'))
-  const key = `${userId}|${accountId}|${q.toLowerCase()}`
+  // @change The cache is read before `ownAccount`, which lists the user's zones in Cloudflare: a hit
+  // implies this same user already passed that check for this account.
+  const requested = c.req.query('accountId') ?? ''
+  const key = `${userId}|${requested}|${q.toLowerCase()}`
   const cached = searchCache.get(key)
   if (cached && Date.now() - cached.at < SEARCH_CACHE_MS) return c.json({ result: cached.value })
+  const accountId = await ownAccount(c, scopes, requested)
 
   const offers = await registrarFor(cloudflareClientFor(c.env, userId), accountId).search({ q, limit: SEARCH_LIMIT })
   const result = offers.map((offer) => ({
