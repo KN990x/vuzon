@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { ReactNode, Ref } from 'react';
 import { UnauthorizedError } from './lib/api';
 import type { PanelApi } from './lib/panel-api';
@@ -14,20 +14,24 @@ import {
 } from './lib/rules';
 import { replacesForeignAction } from './lib/rule-patch';
 import { isVerifiedStatus } from './lib/verification';
+import { aliasListEmptyKey } from './lib/alias-list';
+import { useBusyKeys } from './lib/use-busy-keys';
+import { useConfirm } from './lib/use-confirm';
 import type { CatchAllPatch, Destination, FormErrors, Rule, RulePatch } from './lib/types';
 import { useI18n } from './i18n/context';
 import { translateApiError } from './i18n/api-errors';
 import { Header } from './components/Header';
 import type { AccountMenuItem } from './components/AccountMenu';
 import { ConfirmDialog } from './components/ConfirmDialog';
-import type { ConfirmRequest } from './components/ConfirmDialog';
 import { Footer } from './components/Footer';
 import { KofiDialog } from './components/KofiDialog';
 import { Toast } from './components/Toast';
 import { AliasesCard } from './components/AliasesCard';
 import { CatchAllCard } from './components/CatchAllCard';
 import { DestinationsCard } from './components/DestinationsCard';
-import { pillButtonClass } from './components/primitives';
+import { DashboardSummary } from './components/DashboardSummary';
+import { LoadFailureBanner } from './components/LoadFailureBanner';
+import type { LoadFailure } from './components/LoadFailureBanner';
 
 // The profile is not refreshed here: the root domain does not change during the session,
 // and the host already has it (it decided to show the panel with it).
@@ -38,12 +42,6 @@ const REFRESH_ENDPOINTS = [
 ] as const;
 
 const MAIN_CONTENT_ID = 'main-content';
-
-/** One failed endpoint of the last refresh, kept untranslated so it follows the switcher. */
-interface LoadFailure {
-  labelKey: (typeof REFRESH_ENDPOINTS)[number]['labelKey'];
-  error: unknown;
-}
 
 /** What the Dashboard shows about the zone it manages. Hosts may pass more fields. */
 export interface PanelProfile {
@@ -100,7 +98,7 @@ export function Dashboard({
   ref,
 }: DashboardProps) {
   const i18n = useI18n();
-  const { t, tn } = i18n;
+  const { t } = i18n;
   const [rules, setRules] = useState<Rule[]>([]);
   const [dests, setDests] = useState<Destination[]>([]);
   const [catchAll, setCatchAll] = useState<Rule | null>(null);
@@ -116,9 +114,9 @@ export function Dashboard({
   // next successful refresh. The toast is the only thing that may hold text, and only
   // because it lives ~5s.
   const [loadFailures, setLoadFailures] = useState<LoadFailure[]>([]);
-  // A single boolean locked the whole UI: adding a destination also disabled creating
-  // aliases and refreshing. Each operation now occupies its own key.
-  const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set());
+  const { busy, add: addBusy, remove: removeBusy, isRunning, runExclusive } = useBusyKeys();
+  const confirm = useConfirm();
+  const askConfirm = confirm.ask;
 
   const [search, setSearch] = useState('');
   const [newAlias, setNewAlias] = useState({ local: '', dest: '' });
@@ -130,7 +128,6 @@ export function Dashboard({
   const [statusMsg, setStatusMsg] = useState('');
   const [errors, setErrors] = useState<FormErrors>({ alias: null, dest: null });
   const [copied, setCopied] = useState(false);
-  const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
   const [kofiOpen, setKofiOpen] = useState(false);
 
   const statusTimerRef = useRef<number | null>(null);
@@ -145,10 +142,8 @@ export function Dashboard({
   // Refresh and then toggling a rule let the FIRST refresh's pre-toggle rules resolve last
   // and overwrite the fresh state — the switch visibly flipped back.
   const refreshGenerationRef = useRef(0);
-  /** Authoritative in-flight set for `runExclusive` (see the comment there). */
-  const inFlightRef = useRef<Set<string>>(new Set());
-  /** Resolver of the confirm currently on screen; see `askConfirm`. */
-  const confirmResolverRef = useRef<((confirmed: boolean) => void) | null>(null);
+  /** Last refresh generation that already reported a 401 (see `call`). */
+  const unauthorizedGenerationRef = useRef(-1);
   // Flipped by the unmount cleanup. A 401 sends App back to the login screen while requests
   // are still in flight; without this, their `.then` handlers kept calling setState (and
   // `setStatus` registered a brand-new timer that nothing would ever clear).
@@ -170,52 +165,7 @@ export function Dashboard({
       mountedRef.current = false;
       if (statusTimerRef.current != null) window.clearTimeout(statusTimerRef.current);
       if (copiedTimerRef.current != null) window.clearTimeout(copiedTimerRef.current);
-      // An unanswered confirm would leave its caller awaiting forever, holding a busy key
-      // on a screen that no longer exists.
-      confirmResolverRef.current?.(false);
-      confirmResolverRef.current = null;
     };
-  }, []);
-
-  /**
-   * Asks the user, through the panel's own modal, and resolves with their answer.
-   *
-   * `window.confirm` was doing this synchronously, but it renders its OK/Cancel in the
-   * BROWSER's language rather than the panel's, blocks the main thread, and is a silent
-   * no-op in a sandboxed iframe (where the action was then cancelled with no explanation).
-   */
-  const askConfirm = useCallback(
-    (request: ConfirmRequest) => new Promise<boolean>((resolve) => {
-      // Only one confirm can be on screen; a pending one is answered "no" first so its
-      // caller unwinds instead of hanging.
-      confirmResolverRef.current?.(false);
-      confirmResolverRef.current = resolve;
-      setConfirmRequest(request);
-    }),
-    [],
-  );
-
-  const settleConfirm = useCallback((confirmed: boolean) => {
-    setConfirmRequest(null);
-    const resolve = confirmResolverRef.current;
-    confirmResolverRef.current = null;
-    resolve?.(confirmed);
-  }, []);
-
-  const addBusy = useCallback((key: string) => {
-    setBusy((prev) => {
-      const next = new Set(prev);
-      next.add(key);
-      return next;
-    });
-  }, []);
-
-  const removeBusy = useCallback((key: string) => {
-    setBusy((prev) => {
-      const next = new Set(prev);
-      next.delete(key);
-      return next;
-    });
   }, []);
 
   /** Status toast with auto-clear after ~5s. */
@@ -233,14 +183,21 @@ export function Dashboard({
     }, 5000);
   }, []);
 
-  /** Any 401 goes back to the host (login, in the self-hosted panel); no server redirect. */
+  /**
+   * Any 401 goes back to the host (login, in the self-hosted panel); no server redirect.
+   * A refresh passes its generation: its three endpoints fail together on an expired session,
+   * and the host heard about it three times.
+   */
   const call = useCallback(
-    async <T,>(run: (panelApi: PanelApi) => Promise<T>) => {
+    async <T,>(run: (panelApi: PanelApi) => Promise<T>, generation?: number) => {
       try {
         return await run(apiRef.current);
       } catch (err) {
         if (err instanceof UnauthorizedError) {
-          onUnauthorizedRef.current(err.code);
+          if (generation === undefined || unauthorizedGenerationRef.current !== generation) {
+            if (generation !== undefined) unauthorizedGenerationRef.current = generation;
+            onUnauthorizedRef.current(err.code);
+          }
         }
         throw err;
       }
@@ -262,9 +219,9 @@ export function Dashboard({
 
     try {
       const results = await Promise.allSettled([
-        call((panelApi) => panelApi.listRules()),
-        call((panelApi) => panelApi.listAddresses()),
-        call((panelApi) => panelApi.getCatchAll()),
+        call((panelApi) => panelApi.listRules(), generation),
+        call((panelApi) => panelApi.listAddresses(), generation),
+        call((panelApi) => panelApi.getCatchAll(), generation),
       ]);
 
       // A newer refresh started (or the screen went away) while these were in flight: its
@@ -342,35 +299,22 @@ export function Dashboard({
     openSupport: () => setKofiOpen(true),
   }), [setStatus, refreshAll]);
 
-  // Derived values (same criteria as the documented Alpine client).
-  const verifiedDests = dests.filter((dest) => isVerifiedStatus(dest.verified));
+  // Derived lists, memoized: the toast, the copy flag and every keystroke in the forms
+  // re-render the Dashboard, and none of them changes these.
+  const verifiedDests = useMemo(() => dests.filter((dest) => isVerifiedStatus(dest.verified)), [dests]);
+  const aliasRules = useMemo(() => filterAliasRules(rules, catchAll), [rules, catchAll]);
+  const filteredRules = useMemo(() => filterAliasRules(rules, catchAll, search), [rules, catchAll, search]);
 
-  const aliasRules = filterAliasRules(rules, catchAll);
-  const filteredRules = filterAliasRules(rules, catchAll, search);
-
-  let aliasListEmptyMessage = '';
   const rulesFailed = loadFailures.some((failure) => failure.labelKey === 'dashboard.resource.rules');
   const addressesFailed = loadFailures.some((failure) => failure.labelKey === 'dashboard.resource.addresses');
-  if (filteredRules.length === 0) {
-    if (!loaded) {
-      // Before the first refresh lands there is nothing to be empty about; announcing
-      // "No aliases created yet" and then replacing it with a list reads as a glitch.
-      aliasListEmptyMessage = t('aliases.empty.loading');
-    } else if (rulesFailed) {
-      // The partial-load banner already names the failed endpoint. Saying "no aliases"
-      // next to it would claim Cloudflare is empty when we simply could not list them.
-      aliasListEmptyMessage = '';
-    } else if (search) {
-      aliasListEmptyMessage = t('aliases.empty.noResults');
-    } else if (catchAll) {
-      aliasListEmptyMessage = t('aliases.empty.onlyCatchAll');
-    } else {
-      // With no search active and no catch-all, an empty list means the panel has no
-      // aliases at all — `rules.length` cannot be non-zero here, since filterAliasRules
-      // only ever removes the catch-all.
-      aliasListEmptyMessage = t('aliases.empty.none');
-    }
-  }
+  const emptyKey = aliasListEmptyKey({
+    shown: filteredRules.length,
+    loaded,
+    rulesFailed,
+    searching: search !== '',
+    hasCatchAll: catchAll !== null,
+  });
+  const aliasListEmptyMessage = emptyKey === null ? '' : t(emptyKey);
 
   const normalizedLocalPart = newAlias.local.trim().toLowerCase();
   const previewText = `${normalizedLocalPart || t('aliases.row.fallbackName')}@${profile.rootDomain || '…'}`;
@@ -409,28 +353,6 @@ export function Dashboard({
       return;
     }
     setStatus(message);
-  }
-
-  /**
-   * Runs `run` under the key `key`, ignoring the call if that operation is already in
-   * flight. It replaces the repeated manual guards (double submit with Enter, two quick
-   * clicks on delete that fired two DELETEs and a spurious error toast).
-   */
-  async function runExclusive(key: string, run: () => Promise<void>) {
-    // The guard reads a ref, not `busy`: the state snapshot in this closure is only as
-    // fresh as the last render, so two events fired before React re-rendered both saw an
-    // empty set and both ran. `busy` still drives the UI; the ref is the actual lock.
-    if (inFlightRef.current.has(key)) {
-      return;
-    }
-    inFlightRef.current.add(key);
-    addBusy(key);
-    try {
-      await run();
-    } finally {
-      inFlightRef.current.delete(key);
-      removeBusy(key);
-    }
   }
 
   async function createAlias() {
@@ -603,7 +525,7 @@ export function Dashboard({
   }
 
   async function deleteRule(id: string) {
-    if (inFlightRef.current.has(`rule:${id}`)) {
+    if (isRunning(`rule:${id}`)) {
       return;
     }
     // A rule whose action the panel cannot describe is still deletable (deleting
@@ -643,7 +565,7 @@ export function Dashboard({
   }
 
   async function deleteDest(id: string) {
-    if (inFlightRef.current.has(`dest:${id}`)) {
+    if (isRunning(`dest:${id}`)) {
       return;
     }
 
@@ -739,11 +661,11 @@ export function Dashboard({
         accountSummary={slots?.accountSummary}
         accountMenuFooter={slots?.accountMenuFooter}
       />
-      {confirmRequest !== null && (
+      {confirm.request !== null && (
         <ConfirmDialog
-          {...confirmRequest}
-          onConfirm={() => settleConfirm(true)}
-          onCancel={() => settleConfirm(false)}
+          {...confirm.request}
+          onConfirm={() => confirm.settle(true)}
+          onCancel={() => confirm.settle(false)}
           // Confirming a delete removes the row whose trash button opened this dialog, so
           // the usual "restore focus to where it came from" has nowhere to land. <main>
           // keeps the user in the panel instead of dropping them at <body>.
@@ -762,57 +684,12 @@ export function Dashboard({
         tabIndex={-1}
         className="safe-main fade-in mx-auto max-w-[1180px] pb-12 focus:outline-none"
       >
-        {loadFailures.length > 0 && (
-          <div
-            role="alert"
-            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-card bg-accent-dark/10 px-4 py-3"
-          >
-            <p className="m-0 min-w-0 font-mono text-xs text-accent-dark">
-              {t('dashboard.status.partialLoad', {
-                details: loadFailures
-                  .map(({ labelKey, error }) => `${t(labelKey)}: ${translateApiError(i18n, error)}`)
-                  .join(' · '),
-              })}
-            </p>
-            <button
-              type="button"
-              className={pillButtonClass}
-              disabled={busy.has('refresh')}
-              onClick={() => void refreshAll()}
-            >
-              {t('app.retry')}
-            </button>
-          </div>
-        )}
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="mb-2.5 font-mono text-[11px] uppercase tracking-[0.22em] text-cream/65">
-              {t('dashboard.eyebrow')}
-            </div>
-            <h1 className="m-0 text-[34px] font-bold tracking-[-0.035em]">
-              {profile.rootDomain || '…'}
-            </h1>
-          </div>
-          {/* w-full on narrow viewports: intentional stack under the domain, not an
-              accidental wrap fighting the H1. sm+ sits beside the title again. */}
-          <div className="flex w-full gap-4 font-mono text-xs text-cream/65 sm:w-auto sm:gap-6">
-            <div className="flex flex-col items-start gap-1 sm:items-end">
-              <span className="font-sans text-[22px] font-bold text-cream">{activeCount}</span>
-              {/* The number is rendered separately, so the label carries no {count} — but
-                  it still has to agree with it. A static label read "1 active aliases",
-                  and in Spanish it broke adjective agreement too ("1 alias activos"). */}
-              {tn('dashboard.activeAliases', activeCount)}
-            </div>
-            <div className="flex flex-col items-start gap-1 sm:items-end">
-              {/* uppercase, not a hardcoded 'ON': the label is translated, so its casing
-                  has to come from CSS rather than from the string. */}
-              <span className="font-sans text-[22px] font-bold uppercase text-accent">
-                {catchAllLabel}
-              </span>
-              {t('dashboard.catchAll')}
-            </div>
-          </div>
-        </div>
+        <LoadFailureBanner
+          failures={loadFailures}
+          retrying={busy.has('refresh')}
+          onRetry={() => void refreshAll()}
+        />
+        <DashboardSummary domain={profile.rootDomain} activeCount={activeCount} catchAllLabel={catchAllLabel} />
 
         <div className="flex flex-col items-stretch gap-6 lg:flex-row lg:items-start">
           <div className="flex min-w-0 flex-1 flex-col gap-6">
