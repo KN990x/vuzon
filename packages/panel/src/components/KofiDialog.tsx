@@ -182,6 +182,8 @@ export function KofiDialog({ onClose }: KofiDialogProps) {
               title={t('kofi.frameTitle')}
               height={KOFI_FRAME_HEIGHT}
               className="kofi-frame"
+              // The panel's origin (often a LAN address or a tailnet name) is none of Ko-fi's business.
+              referrerPolicy="no-referrer"
               sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
               onLoad={() => setLoaded(true)}
             />
