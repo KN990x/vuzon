@@ -15,6 +15,7 @@ import { createRegistrarService, PURCHASE_STATES, registrarError } from '@vuzon/
 
 import { audit } from '../auth/audit'
 import { quotaSubject, releaseQuota, reserveQuota } from '../lib/quota'
+import { upsertUserZone } from '../lib/user-zones'
 import type { CloudflareClient } from '../cf/connection'
 import { ReconnectRequiredError } from '../cf/connection'
 
@@ -281,12 +282,7 @@ async function finishPurchase(env: Env, cf: CloudflareClient, row: PurchaseRow):
   if (row.state !== 'succeeded' || row.zone_id) return row
   const zone = await findZone(cf, row)
   if (!zone) return row
-  await env.DB.prepare(
-    `INSERT INTO user_zones (user_id, zone_id, account_id, zone_name, status, added_at) VALUES (?1, ?2, ?3, ?4, 'active', ?5)
-     ON CONFLICT (user_id, zone_id) DO UPDATE SET account_id = excluded.account_id, zone_name = excluded.zone_name, status = 'active'`,
-  )
-    .bind(row.user_id, zone.id, row.account_id, zone.name, Date.now())
-    .run()
+  await upsertUserZone(env.DB, { userId: row.user_id, zoneId: zone.id, accountId: row.account_id, zoneName: zone.name })
   await setState(env.DB, row.id, 'succeeded', { zoneId: zone.id })
   await audit(env.DB, { userId: row.user_id, action: 'zone.add', target: zone.id, outcome: 'ok' })
   return (await getPurchase(env.DB, row.user_id, row.id)) ?? row

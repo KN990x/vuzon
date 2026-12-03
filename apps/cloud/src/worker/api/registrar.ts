@@ -15,7 +15,7 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 
 import { cloudflareClientFor, connectionOf, ReconnectRequiredError } from '../cf/connection'
-import { CLOUD_ERRORS, requireSession } from '../lib/http'
+import { CLOUD_ERRORS, readJsonObject, requireSession } from '../lib/http'
 import { ACCOUNTS_SCOPE, REGISTRAR_SCOPE } from '../oauth/config'
 import {
   getPurchase,
@@ -47,17 +47,6 @@ async function requireRegistrar(c: Context<AppEnv>): Promise<string[]> {
   const scopes = await grantedScopes(c)
   if (!scopes.includes(REGISTRAR_SCOPE)) throw registrarError(ERROR_CODES.REGISTRAR_SCOPE_MISSING)
   return scopes
-}
-
-async function readJson(c: Context<AppEnv>): Promise<Record<string, unknown>> {
-  const text = await c.req.text()
-  if (!text.trim()) return {}
-  try {
-    const value = JSON.parse(text) as unknown
-    return value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
-  } catch {
-    throw new PanelRequestError('Malformed request body', { status: 400, code: ERROR_CODES.REQUEST_MALFORMED })
-  }
 }
 
 type Account = { id: string; name: string | null }
@@ -142,7 +131,7 @@ const quoteSchema = z.object({
 
 registrar.post('/registrar/quotes', requireSession, async (c) => {
   const scopes = await requireRegistrar(c)
-  const input = quoteSchema.parse(await readJson(c))
+  const input = quoteSchema.parse(await readJsonObject(c))
   const userId = c.get('userId')
   const accountId = await ownAccount(c, scopes, input.accountId)
   const row = await quotePurchase(c.env.DB, cloudflareClientFor(c.env, userId), {
@@ -162,7 +151,7 @@ async function purchaseOr404(c: Context<AppEnv>) {
 
 registrar.post('/registrar/purchases/:id/register', requireSession, async (c) => {
   await requireRegistrar(c)
-  const body = await readJson(c)
+  const body = await readJsonObject(c)
   if (body.acceptAgreement !== true) {
     throw new PanelRequestError('The domain registration agreement must be accepted', { status: 400, code: PURCHASE_ERRORS.AGREEMENT_UNCONFIRMED })
   }

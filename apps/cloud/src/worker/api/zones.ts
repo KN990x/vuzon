@@ -18,8 +18,9 @@ import type { Context, MiddlewareHandler } from 'hono'
 
 import { audit } from '../auth/audit'
 import { cloudflareClientFor, connectionOf } from '../cf/connection'
-import { CLOUD_ERRORS, errorJson, requireSession } from '../lib/http'
+import { CLOUD_ERRORS, errorJson, readJson, requireSession } from '../lib/http'
 import { quotaSubject, releaseQuota, reserveQuota } from '../lib/quota'
+import { upsertUserZone } from '../lib/user-zones'
 import { ROUTING_ENABLE_SCOPE } from '../oauth/config'
 import type { AppEnv, ManagedZone } from '../types'
 
@@ -34,17 +35,6 @@ export const MAX_ZONES_PER_USER = 25
 export const MAX_DESTINATIONS_PER_DAY = 10
 
 type CloudflareZone = { id: string; name: string; status?: string; account?: { id?: string; name?: string } }
-
-/** JSON body of a mutation; empty → `{}`. Broken JSON → 400 `request.malformed`. */
-async function readJson(c: Context<AppEnv>): Promise<unknown> {
-  const text = await c.req.text()
-  if (!text.trim()) return {}
-  try {
-    return JSON.parse(text) as unknown
-  } catch {
-    throw new PanelRequestError('Malformed request body', { status: 400, code: ERROR_CODES.REQUEST_MALFORMED })
-  }
-}
 
 async function listManagedZones(db: D1Database, userId: string): Promise<ManagedZone[]> {
   const rows = await db
@@ -284,18 +274,8 @@ zones.post('/zones', requireSession, async (c) => {
   const accountId = zone?.account?.id
   if (!zone || zone.id !== zoneId || typeof zone.name !== 'string' || typeof accountId !== 'string') return zoneNotFound(c)
 
-  // @change One statement: a COUNT and then an INSERT let parallel requests go past the limit.
-  // Re-adding a zone the user already has never counts against it.
-  const inserted = await c.env.DB.prepare(
-    `INSERT INTO user_zones (user_id, zone_id, account_id, zone_name, status, added_at)
-     SELECT ?1, ?2, ?3, ?4, 'active', ?5
-     WHERE EXISTS (SELECT 1 FROM user_zones WHERE user_id = ?1 AND zone_id = ?2)
-        OR (SELECT COUNT(*) FROM user_zones WHERE user_id = ?1) < ?6
-     ON CONFLICT (user_id, zone_id) DO UPDATE SET account_id = excluded.account_id, zone_name = excluded.zone_name, status = 'active'`,
-  )
-    .bind(userId, zoneId, accountId, zone.name, Date.now(), MAX_ZONES_PER_USER)
-    .run()
-  if (!inserted.meta.changes) {
+  const added = await upsertUserZone(c.env.DB, { userId, zoneId, accountId, zoneName: zone.name }, MAX_ZONES_PER_USER)
+  if (!added) {
     throw new PanelRequestError('Domain limit reached', { status: 409, code: CLOUD_ERRORS.ZONE_LIMIT, params: { limit: MAX_ZONES_PER_USER } })
   }
   await audit(c.env.DB, { userId, action: 'zone.add', target: zoneId, outcome: 'ok' })

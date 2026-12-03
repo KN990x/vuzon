@@ -1,4 +1,4 @@
-import { ERROR_CODES, isSameOriginAllowed } from '@vuzon/core/http'
+import { ERROR_CODES, isSameOriginAllowed, PanelRequestError } from '@vuzon/core/http'
 import type { Context, MiddlewareHandler } from 'hono'
 
 import { readSessionCookie, validateSession } from '../auth/sessions'
@@ -78,4 +78,22 @@ export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
   c.set('userId', session.userId)
   c.set('sessionId', session.sessionId)
   await next()
+}
+
+// @change One body reader for every mutation (zones and registrar had their own copies).
+/** JSON body of a mutation; empty → `{}`. Broken JSON → 400 `request.malformed`. */
+export async function readJson(c: Context<AppEnv>): Promise<unknown> {
+  const text = await c.req.text()
+  if (!text.trim()) return {}
+  try {
+    return JSON.parse(text) as unknown
+  } catch {
+    throw new PanelRequestError('Malformed request body', { status: 400, code: ERROR_CODES.REQUEST_MALFORMED })
+  }
+}
+
+/** Like `readJson`, but anything that is not an object reads as `{}` (the schemas then reject it). */
+export async function readJsonObject(c: Context<AppEnv>): Promise<Record<string, unknown>> {
+  const value = await readJson(c)
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
 }
