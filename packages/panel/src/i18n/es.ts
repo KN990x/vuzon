@@ -13,7 +13,6 @@ export const es = {
   'header.refresh': 'Actualizar',
   'header.account': 'Cuenta',
   'header.logout': 'Cerrar sesión',
-  'header.github': 'GitHub',
   'header.language': 'Idioma',
   'header.languageCurrent': 'Idioma: {language}',
 

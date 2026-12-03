@@ -40,6 +40,51 @@ body {
   background: var(--color-ink);
   color: var(--color-cream);
   font-family: var(--font-sans);
+  /* An app, not a document: no rubber-band bounce or pull-to-refresh dragging the whole
+     panel (header included) down, and no grey flash over whatever a finger touches. */
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * Safe areas. With `viewport-fit=cover` (needed for an installed app to paint under the
+ * status bar) the page reaches under the notch and the home indicator, and these keep the
+ * chrome clear of them. `env()` is 0 everywhere else, so on a desktop they are just the
+ * header height and the paddings they replace.
+ */
+.safe-header {
+  height: calc(4rem + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+.safe-main {
+  padding-top: calc(104px + env(safe-area-inset-top));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+.safe-footer {
+  padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+@media (min-width: 640px) {
+  .safe-header,
+  .safe-main,
+  .safe-footer {
+    padding-left: max(1.5rem, env(safe-area-inset-left));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
+  }
+}
+
+/* Bottom sheets (dialogs below `sm`): the last button stays above the home indicator. */
+@media (max-width: 639px) {
+  .safe-sheet {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
 }
 
 input {
@@ -125,6 +170,7 @@ textarea:focus-visible {
  * too without having to orchestrate unmounting.
  */
 .toast {
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
   transition:
     opacity 0.2s ease,
     transform 0.2s ease,
@@ -220,6 +266,14 @@ textarea:focus-visible {
     color 0.2s ease,
     border-color 0.2s ease,
     background-color 0.2s ease;
+}
+
+/* A finger needs 44 px; the pills keep their look and just grow taller. */
+@media (pointer: coarse) {
+  .footer-pill {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
 }
 
 .footer-pill:hover,

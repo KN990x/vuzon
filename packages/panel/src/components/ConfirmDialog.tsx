@@ -68,11 +68,13 @@ export function ConfirmDialog({
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-ink/70"
+      className="dialog-overlay fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-ink/70"
     >
-      {/* Outer scrolls; inner centres. Same-node flex+scroll clips the top on short viewports. */}
+      {/* Outer scrolls; inner centres. Same-node flex+scroll clips the top on short viewports.
+          Below `sm` it is a bottom sheet, like KofiDialog: one dialog shape across the panel,
+          and the buttons land where a thumb already is. */}
       <div
-        className="flex min-h-full items-center justify-center px-6 py-10"
+        className="flex min-h-full items-end justify-center sm:items-center sm:px-6 sm:py-10"
         onMouseDown={onBackdropMouseDown}
       >
         <div
@@ -81,7 +83,7 @@ export function ConfirmDialog({
           aria-modal="true"
           aria-labelledby={titleId}
           aria-describedby={messageId}
-          className="fade-in glass glass-dialog relative w-full max-w-sm rounded-panel p-7"
+          className="dialog-panel safe-sheet glass glass-dialog relative w-full rounded-panel rounded-b-none p-6 sm:max-w-sm sm:rounded-panel sm:p-7"
           onKeyDown={trapTab}
         >
           <h2
@@ -96,7 +98,7 @@ export function ConfirmDialog({
 
           <div className="flex items-center justify-end gap-3">
             {informational ? (
-              <button ref={safeButtonRef} type="button" className={pillButtonClass} onClick={onCancel}>
+              <button ref={safeButtonRef} type="button" className={`${pillButtonClass} pointer-coarse:min-h-11`} onClick={onCancel}>
                 {t('confirm.dismiss')}
               </button>
             ) : (
@@ -105,7 +107,7 @@ export function ConfirmDialog({
                   ref={safeButtonRef}
                   type="button"
                   onClick={onCancel}
-                  className="cursor-pointer text-[12.5px] text-cream/65 transition-colors duration-200 hover:text-cream"
+                  className="cursor-pointer px-2 text-[12.5px] text-cream/65 transition-colors duration-200 hover:text-cream pointer-coarse:min-h-11"
                 >
                   {t('confirm.cancel')}
                 </button>
@@ -116,8 +118,9 @@ export function ConfirmDialog({
                     destructive
                       ? 'cursor-pointer rounded-full bg-accent-dark/[0.12] px-4 py-[7px] text-[12.5px] '
                         + 'font-medium text-accent-dark shadow-[inset_0_1px_1px_rgba(255,255,255,0.06)] '
-                        + 'transition-transform duration-200 hover:scale-105'
-                      : pillButtonClass
+                        + 'transition-transform duration-200 hover:scale-105 '
+                        + 'pointer-coarse:min-h-11 pointer-coarse:hover:scale-100'
+                      : `${pillButtonClass} pointer-coarse:min-h-11`
                   }
                 >
                   {confirmLabel ?? t('confirm.accept')}

@@ -137,7 +137,7 @@ export function KofiDialog({ onClose }: KofiDialogProps) {
           aria-modal="true"
           aria-labelledby={titleId}
           aria-describedby={descriptionId}
-          className="dialog-panel glass glass-dialog relative flex max-h-[92dvh] w-full max-w-[520px] flex-col rounded-panel rounded-b-none p-6 sm:max-h-none sm:rounded-panel sm:p-7"
+          className="dialog-panel safe-sheet glass glass-dialog relative flex max-h-[92dvh] w-full max-w-[520px] flex-col rounded-panel rounded-b-none p-6 sm:max-h-none sm:rounded-panel sm:p-7"
           onKeyDown={trapTab}
           onAnimationEnd={onPanelAnimationEnd}
         >

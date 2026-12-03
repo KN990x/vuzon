@@ -63,7 +63,7 @@ export function Footer({ onOpenSupport }: FooterProps) {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-6 pb-10 font-mono text-[11px] text-cream/60">
+    <footer className="safe-footer mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 font-mono text-[11px] text-cream/60">
       <p className="m-0">
         © {year}{' '}
         <a

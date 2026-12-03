@@ -5,7 +5,7 @@ import type { ReactNode, SelectHTMLAttributes } from 'react';
 export const pillButtonClass =
   'relative cursor-pointer rounded-full bg-accent/[0.08] px-4 py-[7px] text-[12.5px] ' +
   'font-medium text-accent shadow-[inset_0_1px_1px_rgba(255,255,255,0.06)] ' +
-  'transition-transform duration-200 hover:scale-105 ' +
+  'transition-transform duration-200 hover:scale-105 pointer-coarse:hover:scale-100 ' +
   'disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100';
 
 /** Text field: translucent fill + visible border so the control reads as an input. */
@@ -27,10 +27,15 @@ export const selectFieldClass =
   'focus:border-cream/40 focus:bg-white/[0.07] ' +
   'disabled:cursor-not-allowed disabled:text-cream/65';
 
-/** Header icon button (36×36, hover scale). */
+/**
+ * Header icon button: 36×36 with a hover scale for a mouse; 44×44 and no scale on a touch
+ * screen (pointer: coarse), where the scale would stick after a tap and 36 px is below the
+ * size a thumb can hit reliably.
+ */
 export const iconButtonClass =
   'flex size-9 cursor-pointer items-center justify-center text-cream/80 ' +
   'transition-[transform,color] duration-200 hover:scale-105 hover:text-cream ' +
+  'pointer-coarse:size-11 pointer-coarse:hover:scale-100 ' +
   'disabled:cursor-not-allowed disabled:opacity-40';
 
 /** Monospaced chip on a translucent white background (catch-all destination). */

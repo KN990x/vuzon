@@ -38,6 +38,9 @@ export { es } from './i18n/es';
 
 // Building blocks for the host's own screens (login, setup, account), so they match.
 export type { AccountMenuItem } from './components/AccountMenu';
+// Row style of the header menus, so a host's own menu (a zone switcher) matches them.
+export { menuItemClass } from './components/AccountMenu';
+export { PanelSkeleton } from './components/PanelSkeleton';
 export { ConfirmDialog } from './components/ConfirmDialog';
 export type { ConfirmRequest } from './components/ConfirmDialog';
 export { ErrorBoundary } from './components/ErrorBoundary';

@@ -42,7 +42,7 @@ export function Toast({ message }: { message: string }) {
     <div
       role="status"
       data-visible={message ? 'true' : 'false'}
-      className="toast glass fixed bottom-6 left-1/2 z-50 max-w-[calc(100vw-48px)] rounded-full px-5 py-2.5 font-mono text-[12.5px] text-cream/90"
+      className="toast glass fixed left-1/2 z-50 max-w-[calc(100vw-48px)] rounded-full px-5 py-2.5 font-mono text-[12.5px] text-cream/90"
     >
       {rendered}
     </div>

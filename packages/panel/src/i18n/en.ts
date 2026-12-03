@@ -18,7 +18,6 @@ export const en = {
   'header.refresh': 'Refresh',
   'header.account': 'Account',
   'header.logout': 'Sign out',
-  'header.github': 'GitHub',
   'header.language': 'Language',
   'header.languageCurrent': 'Language: {language}',
 

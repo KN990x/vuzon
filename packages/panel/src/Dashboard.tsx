@@ -51,22 +51,31 @@ export interface PanelProfile {
 }
 
 /**
- * Host-owned pieces of the Dashboard chrome. Both are optional; without them the header
- * shows only refresh and the language menu (the GitHub link lives in the footer).
+ * Host-owned pieces of the Dashboard chrome. All optional; without them the header shows
+ * only refresh and the language menu (the GitHub link lives in the footer).
  *
  * - `headerStart`: rendered right after the logo (a zone switcher, for instance).
  * - `accountMenuItems`: the account menu's entries, in order. No items, no menu; with a
  *   menu, the language moves inside it, above these entries.
+ * - `accountSummary`: non-interactive context at the top of that menu.
+ * - `accountMenuFooter`: non-interactive line at the bottom of that menu (a version).
  */
 export interface DashboardSlots {
   headerStart?: ReactNode;
   accountMenuItems?: AccountMenuItem[];
+  accountSummary?: ReactNode;
+  accountMenuFooter?: ReactNode;
 }
 
-/** Imperative handle for the host (through `ref`): a toast, or a refresh after its own change. */
+/**
+ * Imperative handle for the host (through `ref`): a toast, a refresh after its own change,
+ * or the Ko-fi dialog from one of its menu entries (the dialog has to be the Dashboard's:
+ * `useDialog` makes its siblings inert, so it must sit next to header, main and footer).
+ */
 export interface DashboardHandle {
   notify: (message: string) => void;
   refresh: () => void;
+  openSupport: () => void;
 }
 
 export interface DashboardProps {
@@ -330,6 +339,7 @@ export function Dashboard({
     refresh: () => {
       void refreshAll();
     },
+    openSupport: () => setKofiOpen(true),
   }), [setStatus, refreshAll]);
 
   // Derived values (same criteria as the documented Alpine client).
@@ -709,7 +719,9 @@ export function Dashboard({
   }
 
   return (
-    <div className="min-h-screen bg-ink font-sans text-cream">
+    // dvh, not vh: on a phone 100vh is the height with the browser bars hidden, so the
+    // page always started a little taller than the screen.
+    <div className="min-h-dvh bg-ink font-sans text-cream">
       {/* Skip link: the fixed header puts five controls ahead of the content on every
           load, and a keyboard user had to Tab through all of them every time. Visible only
           while focused. */}
@@ -724,6 +736,8 @@ export function Dashboard({
         onRefresh={() => void refreshAll()}
         start={slots?.headerStart}
         accountMenuItems={slots?.accountMenuItems}
+        accountSummary={slots?.accountSummary}
+        accountMenuFooter={slots?.accountMenuFooter}
       />
       {confirmRequest !== null && (
         <ConfirmDialog
@@ -737,7 +751,8 @@ export function Dashboard({
         />
       )}
       {kofiOpen && <KofiDialog onClose={() => setKofiOpen(false)} />}
-      {/* pb-12 instead of pb-20: the footer now supplies the missing breathing room. */}
+      {/* pb-12 instead of pb-20: the footer now supplies the missing breathing room.
+          `safe-main` (theme.css) clears the fixed header, notch included, and pads the sides. */}
       {/* tabIndex={-1} makes <main> programmatically focusable without putting it in the
           Tab order — it is the landing spot for the skip link and for focus recovery
           after a delete. */}
@@ -745,7 +760,7 @@ export function Dashboard({
         id={MAIN_CONTENT_ID}
         ref={mainRef}
         tabIndex={-1}
-        className="fade-in mx-auto max-w-[1180px] px-6 pb-12 pt-[104px] focus:outline-none"
+        className="safe-main fade-in mx-auto max-w-[1180px] pb-12 focus:outline-none"
       >
         {loadFailures.length > 0 && (
           <div
