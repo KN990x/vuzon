@@ -60,9 +60,10 @@ WORKDIR /app
 # No ca-certificates package: Node verifies HTTPS (every Cloudflare call) against its own
 # bundled root store, not the system one.
 
-# --chown on COPY avoids a second layer from `chown -R`.
-COPY --from=build --chown=node:node /prod ./
-COPY --from=build --chown=node:node /app/src/web/dist ./public
+# Code and SPA stay owned by root: the `node` user can read them but not rewrite them, so a
+# bug that writes files cannot persist code changes even without compose's `read_only`.
+COPY --from=build /prod ./
+COPY --from=build /app/src/web/dist ./public
 
 # Panel credentials + session key; mount a volume or they are lost on recreate.
 RUN mkdir -p /app/data && chown node:node /app/data && chmod 700 /app/data

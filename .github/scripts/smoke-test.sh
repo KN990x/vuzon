@@ -68,6 +68,18 @@ ${css_assets}
 EOF
 
 test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/api/me")" = "401"
+
+# Code and SPA belong to root, so the `node` user the server runs as cannot rewrite them
+# (that holds even where the deployment drops compose's read_only).
+docker exec "$NAME" node -e '
+  const fs = require("node:fs");
+  for (const file of ["/app/package.json", "/app/public/index.html"]) {
+    if (fs.statSync(file).uid !== 0) {
+      console.error(`${file} is not owned by root`);
+      process.exit(1);
+    }
+  }
+'
 curl -sS "http://127.0.0.1:${PORT}/api/me" | grep -q '"code":"auth.setup_required"'
 
 echo "Smoke test passed${PLATFORM:+ for $PLATFORM}."

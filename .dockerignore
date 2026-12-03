@@ -21,14 +21,18 @@ yarn-error.log*
 
 .env
 .env*
+**/.env*
 !.env.example
 .dev.vars*
+**/.dev.vars*
+**/.npmrc
 .wrangler
 .astro
 .session_secret
 sessions
-# Local panel state — never part of the image.
+# Local panel state — never part of the image, wherever it sits.
 data
+**/data
 
 .DS_Store
 Thumbs.db
