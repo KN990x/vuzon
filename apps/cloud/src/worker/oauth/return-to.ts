@@ -17,6 +17,10 @@ export function safeReturnTo(value: string | null | undefined): string | null {
     return null
   }
   if (url.origin !== BASE) return null
+  // @change Checked again AFTER normalising: dot segments collapse `/.//evil.example`,
+  // `/a/..//evil.example` and `/%2e//evil.example` into `//evil.example`, which the prefix check
+  // above never saw and a browser reads as another origin (open redirect after sign-in).
+  if (url.pathname.startsWith('//')) return null
   // Going back to /auth or /api makes no sense (and /auth/login would cause a loop).
   if (/^\/(auth|api)(\/|$)/.test(url.pathname)) return null
   return `${url.pathname}${url.search}${url.hash}`

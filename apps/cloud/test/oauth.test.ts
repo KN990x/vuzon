@@ -140,6 +140,12 @@ describe('/auth/callback', () => {
     expect(response.headers.get('location')).toBe('/')
   })
 
+  it('return_to with dot segments that normalise into another origin is ignored', async () => {
+    const fake = useFakeCloudflare({ sub: uniqueSub() })
+    const response = await new Browser().login(fake, { returnTo: '/.//evil.example/x' })
+    expect(response.headers.get('location')).toBe('/')
+  })
+
   it('signing in again reuses user and connection, bumps the generation and revokes the previous refresh token', async () => {
     const sub = uniqueSub()
     const fake = useFakeCloudflare({ sub })
@@ -391,6 +397,15 @@ describe('safeReturnTo', () => {
     ['/a?b=1#c', '/a?b=1#c'],
     ['//evil.example', null],
     ['/\\evil.example', null],
+    // Dot segments that normalise into `//host` (another origin for the browser).
+    ['/.//evil.example', null],
+    ['/a/..//evil.example/x', null],
+    ['/%2e//evil.example', null],
+    ['/%2e%2e//evil.example', null],
+    ['/./%2e//evil.example', null],
+    // ...but a double slash further in is just a path.
+    ['/a//b', '/a//b'],
+    ['/a/../b', '/b'],
     ['https://evil.example/', null],
     ['zones', null],
     ['/auth/login', null],
