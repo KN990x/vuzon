@@ -49,36 +49,36 @@ export function DestinationsCard({
       {/* Same reasoning as AliasesCard: a real list so item counts and position are announced. */}
       <ul role="list" className="m-0 list-none p-0">
         {dests.map((dest) => {
-        const verified = isVerifiedStatus(dest.verified);
-        const pending = isDestPending(dest.id);
-        return (
-          <li key={dest.id} className={`flex items-center gap-2.5 ${rowPaddingClass} ${rowDividerClass}`}>
-            <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-cream/75">
-              {dest.email}
-            </span>
-            {verified ? (
-              <span className="flex flex-none items-center gap-[5px] font-mono text-[10px] uppercase tracking-[0.08em] text-positive">
-                <Check size={12} aria-hidden />
-                {t('dests.verified')}
+          const verified = isVerifiedStatus(dest.verified);
+          const pending = isDestPending(dest.id);
+          return (
+            <li key={dest.id} className={`flex items-center gap-2.5 ${rowPaddingClass} ${rowDividerClass}`}>
+              <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-cream/75">
+                {dest.email}
               </span>
-            ) : (
-              <span className="flex flex-none items-center gap-[5px] font-mono text-[10px] uppercase tracking-[0.08em] text-cream/60">
-                <Clock size={12} aria-hidden />
-                {t('dests.pending')}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => onDelete(dest.id)}
-              disabled={pending}
-              title={t('dests.delete')}
-              aria-label={t('dests.deleteNamed', { email: dest.email })}
-              className={rowDeleteButtonClass}
-            >
-              <Trash2 size={13} />
-            </button>
-          </li>
-        );
+              {verified ? (
+                <span className="flex flex-none items-center gap-[5px] font-mono text-[10px] uppercase tracking-[0.08em] text-positive">
+                  <Check size={12} aria-hidden />
+                  {t('dests.verified')}
+                </span>
+              ) : (
+                <span className="flex flex-none items-center gap-[5px] font-mono text-[10px] uppercase tracking-[0.08em] text-cream/60">
+                  <Clock size={12} aria-hidden />
+                  {t('dests.pending')}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => onDelete(dest.id)}
+                disabled={pending}
+                title={t('dests.delete')}
+                aria-label={t('dests.deleteNamed', { email: dest.email })}
+                className={rowDeleteButtonClass}
+              >
+                <Trash2 size={13} />
+              </button>
+            </li>
+          );
         })}
       </ul>
 
