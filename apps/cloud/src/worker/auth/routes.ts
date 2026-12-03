@@ -20,7 +20,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { getTokenCrypto } from '../crypto/token-crypto'
 import { randomToken, sha256Hex } from '../lib/encoding'
 import { logEvent } from '../lib/log'
-import { clientIp } from '../lib/rate-limit'
+import { clientIp, RATE_LIMITED_RETRY_AFTER_S, signInAllowed } from '../lib/rate-limit'
 import { turnstileSiteKey, verifyTurnstile } from '../lib/turnstile'
 import { authorizeUrl, createPkce, exchangeCode, fetchSubject, parseScopes, revokeToken } from '../oauth/client'
 import { connectionOf } from '../cf/connection'
@@ -81,6 +81,11 @@ async function startAuthorization(
  */
 auth.get('/login', async (c) => {
   const session = await validateSession(c.env.DB, readSessionCookie(c))
+  // @change Its own limit before anything else: an anonymous sign-in writes a row to D1.
+  if (!session && !(await signInAllowed(c))) {
+    c.header('Retry-After', String(RATE_LIMITED_RETRY_AFTER_S))
+    return c.redirect('/?auth_error=rate_limited', 302)
+  }
   if (turnstileSiteKey(c.env) && !session) {
     const outcome = await verifyTurnstile(c.env, c.req.query('cf_turnstile'), c.req.header('cf-connecting-ip') ? clientIp(c) : null, new URL(c.req.url).hostname)
     if (outcome === 'misconfigured' || outcome === 'unavailable') logEvent('error', `turnstile.${outcome}`)

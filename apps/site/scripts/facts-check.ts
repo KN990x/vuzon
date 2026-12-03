@@ -269,6 +269,7 @@ export const cloudChecks: Check[] = [
         ['maxDestinationsPerDay', c.number('MAX_DESTINATIONS_PER_DAY'), 'MAX_DESTINATIONS_PER_DAY'],
         ['requestsPerIpPerMinute', c.perMinute('RL_IP'), 'RL_IP (wrangler.jsonc)'],
         ['requestsPerUserPerMinute', c.perMinute('RL_USER'), 'RL_USER (wrangler.jsonc)'],
+        ['signInsPerIpPerMinute', c.perMinute('RL_LOGIN'), 'RL_LOGIN (wrangler.jsonc)'],
       ];
       return pairs
         .filter(([key, value]) => CLOUD[key] !== value)

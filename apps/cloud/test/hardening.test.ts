@@ -62,6 +62,31 @@ describe('per-IP limit (RL_IP)', () => {
   })
 })
 
+describe('sign-in limit (RL_LOGIN)', () => {
+  it('an anonymous /auth/login over the limit goes back to the SPA without writing a state', async () => {
+    const rl = limiter(false)
+    const browser = new Browser({ ...env, RL_LOGIN: rl })
+    const before = await env.DB.prepare('SELECT COUNT(*) AS n FROM oauth_states').first<{ n: number }>()
+    const response = await browser.fetch('/auth/login', { headers: { 'cf-connecting-ip': '203.0.113.9' } })
+    expect(response.status).toBe(302)
+    expect(response.headers.get('location')).toBe('/?auth_error=rate_limited')
+    expect(response.headers.get('retry-after')).toBe('60')
+    expect(rl.keys).toEqual(['login:203.0.113.9'])
+    const after = await env.DB.prepare('SELECT COUNT(*) AS n FROM oauth_states').first<{ n: number }>()
+    expect(after?.n).toBe(before?.n)
+  })
+
+  it('does not apply to reconnecting with a session', async () => {
+    // Says yes to the first sign-in only.
+    const keys: string[] = []
+    const rl = { limit: async ({ key }: { key: string }) => ({ success: keys.push(key) === 1 }) } as unknown as RateLimit
+    const { browser } = await signedIn({ ...env, RL_LOGIN: rl })
+    const reconnect = await browser.fetch('/auth/login')
+    expect(reconnect.headers.get('location')).not.toBe('/?auth_error=rate_limited')
+    expect(keys).toHaveLength(1)
+  })
+})
+
 describe('per-user limit (RL_USER)', () => {
   it('blocks authenticated mutations, not reads', async () => {
     const rl = limiter(false)

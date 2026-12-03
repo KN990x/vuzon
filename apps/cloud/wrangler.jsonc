@@ -76,7 +76,9 @@
   // Per-IP and per-user limits. `namespace_id` is an account-scoped integer.
   "ratelimits": [
     { "name": "RL_IP", "namespace_id": "3100", "simple": { "limit": 120, "period": 60 } },
-    { "name": "RL_USER", "namespace_id": "3101", "simple": { "limit": 60, "period": 60 } }
+    { "name": "RL_USER", "namespace_id": "3101", "simple": { "limit": 60, "period": 60 } },
+    // Starting a sign-in without a session writes a row to D1: its own, tighter limit per IP.
+    { "name": "RL_LOGIN", "namespace_id": "3102", "simple": { "limit": 10, "period": 60 } }
   ],
   // Daily cron (03:17 UTC): purges sessions, states and audit log, and records metrics.
   "triggers": { "crons": ["17 3 * * *"] },
@@ -113,7 +115,8 @@
       },
       "ratelimits": [
         { "name": "RL_IP", "namespace_id": "3100", "simple": { "limit": 1000, "period": 60 } },
-        { "name": "RL_USER", "namespace_id": "3101", "simple": { "limit": 1000, "period": 60 } }
+        { "name": "RL_USER", "namespace_id": "3101", "simple": { "limit": 1000, "period": 60 } },
+        { "name": "RL_LOGIN", "namespace_id": "3102", "simple": { "limit": 1000, "period": 60 } }
       ]
     }
   }

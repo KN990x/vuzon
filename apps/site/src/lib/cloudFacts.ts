@@ -28,4 +28,6 @@ export const CLOUD = {
   requestsPerIpPerMinute: 120,
   /** `RL_USER` — wrangler.jsonc `ratelimits` (requests per signed-in user per minute) */
   requestsPerUserPerMinute: 60,
+  /** `RL_LOGIN` — wrangler.jsonc `ratelimits` (sign-ins started per IP address per minute) */
+  signInsPerIpPerMinute: 10,
 } as const;
