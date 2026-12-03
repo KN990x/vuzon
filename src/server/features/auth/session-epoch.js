@@ -26,6 +26,24 @@ const EPOCH_FILE_NAME = 'session-epoch';
 /** @type {number} */
 let revokedBefore = 0;
 
+/**
+ * Highest stamp handed out by `nextIssuedAt` in this process. A revocation must land at or
+ * above it: if the clock steps back (NTP correcting a fast clock, a VM restored from a
+ * snapshot), `now` alone leaves the sessions issued just before the step above the mark.
+ * In memory only: after a restart the skew bound in `isSessionIssuanceValid` caps how far
+ * ahead a surviving stamp can be.
+ * @type {number}
+ */
+let maxIssuedAt = 0;
+
+/**
+ * How far ahead of the clock a stamp may be and still count. Covers the small backward
+ * steps NTP makes; anything further ahead was issued by a clock that was wrong, and such a
+ * session would otherwise outlive both its 7-day ceiling and any revocation until the clock
+ * caught up with it.
+ */
+export const MAX_ISSUED_AT_SKEW_MS = 5 * 60 * 1000;
+
 /** @type {string | null} */
 let epochFilePath = null;
 
@@ -88,7 +106,7 @@ export function configureSessionEpochPersistence({ dataDir }) {
  * alive. Taking the max keeps the mark at or above every stamp issued so far.
  */
 export function revokeSessionsIssuedUntilNow(now = Date.now()) {
-  const next = Math.max(now, revokedBefore + 1);
+  const next = Math.max(now, revokedBefore + 1, maxIssuedAt);
   // Persist BEFORE moving the in-memory mark. The other order left the two out of sync
   // whenever the write failed (a full or read-only volume): the in-memory mark moved, the
   // caller was logged out of their own tab for a revocation that never reached disk, and
@@ -112,11 +130,13 @@ export function revokeSessionsIssuedUntilNow(now = Date.now()) {
  * @returns {number}
  */
 export function nextIssuedAt(now = Date.now()) {
-  return Math.max(now, revokedBefore + 1);
+  const stamp = Math.max(now, revokedBefore + 1);
+  maxIssuedAt = Math.max(maxIssuedAt, stamp);
+  return stamp;
 }
 
 /**
- * Two independent reasons to reject a session stamp.
+ * Three independent reasons to reject a session stamp.
  *
  * The revocation mark is the explicit one: a logout or credential change moves it above
  * every stamp issued so far.
@@ -129,6 +149,9 @@ export function nextIssuedAt(now = Date.now()) {
  * password. Comparing against the same `SESSION_MAX_AGE_MS` the cookie advertises is what
  * makes that window real, and importing the constant keeps the two from drifting apart.
  *
+ * The skew bound is the third: a stamp from a clock that ran ahead (see
+ * `MAX_ISSUED_AT_SKEW_MS`) passes the other two for as long as the clock stays behind it.
+ *
  * @param {unknown} issuedAt The `issuedAt` mark stored in the session at login time.
  * @param {number} [now]
  * @returns {boolean}
@@ -137,7 +160,12 @@ export function isSessionIssuanceValid(issuedAt, now = Date.now()) {
   if (typeof issuedAt !== 'number' || !Number.isFinite(issuedAt)) {
     return false;
   }
-  return issuedAt > revokedBefore && issuedAt > now - SESSION_MAX_AGE_MS;
+  // `revokedBefore + 1` is what `nextIssuedAt` hands out when the mark is ahead of the
+  // clock, so the skew bound is measured from the later of the two.
+  const latestValid = Math.max(now, revokedBefore + 1) + MAX_ISSUED_AT_SKEW_MS;
+  return issuedAt > revokedBefore
+    && issuedAt > now - SESSION_MAX_AGE_MS
+    && issuedAt <= latestValid;
 }
 
 /**
@@ -147,6 +175,7 @@ export function isSessionIssuanceValid(issuedAt, now = Date.now()) {
  */
 export function resetSessionEpochForTests() {
   revokedBefore = 0;
+  maxIssuedAt = 0;
   if (epochFilePath) {
     fs.rmSync(epochFilePath, { force: true });
   }

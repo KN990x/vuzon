@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import {
   configureSessionEpochPersistence,
   isSessionIssuanceValid,
+  MAX_ISSUED_AT_SKEW_MS,
   nextIssuedAt,
   resetSessionEpochForTests,
   revokeSessionsIssuedUntilNow,
@@ -120,4 +121,27 @@ test('session-epoch: a failed epoch write leaves the in-memory mark untouched', 
   // whose parent is a plain file throws ENOTDIR and fails the test during cleanup.
   fs.rmSync(dataDir, { force: true });
   fs.mkdirSync(dataDir, { recursive: true });
+});
+
+test('session-epoch: a stamp from a clock that ran ahead is rejected beyond the skew allowance', () => {
+  resetSessionEpochForTests();
+  const now = 10_000_000;
+  assert.equal(isSessionIssuanceValid(now + MAX_ISSUED_AT_SKEW_MS, now), true);
+  assert.equal(isSessionIssuanceValid(now + MAX_ISSUED_AT_SKEW_MS + 1, now), false);
+  // A year ahead: it would otherwise pass both the age check and every revocation made
+  // with the corrected clock.
+  assert.equal(isSessionIssuanceValid(now + 365 * 24 * 60 * 60 * 1000, now), false);
+});
+
+test('session-epoch: a revocation after the clock steps back still covers sessions issued before the step', () => {
+  resetSessionEpochForTests();
+  const before = 10_000_000;
+  const issued = nextIssuedAt(before);
+  // The clock steps back two minutes (inside the skew allowance), then the user logs out.
+  const after = before - 2 * 60 * 1000;
+  assert.equal(isSessionIssuanceValid(issued, after), true);
+  revokeSessionsIssuedUntilNow(after);
+  assert.equal(isSessionIssuanceValid(issued, after), false);
+  // And a login right after the revocation is valid.
+  assert.equal(isSessionIssuanceValid(nextIssuedAt(after), after), true);
 });
