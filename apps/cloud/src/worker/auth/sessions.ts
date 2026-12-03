@@ -31,6 +31,8 @@ export type ValidSession = {
   sessionId: string
   userId: string
   expiresAt: number
+  /** The idle window moved forward: the cookie has to be sent again with the new `Max-Age`. */
+  touched: boolean
 }
 
 export async function createSession(
@@ -74,14 +76,16 @@ export async function validateSession(db: D1Database, token: string | undefined 
   }
 
   let expiresAt = row.idle_expires_at
+  let touched = false
   if (now - row.last_seen_at >= SESSION_TOUCH_INTERVAL_MS) {
+    touched = true
     expiresAt = Math.min(now + SESSION_IDLE_MS, row.absolute_expires_at)
     await db
       .prepare('UPDATE sessions SET last_seen_at = ?2, idle_expires_at = ?3 WHERE id = ?1')
       .bind(sessionId, now, expiresAt)
       .run()
   }
-  return { sessionId, userId: row.user_id, expiresAt }
+  return { sessionId, userId: row.user_id, expiresAt, touched }
 }
 
 export async function revokeSession(db: D1Database, token: string | undefined | null): Promise<void> {

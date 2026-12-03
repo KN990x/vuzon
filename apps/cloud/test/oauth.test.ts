@@ -146,6 +146,22 @@ describe('/auth/callback', () => {
     expect(response.headers.get('location')).toBe('/')
   })
 
+  it('an active session gets its cookie again when the idle window moves', async () => {
+    const sub = uniqueSub()
+    const fake = useFakeCloudflare({ sub })
+    const browser = new Browser()
+    await browser.login(fake)
+    // Within the first minute nothing is written, so the cookie is not sent again.
+    expect((await browser.fetch('/api/me')).headers.get('set-cookie')).toBeNull()
+    const user = await userBySub(sub)
+    await env.DB.prepare('UPDATE sessions SET last_seen_at = last_seen_at - 3600000 WHERE user_id = ?1').bind(user!.id).run()
+    const cookie = (await browser.fetch('/api/me')).headers.get('set-cookie') ?? ''
+    expect(cookie).toMatch(/^__Host-vuzon_session=/)
+    expect(cookie).toMatch(/Max-Age=60479\d/)
+    expect(cookie).toMatch(/HttpOnly/)
+    expect(cookie).toMatch(/Secure/)
+  })
+
   it('signing in again reuses user and connection, bumps the generation and revokes the previous refresh token', async () => {
     const sub = uniqueSub()
     const fake = useFakeCloudflare({ sub })

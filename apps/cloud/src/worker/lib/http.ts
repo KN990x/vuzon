@@ -1,7 +1,7 @@
 import { ERROR_CODES, isSameOriginAllowed, PanelRequestError } from '@vuzon/core/http'
 import type { Context, MiddlewareHandler } from 'hono'
 
-import { readSessionCookie, validateSession } from '../auth/sessions'
+import { readSessionCookie, setSessionCookie, validateSession } from '../auth/sessions'
 import type { AppEnv } from '../types'
 import { rateLimitedJson, userMutationAllowed } from './rate-limit'
 
@@ -72,8 +72,12 @@ export const csrfAndJsonOnly: MiddlewareHandler<AppEnv> = async (c, next) => {
  * also go through the per-user limit (429 `rate_limit.api`).
  */
 export const requireSession: MiddlewareHandler<AppEnv> = async (c, next) => {
-  const session = await validateSession(c.env.DB, readSessionCookie(c))
+  const token = readSessionCookie(c)
+  const session = await validateSession(c.env.DB, token)
   if (!session) return errorJson(c, 401, ERROR_CODES.AUTH_UNAUTHORIZED, 'Not signed in')
+  // @change Send the cookie again when the idle window moves: its `Max-Age` was set once at sign-in,
+  // so the browser dropped an active session 7 days after it began and the 30-day cap never applied.
+  if (session.touched && token) setSessionCookie(c, token, session.expiresAt)
   if (MUTATING.has(c.req.method) && !(await userMutationAllowed(c.env, session.userId))) return rateLimitedJson(c)
   c.set('userId', session.userId)
   c.set('sessionId', session.sessionId)

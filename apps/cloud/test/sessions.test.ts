@@ -80,6 +80,19 @@ describe('sessions', () => {
     expect(second?.last_seen_at).toBe(t0 + 61_000)
   })
 
+  it('says when it moved the idle window, which never goes past the absolute limit', async () => {
+    const userId = await createUser()
+    const t0 = Date.now()
+    const { token } = await createSession(env.DB, userId, { now: t0 })
+    expect((await validateSession(env.DB, token, t0 + 30_000))?.touched).toBe(false)
+    const touched = await validateSession(env.DB, token, t0 + 61_000)
+    expect(touched).toMatchObject({ touched: true, expiresAt: t0 + 61_000 + SESSION_IDLE_MS })
+    // Used every 5 days: near the end, the window stops at the absolute limit.
+    for (let day = 5; day < 30; day += 5) await validateSession(env.DB, token, t0 + day * DAY)
+    const late = await validateSession(env.DB, token, t0 + SESSION_ABSOLUTE_MS - DAY)
+    expect(late).toMatchObject({ touched: true, expiresAt: t0 + SESSION_ABSOLUTE_MS })
+  })
+
   it('revokes one session and all sessions of a user', async () => {
     const userId = await createUser()
     const other = await createUser()
