@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { test } from 'node:test';
 import {
   actionValues,
@@ -80,5 +81,15 @@ test('isPanelEditableRule: everything describable can be round-tripped', () => {
     [{ type: 'worker', value: ['my-worker'] }],
   ]) {
     assert.equal(isPanelEditableRule(rule(actions)), true, JSON.stringify(actions));
+  }
+});
+
+// The panel runs the same table against its mirror (packages/panel/src/lib/rules.test.ts).
+test('describeRuleActions: matches the shared case table', () => {
+  const cases = JSON.parse(fs.readFileSync(new URL('../src/email-routing/rule-action-cases.json', import.meta.url), 'utf8'));
+  assert.ok(cases.length > 0);
+  for (const { rule, kind, destinations, workerName, why } of cases) {
+    assert.deepEqual(describeRuleActions(rule), { kind, destinations, workerName }, why);
+    assert.equal(isPanelEditableRule(rule), kind !== 'unknown', why);
   }
 });

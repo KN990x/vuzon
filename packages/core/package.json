@@ -26,6 +26,7 @@
     "./contract/panel-api": "./src/contract/panel-api.contract.js",
     "./contract/fake-cloudflare": "./src/contract/fake-cloudflare.js",
     "./verified-status-cases.json": "./src/email-routing/verified-status-cases.json",
+    "./rule-action-cases.json": "./src/email-routing/rule-action-cases.json",
     "./package.json": "./package.json"
   },
   "files": [

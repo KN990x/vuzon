@@ -1,0 +1,17 @@
+[
+  { "rule": { "actions": [{ "type": "forward", "value": ["a@example.net"] }] }, "kind": "forward", "destinations": ["a@example.net"], "workerName": null, "why": "forward to one address" },
+  { "rule": { "actions": [{ "type": "forward", "value": "a@example.net" }] }, "kind": "forward", "destinations": ["a@example.net"], "workerName": null, "why": "value as a bare string" },
+  { "rule": { "actions": [{ "type": "forward", "value": ["  a@example.net  "] }] }, "kind": "forward", "destinations": ["a@example.net"], "workerName": null, "why": "values are trimmed" },
+  { "rule": { "actions": [{ "type": "forward", "value": ["a@example.net", "b@example.net"] }] }, "kind": "fanout", "destinations": ["a@example.net", "b@example.net"], "workerName": null, "why": "forward to several addresses" },
+  { "rule": { "actions": [{ "type": "forward", "value": [] }] }, "kind": "unknown", "destinations": [], "workerName": null, "why": "forward with no destination" },
+  { "rule": { "actions": [{ "type": "forward", "value": ["", "   ", 7] }] }, "kind": "unknown", "destinations": [], "workerName": null, "why": "forward with only blank or non-string values" },
+  { "rule": { "actions": [{ "type": "drop" }] }, "kind": "drop", "destinations": [], "workerName": null, "why": "drop" },
+  { "rule": { "actions": [{ "type": "worker", "value": ["inbox-worker"] }] }, "kind": "worker", "destinations": [], "workerName": "inbox-worker", "why": "worker with a script name" },
+  { "rule": { "actions": [{ "type": "worker" }] }, "kind": "worker", "destinations": [], "workerName": null, "why": "worker with no script name is still a Worker rule" },
+  { "rule": { "actions": [{ "type": "drop" }, { "type": "forward", "value": ["a@example.net"] }] }, "kind": "unknown", "destinations": [], "workerName": null, "why": "more than one action" },
+  { "rule": { "actions": [] }, "kind": "unknown", "destinations": [], "workerName": null, "why": "no action" },
+  { "rule": { "actions": [null] }, "kind": "unknown", "destinations": [], "workerName": null, "why": "a null action" },
+  { "rule": { "actions": [{ "type": "bounce", "value": ["x"] }] }, "kind": "unknown", "destinations": [], "workerName": null, "why": "an action type the panel does not know" },
+  { "rule": { "name": "no actions field" }, "kind": "unknown", "destinations": [], "workerName": null, "why": "missing actions" },
+  { "rule": null, "kind": "unknown", "destinations": [], "workerName": null, "why": "no rule" }
+]

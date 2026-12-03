@@ -17,7 +17,7 @@ export function ruleMatchesCatchAllSlot(rule: Rule, catchAll: Rule | null): bool
 /**
  * `actions[].value` has been a string and an array of strings depending on the endpoint
  * and the API version, so both shapes are normalized here once.
- * Mirror of `actionValues` in src/server/features/email-routing/rule-actions.js.
+ * Mirror of `actionValues` in @vuzon/core (`packages/core/src/email-routing/rule-actions.js`).
  */
 export function actionValues(raw: unknown): string[] {
   const list = Array.isArray(raw) ? raw : [raw];
@@ -38,7 +38,7 @@ export interface RuleActionSummary {
   workerName: string | null;
 }
 
-// Frozen like its server-side mirror in rule-actions.js: one object is handed to every
+// Frozen like its mirror in core's rule-actions.js: one object is handed to every
 // caller, so an accidental mutation of `destinations` would corrupt it globally.
 const UNKNOWN_SUMMARY: RuleActionSummary = Object.freeze({
   kind: 'unknown',
@@ -49,10 +49,10 @@ const UNKNOWN_SUMMARY: RuleActionSummary = Object.freeze({
 /**
  * What does this rule actually do?
  *
- * Exact mirror of `describeRuleActions` in
- * src/server/features/email-routing/rule-actions.js — the panel decides what to render
- * from it, the server decides what it is allowed to rewrite. They must agree, or the UI
- * offers an edit the API then refuses.
+ * Exact mirror of `describeRuleActions` in @vuzon/core (the panel does not depend on core
+ * at runtime) — the panel decides what to render from it, the server decides what it is
+ * allowed to rewrite. They must agree, or the UI offers an edit the API then refuses: both
+ * run the shared table `@vuzon/core/rule-action-cases.json` in their tests.
  */
 export function describeRuleActions(rule: Rule | null | undefined): RuleActionSummary {
   const actions = rule?.actions;

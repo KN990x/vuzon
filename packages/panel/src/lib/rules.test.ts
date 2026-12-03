@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import { expect, test, vi } from 'vitest';
 import { ApiError } from './api';
 import {
@@ -327,4 +329,22 @@ test('interpretAddDestError: an error with no code falls back to its own message
 
 test('interpretAddDestError: empty value', () => {
   expect(interpretAddDestError(en, undefined)).toBe('Error: Something went wrong');
+});
+
+// The table ships with @vuzon/core, whose describeRuleActions decides what the API may
+// rewrite; this mirror decides what the panel offers to edit.
+test('describeRuleActions: matches the shared case table', () => {
+  const casesPath = createRequire(import.meta.url).resolve('@vuzon/core/rule-action-cases.json');
+  const cases = JSON.parse(fs.readFileSync(casesPath, 'utf8')) as Array<{
+    rule: Rule | null;
+    kind: string;
+    destinations: string[];
+    workerName: string | null;
+    why: string;
+  }>;
+  expect(cases.length).toBeGreaterThan(0);
+  for (const { rule, kind, destinations, workerName, why } of cases) {
+    expect(describeRuleActions(rule), why).toEqual({ kind, destinations, workerName });
+    expect(isPanelEditableRule(rule), why).toBe(kind !== 'unknown');
+  }
 });
