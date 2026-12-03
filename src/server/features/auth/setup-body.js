@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { zodSlugError } from '../../platform/http/format-zod-error.js';
+import { zodSlugError } from '@vuzon/core/http/format-zod-error';
 import { AUTH_FIELD_MAX } from './login-body.js';
 
 /**

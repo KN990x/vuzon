@@ -6,7 +6,7 @@ import {
   setupBodySchema,
   usernameChangeBodySchema,
 } from '../../features/auth/setup-body.js';
-import { collectZodIssues } from '../../platform/http/format-zod-error.js';
+import { collectZodIssues } from '@vuzon/core/http/format-zod-error';
 
 const PASSWORD = 'a-long-enough-password';
 

@@ -10,7 +10,7 @@ import {
   createPagesRateLimiter,
   createSetupRateLimiter,
 } from '../../platform/http/rate-limiters.js';
-import { ERROR_CODES } from '../../platform/http/error-codes.js';
+import { ERROR_CODES } from '@vuzon/core/http/error-codes';
 
 /**
  * The limiters are injected into `createApp`, and the integration suite only ever supplies

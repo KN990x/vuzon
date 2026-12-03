@@ -11,15 +11,15 @@ import {
   createLoginRateLimiter,
   createPagesRateLimiter,
 } from '../../../platform/http/rate-limiters.js';
-import { ERROR_CODES } from '../../../platform/http/error-codes.js';
+import { ERROR_CODES } from '@vuzon/core/http/error-codes';
 import {
   CATCH_ALL_MUTATION_CODE,
   CATCH_ALL_MUTATION_ERROR,
-} from '../../../features/email-routing/catch-all-guard.js';
+} from '@vuzon/core/email-routing/catch-all-guard';
 import {
   NOT_EDITABLE_RULE_CODE,
   NOT_EDITABLE_RULE_ERROR,
-} from '../../../features/email-routing/rule-actions.js';
+} from '@vuzon/core/email-routing/rule-actions';
 import { resetSessionEpochForTests } from '../../../features/auth/session-epoch.js';
 
 function createMockCloudflareClient() {

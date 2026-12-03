@@ -14,8 +14,20 @@ test('tree: the server entrypoint and bootstrap exist', () => {
   assert.ok(fs.existsSync(path.join(serverDir, 'bootstrap', 'start-server.js')));
 });
 
-test('tree: shared schemas in src/server/shared', () => {
-  assert.ok(fs.existsSync(path.join(serverDir, 'shared', 'cloudflare-schemas.js')));
+test('tree: no re-export shims over @vuzon/core in the server', () => {
+  // The Email Routing logic moved to core; the server imports `@vuzon/core/...` directly. A
+  // file that only re-exports core is a second path to the same code, and the tests used to
+  // reach core through them instead of living next to it (packages/core/test).
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.name === 'node_modules' || entry.name === 'tests') return [];
+    const full = path.join(dir, entry.name);
+    return entry.isDirectory() ? walk(full) : entry.name.endsWith('.js') ? [full] : [];
+  });
+  const shims = walk(serverDir).filter((file) => {
+    const code = fs.readFileSync(file, 'utf8').replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '').trim();
+    return code !== '' && code.split('\n').every((line) => /^export (\*|\{[^}]*\}) from '@vuzon\/core/.test(line.trim()) || !line.trim());
+  });
+  assert.deepEqual(shims.map((file) => path.relative(serverDir, file)), []);
 });
 
 test('tree: the web package lives in src/web', () => {

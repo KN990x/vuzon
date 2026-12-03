@@ -14,7 +14,7 @@ import { registerApiRoutes } from '../features/email-routing/routes.js';
 import { registerPageRoutes } from '../features/pages/routes.js';
 import { createCloudflareClient } from '../platform/cloudflare/client.js';
 import { createApiErrorHandler, createFallbackErrorHandler } from '../platform/http/api-route-error.js';
-import { ERROR_CODES } from '../platform/http/error-codes.js';
+import { ERROR_CODES } from '@vuzon/core/http/error-codes';
 import {
   createApiRateLimiter,
   createLoginRateLimiter,

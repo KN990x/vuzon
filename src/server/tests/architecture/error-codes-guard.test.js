@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ERROR_CODES } from '../../platform/http/error-codes.js';
+import { ERROR_CODES } from '@vuzon/core/http/error-codes';
 
 const architectureDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(architectureDir, '..', '..', '..', '..');

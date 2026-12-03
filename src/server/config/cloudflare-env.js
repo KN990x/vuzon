@@ -1,4 +1,4 @@
-import { cloudflareResourceIdSchema } from '../shared/cloudflare-schemas.js';
+import { cloudflareResourceIdSchema } from '@vuzon/core/cloudflare/schemas';
 
 const ID_ENV_KEYS = ['CF_ZONE_ID', 'CF_ACCOUNT_ID'];
 

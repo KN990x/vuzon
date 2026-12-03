@@ -4,10 +4,6 @@ import { getPanelDomain } from '../../config/domain-env.js';
 import { asyncHandler } from '../../bootstrap/async-handler.js';
 import { createApiRateLimiter } from '../../platform/http/rate-limiters.js';
 
-// Moved to @vuzon/core with the rest of the Email Routing logic; re-exported for the
-// server's own callers and tests.
-export { buildRuleUpdatePayload } from '@vuzon/core/email-routing/rule-update-payload';
-
 /**
  * /api response contract (verified in tests/integration/server/app.test.js):
  *   - reads     → { result }

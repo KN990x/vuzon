@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createSameOriginGuard } from '../../platform/http/same-origin-guard.js';
-import { ERROR_CODES } from '../../platform/http/error-codes.js';
+import { ERROR_CODES } from '@vuzon/core/http/error-codes';
 
 /**
  * Pillar 4 of the CSRF model (see create-app.js).

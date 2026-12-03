@@ -1,5 +1,5 @@
 import rateLimit from 'express-rate-limit';
-import { ERROR_CODES } from './error-codes.js';
+import { ERROR_CODES } from '@vuzon/core/http/error-codes';
 
 const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
 

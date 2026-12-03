@@ -1,4 +1,4 @@
-import { ERROR_CODES } from '../../platform/http/error-codes.js';
+import { ERROR_CODES } from '@vuzon/core/http/error-codes';
 import { isSessionIssuanceValid } from './session-epoch.js';
 
 /**

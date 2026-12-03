@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { isVerifiedAddress } from '../../features/email-routing/rule-diagnostics.js';
+import { isVerifiedAddress } from '@vuzon/core/email-routing/rule-diagnostics';
 
 const architectureDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(architectureDir, '..', '..', '..', '..');

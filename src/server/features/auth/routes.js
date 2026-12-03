@@ -1,6 +1,6 @@
 import { asyncHandler } from '../../bootstrap/async-handler.js';
 import { sendApiRouteError } from '../../platform/http/api-route-error.js';
-import { ERROR_CODES } from '../../platform/http/error-codes.js';
+import { ERROR_CODES } from '@vuzon/core/http/error-codes';
 import {
   createLoginRateLimiter,
   createLogoutRateLimiter,
