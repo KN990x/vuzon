@@ -112,7 +112,7 @@ async function startAuthorization(
 auth.get('/login', async (c) => {
   const session = await validateSession(c.env.DB, readSessionCookie(c))
   if (turnstileSiteKey(c.env) && !session) {
-    const outcome = await verifyTurnstile(c.env, c.req.query('cf_turnstile'), c.req.header('cf-connecting-ip') ? clientIp(c) : null)
+    const outcome = await verifyTurnstile(c.env, c.req.query('cf_turnstile'), c.req.header('cf-connecting-ip') ? clientIp(c) : null, new URL(c.req.url).hostname)
     if (outcome === 'misconfigured' || outcome === 'unavailable') logEvent('error', `turnstile.${outcome}`)
     if (outcome !== 'ok') return fail(c, 'challenge')
   }

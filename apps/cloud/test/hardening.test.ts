@@ -7,7 +7,7 @@ import { quotaSubject } from '../src/worker/lib/quota'
 import { runDailyPurge } from '../src/worker/maintenance'
 import { TURNSTILE_VERIFY_URL } from '../src/worker/lib/turnstile'
 import type { FakeCloudflare, FakeScenario } from './fake-cloudflare/handler'
-import { Browser, useFakeCloudflare } from './oauth-flow'
+import { APP, Browser, useFakeCloudflare } from './oauth-flow'
 
 let seq = 0
 
@@ -207,8 +207,14 @@ describe('quotas in D1', () => {
   })
 })
 
-/** Fake siteverify: accepts `good-token` with the `login` action. */
-function stubSiteverify(answer: (token: string) => { success: boolean; action?: string } | 'down' = (token) => ({ success: token === 'good-token', action: 'login' })) {
+/** Fake siteverify: accepts `good-token` with the `login` action, solved on the app host. */
+function stubSiteverify(
+  answer: (token: string) => { success: boolean; action?: string; hostname?: string } | 'down' = (token) => ({
+    success: token === 'good-token',
+    action: 'login',
+    hostname: new URL(APP).hostname,
+  }),
+) {
   const seen: Array<{ secret: string; response: string; remoteip: string | null }> = []
   const original = globalThis.fetch
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -257,7 +263,13 @@ describe('Turnstile (behind a flag)', () => {
   })
 
   it('a token for another action is rejected', async () => {
-    stubSiteverify(() => ({ success: true, action: 'signup' }))
+    stubSiteverify(() => ({ success: true, action: 'signup', hostname: new URL(APP).hostname }))
+    const response = await new Browser(on).fetch('/auth/login?cf_turnstile=good-token')
+    expect(response.headers.get('location')).toBe('/?auth_error=challenge')
+  })
+
+  it('a token solved on another hostname is rejected', async () => {
+    stubSiteverify(() => ({ success: true, action: 'login', hostname: 'elsewhere.example' }))
     const response = await new Browser(on).fetch('/auth/login?cf_turnstile=good-token')
     expect(response.headers.get('location')).toBe('/?auth_error=challenge')
   })

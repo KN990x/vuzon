@@ -1,8 +1,8 @@
 import { apiRequest } from '@vuzon/panel'
 
 // Turnstile on the sign-in screen, only if the Worker has it enabled (`GET /api/config`).
-// Off (the usual case today), nothing external is loaded. On, the CSP in `public/_headers` has
-// to allow https://challenges.cloudflare.com.
+// Off (the usual case today), nothing external is loaded. On, the CSP of `shellHeaders()`
+// (`src/shared/routes.ts`) has to allow https://challenges.cloudflare.com.
 
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 /** Same as the Worker's `TURNSTILE_ACTION`: the token is only valid for sign-in. */
