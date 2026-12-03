@@ -40,12 +40,12 @@ export function shellHeaders(dev = false): Record<string, string> {
 }
 
 
-/**
- * Website hosts whose `_headers` rules the build writes (src/shared/headers-file.ts). The same hosts
- * as `SITE_HOSTS` in wrangler.jsonc (a test compares them). next.vuzon.cc is the rehearsal host:
- * kept out of search engines.
- */
-/** A website host and whether it must stay out of search engines (the rehearsal host). */
+/** A website host and whether it must stay out of search engines (a rehearsal host, if one is added). */
 export type SiteHost = { host: string; noindex?: boolean }
 
-export const SITE_HEADER_HOSTS: readonly SiteHost[] = [{ host: 'vuzon.cc' }, { host: 'next.vuzon.cc', noindex: true }]
+/**
+ * Website hosts whose `_headers` rules the build writes (src/shared/headers-file.ts). The same hosts
+ * as `SITE_HOSTS` in wrangler.jsonc (a test compares them).
+ */
+// @change The rehearsal host (next.vuzon.cc) is gone now that vuzon.cc is served from here.
+export const SITE_HEADER_HOSTS: readonly SiteHost[] = [{ host: 'vuzon.cc' }]

@@ -130,14 +130,14 @@ describe('host gate', () => {
 
 describe('_headers of the merged build', () => {
   const site = `/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n\n# all pages\n/*\n  X-Frame-Options: DENY\n  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload\n`
-  const rules = parseHeadersFile(headersFile(site, [{ host: 'vuzon.cc' }, { host: 'next.vuzon.cc', noindex: true }]))
+  const rules = parseHeadersFile(headersFile(site, [{ host: 'vuzon.cc' }, { host: 'rehearsal.vuzon.test', noindex: true }]))
   const rule = (pattern: string) => rules.find((r) => r.pattern === pattern)?.headers ?? []
 
   it('the website catch-all only applies on the website hosts', () => {
     expect(rules.some((r) => r.pattern === '/*')).toBe(false)
     expect(rule('https://vuzon.cc/*')).toContain('Strict-Transport-Security: max-age=31536000; includeSubDomains; preload')
     expect(rule('https://vuzon.cc/*').some((h) => h.startsWith('X-Robots-Tag'))).toBe(false)
-    expect(rule('https://next.vuzon.cc/*')).toContain('X-Robots-Tag: noindex, nofollow')
+    expect(rule('https://rehearsal.vuzon.test/*')).toContain('X-Robots-Tag: noindex, nofollow')
     expect(rule('/_astro/*')).toEqual(['Cache-Control: public, max-age=31536000, immutable'])
   })
 

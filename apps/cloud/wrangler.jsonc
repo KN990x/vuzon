@@ -4,15 +4,14 @@
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-01",
   // No nodejs_compat on purpose: @vuzon/core has to work without Node APIs.
-  // One Worker for the app (app.vuzon.cc) and the website (vuzon.cc; next.vuzon.cc while the
-  // website is rehearsed here). Every custom domain is in APP_HOSTS or SITE_HOSTS (a test checks it). Custom domains: Cloudflare creates the DNS record and the
-  // certificate on deploy. The host gate (src/worker/hosts.ts, APP_HOSTS / SITE_HOSTS below) runs
+  // One Worker for the app (app.vuzon.cc) and the website (vuzon.cc). Every custom domain is in
+  // APP_HOSTS or SITE_HOSTS (a test checks it). Custom domains: Cloudflare creates the DNS record and
+  // the certificate on deploy. The host gate (src/worker/hosts.ts, APP_HOSTS / SITE_HOSTS below) runs
   // first. No workers.dev or preview URLs: they would be another origin with other cookies and
   // another redirect_uri, outside the CSP and OAuth.
   "routes": [
     { "pattern": "app.vuzon.cc", "custom_domain": true },
-    { "pattern": "vuzon.cc", "custom_domain": true },
-    { "pattern": "next.vuzon.cc", "custom_domain": true }
+    { "pattern": "vuzon.cc", "custom_domain": true }
   ],
   "workers_dev": false,
   "preview_urls": false,
@@ -59,7 +58,7 @@
     "TURNSTILE_SITE_KEY": "",
     // The host gate: comma-separated, with the port if any.
     "APP_HOSTS": "app.vuzon.cc",
-    "SITE_HOSTS": "vuzon.cc,next.vuzon.cc"
+    "SITE_HOSTS": "vuzon.cc"
   },
   "d1_databases": [
     {
