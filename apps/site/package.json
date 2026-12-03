@@ -14,7 +14,8 @@
     "build": "astro check && astro build",
     "preview": "wrangler dev --port 3041 --ip 127.0.0.1",
     "facts:check": "node scripts/facts-check.ts",
-    "check:all": "pnpm run build && pnpm run facts:check"
+    "links:check": "node scripts/links-check.ts",
+    "check:all": "pnpm run build && pnpm run facts:check && pnpm run links:check"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",
