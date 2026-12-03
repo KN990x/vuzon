@@ -1,3 +1,4 @@
+import { cloudflareResourceIdSchema } from '../cloudflare/schemas.js';
 import { ERROR_CODES } from '../http/error-codes.js';
 import { PanelRequestError } from '../http/panel-request-error.js';
 
@@ -85,6 +86,8 @@ export function foreignMxError(records) {
  * }} options
  */
 export function createEmailRoutingOnboarding({ cf, zoneId }) {
+  // Goes into every request path (see createEmailRoutingService).
+  cloudflareResourceIdSchema.parse(zoneId);
   const routingPath = `/zones/${zoneId}/email/routing`;
 
   async function listForeignMx() {

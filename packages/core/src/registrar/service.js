@@ -1,3 +1,4 @@
+import { cloudflareResourceIdSchema } from '../cloudflare/schemas.js';
 import { ERROR_CODES } from '../http/error-codes.js';
 import { mapRegistrarError, registrarError, unregistrableReasonCode } from './errors.js';
 import { normalizePricing, samePrice } from './pricing.js';
@@ -63,6 +64,8 @@ async function registrarCall(promise) {
  * }} options
  */
 export function createRegistrarService({ cf, accountId }) {
+  // Goes into every request path (see createEmailRoutingService).
+  cloudflareResourceIdSchema.parse(accountId);
   const base = `/accounts/${accountId}/registrar`;
 
   async function check(input) {

@@ -93,3 +93,11 @@ test('service: deleteAddress never deletes when usage cannot be checked', async 
   );
   assert.equal(cf.state.addresses.length, 1);
 });
+
+test('service: refuses an account or zone id that would change the request path', () => {
+  const cf = createFakeCloudflare();
+  for (const bad of ['../zones', 'z1?x=1', 'a/b', '', undefined]) {
+    assert.throws(() => createEmailRoutingService({ cf: cf.client, accountId: bad, zoneId: cf.zoneId, domain: cf.domain }));
+    assert.throws(() => createEmailRoutingService({ cf: cf.client, accountId: cf.accountId, zoneId: bad, domain: cf.domain }));
+  }
+});

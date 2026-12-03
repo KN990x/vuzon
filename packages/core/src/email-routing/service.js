@@ -101,6 +101,10 @@ export function createEmailRoutingService({
   domain,
   lock = createKeyedLock(),
 }) {
+  // Both go into request paths: an id from a bad caller (`../`, `?`) would change which
+  // Cloudflare endpoint is called, so they are held to the same shape as every other id.
+  cloudflareResourceIdSchema.parse(accountId);
+  cloudflareResourceIdSchema.parse(zoneId);
   const { fetchCloudflare, fetchAllCloudflare } = cf;
   const resolveDomain = () => (typeof domain === 'function' ? domain() : domain);
 

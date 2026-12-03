@@ -153,3 +153,9 @@ test('registrar: registrationStatus normalises the state', async () => {
   assert.deepEqual(await registrar.registrationStatus('Shop.Example'), { domain: 'shop.example', state: 'failed' });
   await assert.rejects(registrar.registrationStatus('../x'), { name: 'ZodError' });
 });
+
+test('registrar: refuses an account id that would change the request path', () => {
+  for (const bad of ['../zones', 'acct?x=1', 'a/b', '']) {
+    assert.throws(() => createRegistrarService({ cf: {}, accountId: bad }));
+  }
+});

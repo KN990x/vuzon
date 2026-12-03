@@ -82,3 +82,9 @@ test('onboarding: enable refuses over another provider unless told to replace it
   assert.equal(enabled.enabled, true);
   assert.ok(cf.calls.some((call) => call.method === 'POST' && call.path === '/zones/z1/email/routing/dns'));
 });
+
+test('onboarding: refuses a zone id that would change the request path', () => {
+  for (const bad of ['../accounts', 'z1?x=1', 'a/b', '']) {
+    assert.throws(() => createEmailRoutingOnboarding({ cf: stubClient({ mx: CF_MX }), zoneId: bad }));
+  }
+});
