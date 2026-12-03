@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { translateApiError } from './api-errors';
+import { ApiError } from '../lib/api';
 import { createTranslator } from './locale';
 
 const en = createTranslator('en');
@@ -64,10 +65,13 @@ test('non-primitive params are dropped instead of rendering [object Object]', ()
 // A dead connection reached the dashboard as the browser's raw English string ("Failed to
 // fetch"), which is neither translated nor consistent between browsers.
 test('a fetch that never reached the server gets the panel network message', () => {
-  expect(translateApiError(en, new TypeError('Failed to fetch'))).toBe(
-    'Could not reach the server. Check your connection.',
-  );
-  expect(translateApiError(es, new TypeError('NetworkError'))).toBe(
-    'No se pudo conectar con el servidor. Comprueba tu conexión.',
+  const offline = new ApiError('Could not reach the server', 0, { code: 'client.network' });
+  expect(translateApiError(en, offline)).toBe('Could not reach the server. Check your connection.');
+  expect(translateApiError(es, offline)).toBe('No se pudo conectar con el servidor. Comprueba tu conexión.');
+});
+
+test('a TypeError from a bug is not a dead connection, and its internals are not shown', () => {
+  expect(translateApiError(en, new TypeError("Cannot read properties of undefined (reading 'id')"))).toBe(
+    translateApiError(en, {}),
   );
 });

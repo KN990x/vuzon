@@ -46,6 +46,7 @@ describe('client-minted error codes', () => {
       expect.arrayContaining([
         'auth.unauthorized',
         'client.invalid_json',
+        'client.network',
         'client.non_json',
         'client.timeout',
       ]),

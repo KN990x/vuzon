@@ -56,12 +56,10 @@ export function translateApiError(translator: Translator, err: unknown): string 
   const { t, tRaw } = translator;
   const { message, code, params } = (err ?? {}) as ApiErrorLike;
 
-  // `fetch` rejects with a TypeError when the request never reached the server, and its
-  // `message` is a browser string ("Failed to fetch", "NetworkError when attempting…") —
-  // untranslated, and different per browser. login-error.ts already used TypeError as the
-  // signal for this; the dashboard was rendering the raw English instead.
-  if (err instanceof TypeError) {
-    return t('auth.error.network');
+  // A request that never reached the server arrives as `client.network` (api.ts). A bare
+  // TypeError is a bug, not a dead connection: its message is internals, never shown.
+  if (err instanceof TypeError && !code) {
+    return t('error.unknown');
   }
 
   if (code === 'validation.invalid') {

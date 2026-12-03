@@ -86,9 +86,10 @@ export async function apiRequest<T = unknown>(
     }
   }
 
-  // AbortSignal.timeout rejects with a TimeoutError DOMException, which is not an
-  // ApiError — the screens would render it as an unrecognised failure. Normalising it here
-  // keeps every caller on the same `{ code }` contract.
+  // AbortSignal.timeout rejects with a TimeoutError DOMException, and a request that never
+  // reached the server with a TypeError ("Failed to fetch"); neither is an ApiError. Both are
+  // normalised here, at the one `fetch` the panel makes, so every caller gets a `{ code }`
+  // and a TypeError thrown by a bug elsewhere is never taken for a dead connection.
   let res: Response;
   try {
     res = await fetch(requestPath, {
@@ -101,7 +102,7 @@ export async function apiRequest<T = unknown>(
         code: 'client.timeout',
       });
     }
-    throw err;
+    throw new ApiError('Could not reach the server', 0, { code: 'client.network' });
   }
 
   const contentType = (res.headers.get('content-type') || '').toLowerCase();

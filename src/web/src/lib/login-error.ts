@@ -32,7 +32,7 @@ export function buildAuthErrorMessage(
       : t('auth.error.http', { status: err.status });
   }
 
-  if (err instanceof TypeError) {
+  if (err instanceof ApiError && err.code === 'client.network') {
     return t('auth.error.network');
   }
 

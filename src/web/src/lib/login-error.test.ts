@@ -44,8 +44,8 @@ test('the generic fallback is per screen', () => {
     .toBe('No se pudo cambiar la contraseña');
 });
 
-test('network failure (fetch TypeError) → connection message', () => {
-  expect(buildLoginErrorMessage(es, new TypeError('Failed to fetch'))).toBe(
+test('network failure (client.network) → connection message', () => {
+  expect(buildLoginErrorMessage(es, new ApiError('Could not reach the server', 0, { code: 'client.network' }))).toBe(
     'No se pudo conectar con el servidor. Comprueba tu conexión.',
   );
 });

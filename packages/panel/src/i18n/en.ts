@@ -276,6 +276,7 @@ export const en = {
   'error.server.not_found': 'Not found',
   'error.client.non_json': 'Unexpected response from the server (HTTP {status})',
   'error.client.invalid_json': 'Invalid JSON response from the server (HTTP {status})',
+  'error.client.network': 'Could not reach the server. Check your connection.',
   'error.client.timeout': 'The server took too long to answer. Check the connection and retry.',
 
   // Field labels and per-issue slugs of a `validation.invalid` response.

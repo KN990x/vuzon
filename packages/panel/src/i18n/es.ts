@@ -261,6 +261,7 @@ export const es = {
   'error.server.not_found': 'No encontrado',
   'error.client.non_json': 'Respuesta inesperada del servidor (HTTP {status})',
   'error.client.invalid_json': 'Respuesta JSON inválida del servidor (HTTP {status})',
+  'error.client.network': 'No se pudo conectar con el servidor. Comprueba tu conexión.',
   'error.client.timeout': 'El servidor tardó demasiado en responder. Revisa la conexión e inténtalo de nuevo.',
 
   'error.field.email': 'Correo',
