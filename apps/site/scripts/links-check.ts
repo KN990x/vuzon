@@ -38,8 +38,9 @@ function urlOf(file: string): string {
   return rel.endsWith('index.html') ? `/${rel.slice(0, -'index.html'.length)}` : `/${rel}`;
 }
 
+// `&amp;` last: decoding it first turned `&amp;quot;` (a literal `&quot;`) into `"`.
 const decode = (value: string) =>
-  value.replaceAll('&amp;', '&').replaceAll('&#38;', '&').replaceAll('&quot;', '"').replaceAll('&#39;', "'");
+  value.replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&#38;', '&').replaceAll('&amp;', '&');
 
 const pages = new Map<string, string>();
 for (const file of htmlFiles(dist)) pages.set(urlOf(file), readFileSync(file, 'utf8'));
