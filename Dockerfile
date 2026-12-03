@@ -1,11 +1,13 @@
 # Multi-stage build over a single pnpm workspace (see https://pnpm.io/docker).
 # Runtime image: Node + backend prod deps + built SPA (no pnpm/corepack).
 
-# Base images are pinned by digest as well as tag. The tag says which line (Node 26,
-# Python 3.11); the digest says which build of it, so one commit always builds from the
-# same bytes, and base-image patches arrive as a deliberate digest bump in a commit
+# The base image is pinned by digest as well as tag, in one place for both stages. The tag
+# says which line (Node 26); the digest says which build of it, so one commit always builds
+# from the same bytes, and base-image patches arrive as a deliberate digest bump in a commit
 # instead of silently on the next build.
-FROM node:26-slim@sha256:94816674c62774da0d099a947bf4613b9e1972a2733abd0d0cd80e795f8411d0 AS base
+ARG NODE_IMAGE=node:26-slim@sha256:94816674c62774da0d099a947bf4613b9e1972a2733abd0d0cd80e795f8411d0
+
+FROM ${NODE_IMAGE} AS base
 
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME/bin:$PATH"
@@ -43,15 +45,20 @@ COPY src/server ./src/server
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm --filter @vuzon/server deploy --prod --legacy /prod
 
+# This stage runs on $BUILDPLATFORM, so a native addon in the production dependencies would
+# be compiled for the builder and break on the other architecture. None is expected: fail
+# the build if one shows up instead of shipping an image that crashes on arm64 or amd64.
+RUN if find /prod/node_modules \( -name '*.node' -o -name binding.gyp \) | grep -q .; then \
+      echo 'native addon in the production dependencies: see the comment above' >&2; exit 1; \
+    fi
+
 # ---- runtime ----
-FROM node:26-slim@sha256:94816674c62774da0d099a947bf4613b9e1972a2733abd0d0cd80e795f8411d0 AS runtime
+FROM ${NODE_IMAGE} AS runtime
 
 WORKDIR /app
 
-# Explicit: every Cloudflare call is HTTPS.
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends ca-certificates && \
-    rm -rf /var/lib/apt/lists/*
+# No ca-certificates package: Node verifies HTTPS (every Cloudflare call) against its own
+# bundled root store, not the system one.
 
 # --chown on COPY avoids a second layer from `chown -R`.
 COPY --from=build --chown=node:node /prod ./

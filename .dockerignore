@@ -5,6 +5,8 @@
 
 **/node_modules
 **/dist
+**/coverage
+*.tgz
 
 # The hosted service and the website are not part of the self-hosted image.
 apps
