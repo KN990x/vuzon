@@ -138,7 +138,21 @@ auth.get('/upgrade', async (c) => {
   return startAuthorization(c, { purpose: 'upgrade', userId: session.userId, scopes, returnTo })
 })
 
+/**
+ * The browser lands here from Cloudflare: whatever goes wrong (a verifier no key can open, D1, an
+ * unexpected answer), it gets the SPA's sign-in error, never a JSON 500.
+ */
+// @change Wrapped: an exception used to reach the app-wide onError and show raw JSON to a navigation.
 auth.get('/callback', async (c) => {
+  try {
+    return await callback(c)
+  } catch (error) {
+    logEvent('error', 'auth.callback_failed', { errorName: error instanceof Error ? error.name : typeof error })
+    return fail(c, 'failed')
+  }
+})
+
+async function callback(c: Context<AppEnv>) {
   const cookieState = getCookie(c, OAUTH_COOKIE, 'host')
   deleteCookie(c, OAUTH_COOKIE, { prefix: 'host', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' })
   const state = c.req.query('state')
@@ -213,7 +227,7 @@ auth.get('/callback', async (c) => {
 
   c.header('cache-control', 'no-store')
   return c.redirect(pending.return_to ?? '/', 302)
-})
+}
 
 type PendingState = { id: string; purpose: string; user_id: string | null; verifier_enc: string; return_to: string | null; expires_at: number }
 
@@ -308,7 +322,7 @@ async function upsertUser(db: D1Database, sub: string): Promise<{ id: string; st
  * Stores the encrypted tokens in the user's connection (one per user) and marks it active.
  * Returns the previous refresh token, if any, so it can be revoked.
  */
-async function saveConnection(env: Env, userId: string, tokens: TokenSet, granted: string[]): Promise<string | null> {
+async function saveConnection(env: Env, userId: string, tokens: TokenSet, granted: string[], retried = false): Promise<string | null> {
   const tokenCrypto = await getTokenCrypto(env.TOKEN_ENC_KEYS)
   const now = Date.now()
   const existing = await env.DB.prepare('SELECT id, refresh_token_enc FROM cf_connections WHERE user_id = ?1')
@@ -345,12 +359,19 @@ async function saveConnection(env: Env, userId: string, tokens: TokenSet, grante
     }
   }
 
-  await env.DB.prepare(
-    `INSERT INTO cf_connections (id, user_id, granted_scopes, has_registrar, access_token_enc, refresh_token_enc,
-       access_expires_at, refresh_expires_at, key_id, status, created_at, updated_at)
-     VALUES (?1, ?10, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'active', ?9, ?9)`,
-  )
-    .bind(connectionId, ...values, userId)
-    .run()
+  try {
+    await env.DB.prepare(
+      `INSERT INTO cf_connections (id, user_id, granted_scopes, has_registrar, access_token_enc, refresh_token_enc,
+         access_expires_at, refresh_expires_at, key_id, status, created_at, updated_at)
+       VALUES (?1, ?10, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'active', ?9, ?9)`,
+    )
+      .bind(connectionId, ...values, userId)
+      .run()
+  } catch (error) {
+    // @change Two first sign-ins racing: the loser hits UNIQUE(user_id) and goes again through the UPDATE
+    // path (the tokens are encrypted with the row id in their AAD, so the row id must be the stored one).
+    if (!retried && /UNIQUE/i.test(String(error))) return saveConnection(env, userId, tokens, granted, true)
+    throw error
+  }
   return null
 }

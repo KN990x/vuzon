@@ -103,6 +103,19 @@ describe('/auth/callback', () => {
     expect(browser.cookies.has('__Host-vuzon_session')).toBe(false)
   })
 
+  it('an unexpected failure (a verifier no key can open) → /?auth_error=failed, never a JSON 500', async () => {
+    const fake = useFakeCloudflare({ sub: uniqueSub() })
+    const browser = new Browser()
+    const login = await browser.fetch('/auth/login')
+    await env.DB.prepare(`UPDATE oauth_states SET verifier_enc = 'v1.k-retired.AAAA.BBBB'`).run()
+    const consent = await fake.fetch(new Request(login.headers.get('location') ?? ''))
+    const callback = new URL(consent.headers.get('location') ?? '')
+    const response = await browser.fetch(`${callback.pathname}${callback.search}`)
+    expect(response.status).toBe(302)
+    expect(response.headers.get('location')).toBe('/?auth_error=failed')
+    expect(browser.cookies.has('__Host-vuzon_session')).toBe(false)
+  })
+
   it('access_denied → /?auth_error=access_denied without creating anything', async () => {
     const sub = uniqueSub()
     const fake = useFakeCloudflare({ sub })
