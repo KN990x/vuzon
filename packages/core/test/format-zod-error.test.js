@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { collectZodIssues, formatZodError } from '../../platform/http/format-zod-error.js';
-import { addressSchema, ruleSchema } from '../../features/email-routing/validation.js';
+import { collectZodIssues, formatZodError } from '../src/http/format-zod-error.js';
+import { addressSchema, ruleSchema } from '../src/email-routing/validation.js';
 
 function errorFor(schema, value) {
   const parsed = schema.safeParse(value);

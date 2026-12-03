@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildRuleUpdatePayload } from '../../features/email-routing/routes.js';
+import { buildRuleUpdatePayload } from '../src/email-routing/rule-update-payload.js';
 
 test('buildRuleUpdatePayload: basic API alias without source', () => {
   const payload = buildRuleUpdatePayload(

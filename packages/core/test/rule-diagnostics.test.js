@@ -5,7 +5,7 @@ import {
   hasRuleForAlias,
   inspectDestination,
   isVerifiedAddress,
-} from '../../features/email-routing/rule-diagnostics.js';
+} from '../src/email-routing/rule-diagnostics.js';
 
 test('isVerifiedAddress: accepts the shapes Cloudflare has returned', () => {
   assert.equal(isVerifiedAddress(true), true);

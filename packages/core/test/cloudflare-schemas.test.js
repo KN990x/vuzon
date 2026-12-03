@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cloudflareResourceIdSchema } from '../../shared/cloudflare-schemas.js';
+import { cloudflareResourceIdSchema } from '../src/cloudflare/schemas.js';
 
 test('cloudflareResourceIdSchema: accepts a typical ID', () => {
   const r = cloudflareResourceIdSchema.safeParse('zone_test_1');

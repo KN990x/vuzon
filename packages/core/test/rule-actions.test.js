@@ -4,7 +4,7 @@ import {
   actionValues,
   describeRuleActions,
   isPanelEditableRule,
-} from '../../features/email-routing/rule-actions.js';
+} from '../src/email-routing/rule-actions.js';
 
 function rule(actions) {
   return { id: 'r1', name: 'a@example.com', actions };

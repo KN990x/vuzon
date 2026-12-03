@@ -5,8 +5,8 @@ import {
   findRulesUsingDestination,
   isUsableCatchAllForUsageScan,
   ruleAliasLabel,
-} from '../../features/email-routing/destination-usage.js';
-import { ERROR_CODES } from '../../platform/http/error-codes.js';
+} from '../src/email-routing/destination-usage.js';
+import { ERROR_CODES } from '../src/http/error-codes.js';
 
 test('findRulesUsingDestination: scalar and array forward values', () => {
   const rules = [

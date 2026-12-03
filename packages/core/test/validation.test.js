@@ -6,7 +6,7 @@ import {
   panelActionSchema,
   ruleSchema,
   ruleUpdateSchema,
-} from '../../features/email-routing/validation.js';
+} from '../src/email-routing/validation.js';
 
 const VALID_ACTION = { action: { type: 'forward', value: ['dest@example.com'] } };
 

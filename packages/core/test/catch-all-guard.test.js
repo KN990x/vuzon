@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import {
   isCatchAllRule,
   isCatchAllRuleId,
-} from '../../features/email-routing/catch-all-guard.js';
+} from '../src/email-routing/catch-all-guard.js';
 
 test('isCatchAllRuleId: both the Cloudflare slug and the panel\'s own URL segment, any case', () => {
   assert.equal(isCatchAllRuleId('catch_all'), true);

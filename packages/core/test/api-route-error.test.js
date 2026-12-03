@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { resolveApiRouteError } from '../../platform/http/api-route-error.js';
-import { ERROR_CODES } from '../../platform/http/error-codes.js';
-import { PanelRequestError } from '../../platform/http/panel-request-error.js';
-import { CloudflareApiError } from '../../platform/cloudflare/client.js';
+import { resolveApiRouteError } from '../src/http/api-route-error.js';
+import { ERROR_CODES } from '../src/http/error-codes.js';
+import { PanelRequestError } from '../src/http/panel-request-error.js';
+import { CloudflareApiError } from '../src/cloudflare/client.js';
 
 test('resolveApiRouteError: ZodError → 400, code and the issue slugs', () => {
   const parsed = z.object({ email: z.email('email.invalid') })
