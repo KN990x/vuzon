@@ -12,6 +12,8 @@
 //      cached and carrying the build version (the installable app), and `/robots.txt` → Disallow.
 //   6. Every other app route (`SPA_ROUTES`, `APP_ASSET_ROUTES`, the files in `public/`) → 200 from
 //      the app itself: a 301 means the zone's Single Redirect to vuzon.cc is missing its exclusion.
+//   6b. Website pages (`/cloud/`, `/privacy/`, `/es/`) → 301 to the website: without the Single
+//      Redirect they would be served on the app's origin, outside the app's CSP.
 // Website hosts (SITE_HEADER_HOSTS in src/shared/routes.ts):
 //   7. `/` → 200 with the website's HTML and headers (HSTS with preload, frame-ancestors), never the
 //      app's; `noindex` only on the rehearsal host. `/robots.txt` allows crawling. The app's routes
@@ -196,6 +198,18 @@ await step('app routes are served by the app, not redirected', async () => {
       continue
     }
     expect(reply.status === 200, `${path} → 200`, `HTTP ${reply.status}${header(reply, 'location') ? ` → ${header(reply, 'location')}` : ''}`)
+  }
+})
+
+// @change Defense in depth: the app origin must never serve website HTML (it would run next to the
+// session cookie without the app's CSP). Only the zone's Single Redirect, outside this repo, keeps it so.
+await step('website pages are not served on the app host', async () => {
+  const website = SITE_HEADER_HOSTS[0]?.host
+  for (const path of ['/cloud/', '/privacy/', '/es/']) {
+    const reply = await get(path)
+    const location = header(reply, 'location')
+    const toWebsite = website !== undefined && location.startsWith(`https://${website}/`)
+    expect(reply.status === 301 && toWebsite, `${path} → 301 https://${website}${path}`, `HTTP ${reply.status}${location ? ` → ${location}` : ''}`)
   }
 })
 
