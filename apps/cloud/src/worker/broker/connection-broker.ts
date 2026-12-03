@@ -101,13 +101,19 @@ export class ConnectionBroker extends DurableObject<Env> {
    * Runs `fn` once the previous work on the same key has finished, or once it has held the key for
    * `LOCK_MAX_WAIT_MS`, whichever comes first.
    */
-  async lock<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  async lock<T>(key: string, fn: () => Promise<T>, maxHoldMs = LOCK_MAX_WAIT_MS): Promise<T> {
     const previous = this.locks.get(key) ?? Promise.resolve()
-    const run = previous.then(fn)
     let timer: number | null = null
-    const expiry = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, LOCK_MAX_WAIT_MS)
-    })
+    // @change The hold time counts from when this holder starts, not from when it queued: counted
+    // from the queue, a holder that had waited ~60 s behind its predecessor let the next one in
+    // before its own work had even begun. `previous` never rejects (see `tail`).
+    const expiry = previous.then(
+      () =>
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, maxHoldMs)
+        }),
+    )
+    const run = previous.then(fn)
     // The next holder waits for this run (whatever its outcome) or for the expiry.
     const tail = Promise.race([run.then(() => undefined, () => undefined), expiry])
     this.locks.set(key, tail)

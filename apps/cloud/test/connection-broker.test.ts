@@ -199,6 +199,28 @@ describe('ConnectionBroker', () => {
     })
   })
 
+  it('lock() counts the hold time from when each holder starts, not from when it queued', async () => {
+    const userId = await createUser()
+    const connectionId = await createConnection({ userId, accessToken: 'a', refreshToken: 'r', accessExpiresAt: Date.now() + 3_600_000 })
+    await runInDurableObject(brokerFor(connectionId), async (instance: ConnectionBroker) => {
+      const started: Record<string, number> = {}
+      const task = (name: string, ms: number) => async () => {
+        started[name] = Date.now()
+        await new Promise((resolve) => setTimeout(resolve, ms))
+        return name
+      }
+      // Hold of 50 ms: `a` and `b` overrun it, so each successor gets in after 50 ms of the
+      // previous holder's own run. `c` must not start as soon as `b` does.
+      await Promise.all([
+        instance.lock('zone-1', task('a', 200), 50),
+        instance.lock('zone-1', task('b', 200), 50),
+        instance.lock('zone-1', task('c', 1), 50),
+      ])
+      expect(started.b! - started.a!).toBeGreaterThanOrEqual(40)
+      expect(started.c! - started.b!).toBeGreaterThanOrEqual(40)
+    })
+  })
+
   it('a stored token no key can decrypt → reauth_required, without throwing across the RPC', async () => {
     const userId = await createUser()
     const connectionId = await createConnection({ userId, accessToken: 'current', refreshToken: 'r', accessExpiresAt: Date.now() + 3_600_000 })
