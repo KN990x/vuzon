@@ -28,6 +28,7 @@ import { ApiErrorLine, quietActionClass, StepHeader } from '../onboarding/parts'
 // poll the status. If the page is closed midway, the in-progress purchase resumes on return.
 type Step =
   | { kind: 'loading' }
+  | { kind: 'load-failed' }
   | { kind: 'permission' }
   | { kind: 'no-account' }
   | { kind: 'search' }
@@ -40,6 +41,11 @@ type Step =
 const POLL_DELAYS_MS = [2_000, 3_000, 5_000, 8_000, 13_000, 20_000, 30_000]
 /** After this long, warn that it is slow (but keep polling). */
 const POLL_SLOW_MS = 5 * 60_000
+/**
+ * @change After this long, stop polling from this page: the daily cron and the next visit (which
+ * resumes the purchase) take over. Without it, a forgotten tab polled every 30 s forever.
+ */
+const POLL_MAX_MS = 30 * 60_000
 
 const inFlight = (purchase: Purchase) =>
   purchase.state === 'pending' || purchase.state === 'unknown' || (purchase.state === 'succeeded' && !purchase.zoneId)
@@ -115,7 +121,8 @@ export function BuyDomain({
       setStep(pending ? { kind: 'progress', purchase: pending } : { kind: 'search' })
     } catch (caught) {
       fail(caught)
-      setStep((current) => (current.kind === 'loading' ? { kind: 'search' } : current))
+      // @change Without the accounts there is nothing to search in: offer a retry, not an empty form.
+      setStep((current) => (current.kind === 'loading' ? { kind: 'load-failed' } : current))
     }
   }, [fail])
 
@@ -149,8 +156,9 @@ export function BuyDomain({
         if (caught instanceof UnauthorizedError) return onUnauthorized(caught.code)
         // Network or Cloudflare down for a moment: keep waiting.
       }
-      if (Date.now() - started >= POLL_SLOW_MS) setSlow(true)
-      schedule()
+      const elapsed = Date.now() - started
+      if (elapsed >= POLL_SLOW_MS) setSlow(true)
+      if (elapsed < POLL_MAX_MS) schedule()
     }
     schedule()
     return () => {
@@ -245,6 +253,16 @@ export function BuyDomain({
           <p className="m-0 text-[13px] text-cream/75" role="status">
             {tc('cloud.loading')}
           </p>
+        </AuthShell>
+      )
+    case 'load-failed':
+      return (
+        <AuthShell wide>
+          <ApiErrorLine error={error} />
+          <button type="button" className={`${pillButtonClass} w-full py-2.5`} onClick={() => void load()}>
+            {tc('cloud.retry')}
+          </button>
+          {back}
         </AuthShell>
       )
     case 'permission':
