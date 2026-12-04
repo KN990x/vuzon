@@ -52,6 +52,15 @@ test('the service worker controls the app but does not touch /api/me; offline, t
   expect(navigation?.fromServiceWorker()).toBe(true)
   expect((await me).fromServiceWorker()).toBe(false)
   await expect(page.getByTestId('zone-switcher')).toBeVisible()
+  expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).navigationPreload.getState())).toMatchObject({ enabled: true })
+
+  // Signing in again goes through the worker (its navigation preload): the single-use OAuth
+  // callback is requested once, so the session still comes out of it (a second request would fail).
+  await page.getByRole('banner').getByRole('button', { name: 'Account' }).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await page.getByTestId('signin').click()
+  await page.getByRole('button', { name: 'example.com' }).or(page.getByTestId('zone-switcher')).first().waitFor()
+  expect(await page.evaluate(async () => (await fetch('/api/me')).status)).toBe(200)
 
   await context.setOffline(true)
   await page.reload()
