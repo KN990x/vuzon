@@ -94,6 +94,14 @@ export function useMenu({ initialFocus }: { initialFocus?: () => number } = {}) 
       }
       const current = list.indexOf(document.activeElement as HTMLElement);
 
+      // Space activates a link item too, as it does a button one. WAI-ARIA lists it as optional
+      // for menus, but a link does not react to Space on its own: without this the page scrolled.
+      if (event.key === ' ' && current >= 0 && list[current] instanceof HTMLAnchorElement) {
+        event.preventDefault();
+        list[current]?.click();
+        return;
+      }
+
       let next = -1;
       if (event.key === 'ArrowDown') {
         next = current < 0 ? 0 : (current + 1) % list.length;

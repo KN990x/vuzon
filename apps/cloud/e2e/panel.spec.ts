@@ -150,6 +150,24 @@ test('a domain that fails to open keeps the current panel and says so', async ({
   await expect(notice).toBeHidden()
 })
 
+test('Space follows a link in a menu, like Enter', async ({ page, request, context }) => {
+  await resetFake(request, {
+    sub: 'e2e-menu-space',
+    zones: [{ id: 'zone_a', name: 'alpha.example', accountId: 'acc_0001' }],
+    routingEnabled: ['alpha.example'],
+    addresses: { 'me@inbox.example': true },
+  })
+  await context.route('https://vuzon.cc/terms/', (route) => route.fulfill({ contentType: 'text/plain', body: 'terms' }))
+  await signIn(page)
+  await page.getByRole('button', { name: 'alpha.example' }).click()
+  await page.getByRole('banner').getByRole('button', { name: 'Account' }).click()
+  const terms = page.getByRole('menu', { name: 'Account' }).getByRole('menuitem', { name: 'Terms' })
+  await terms.focus()
+  const popup = page.waitForEvent('popup')
+  await page.keyboard.press(' ')
+  expect((await popup).url()).toBe('https://vuzon.cc/terms/')
+})
+
 test('remove a domain from its menu: confirms and opens the remaining one', async ({ page, request }) => {
   await resetFake(request, {
     sub: 'e2e-remove-zone',
