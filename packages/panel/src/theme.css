@@ -123,17 +123,17 @@ body {
    * status bar. A page cannot turn it off, but WebKit replaces it with a solid fill when it
    * finds, at the top centre of the viewport (4px down), a fixed or sticky box that spans at
    * least 90 % of the width, is more than 10px in both directions and has a background: the
-   * fill takes that background colour. This strip is that box, on every screen (the sign-in
-   * and onboarding screens have no fixed header). It sits above the header (z-index 55, under
-   * the dialogs) because the header's backdrop-filter would make WebKit fall back to a
-   * "multiple colours" edge; it is the page colour, so it reads as part of the bar above it.
-   * It only works without `black-translucent` in the shell (see index.html).
+   * fill takes that background colour; anything with a backdrop-filter at that point keeps the
+   * blur. This strip is that box on the screens without a fixed header (sign-in, onboarding).
+   * It sits under the header (z-index), so it never covers it: on the panel the header is what
+   * WebKit finds, and the installed app makes it opaque for that (`display-mode: standalone`
+   * below `.glass-header`). It only works without `black-translucent` in the shell.
    */
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  z-index: 55;
+  z-index: 40;
   height: 12px;
   background-color: var(--color-ink);
   pointer-events: none;
@@ -303,6 +303,17 @@ textarea:focus-visible {
 /* Fixed-header variant: stronger blur and a fainter border. */
 .glass-header {
   backdrop-filter: blur(24px);
+}
+
+/* Installed app: a solid header, no blur. iOS 26+ fills the status bar band with the colour
+   of an opaque fixed bar at the top instead of drawing its own blur there, and a
+   backdrop-filter at that point keeps the blur (see `.ios-top-edge`). */
+@media (display-mode: standalone) {
+  .glass-header {
+    background-color: var(--color-ink);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .glass-header::before {

@@ -39,8 +39,15 @@ describe('theme.css under the status bar', () => {
     expect(Number(/height:\s*(\d+)px/.exec(strip)?.[1])).toBeGreaterThan(10);
     expect(strip).toMatch(/background-color:\s*var\(--color-ink\)/);
     expect(strip).not.toMatch(/^\s*(-webkit-)?(backdrop-filter|opacity)\s*:/m);
-    // Above the header (z-50, glass): WebKit must hit the strip, not the blurred header.
-    expect(Number(/z-index:\s*(\d+)/.exec(strip)?.[1])).toBeGreaterThan(50);
+    // Under the header (z-50): it must never cover it.
+    expect(Number(/z-index:\s*(\d+)/.exec(strip)?.[1])).toBeLessThan(50);
+  });
+
+  it('makes the header opaque and unblurred in the installed app, so iOS fills the band with it', () => {
+    const standalone = /@media \(display-mode: standalone\)\s*\{\s*\.glass-header\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(standalone).toMatch(/background-color:\s*var\(--color-ink\)/);
+    expect(standalone).toMatch(/(^|\s)backdrop-filter:\s*none/);
+    expect(standalone).toMatch(/-webkit-backdrop-filter:\s*none/);
   });
 
   it('grows fields to 16px on touch screens, so iOS does not zoom into them', () => {

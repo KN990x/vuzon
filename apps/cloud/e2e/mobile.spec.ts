@@ -144,45 +144,77 @@ test('panel: the account menu, grouped, on screen and with Terms linked', async 
 // @change An installed iPhone app paints under the status bar: the header's strip behind the clock
 // must be solid ink and the controls must sit below it. Chromium has no notch, so the inset is forced
 // through the variable theme.css reads it into.
-test('panel: iOS finds an opaque strip at the top and fields do not trigger zoom', async ({ page, request }) => {
-  await openPanel(page, request, 'e2e-mobile-safe-area')
-  // iOS 26+ fills the status bar band instead of blurring it when the box at the top centre,
-  // 4px down, is a fixed, full-width, opaque box more than 10px tall without backdrop-filter.
-  // WebKit's first pass ignores `pointer-events`; elementsFromPoint does not, so lift it here.
-  const edge = await page.evaluate(() => {
+/**
+ * What iOS 26+ finds at the top centre, 4px down, to decide between its own blur and a solid
+ * fill of the status bar band: a fixed, full-width, opaque box over 10px tall, without
+ * backdrop-filter. WebKit's first pass ignores `pointer-events`; elementsFromPoint does not,
+ * so the strip's is lifted here.
+ */
+async function topEdge(page: Page) {
+  return page.evaluate(() => {
     const strip = document.querySelector<HTMLElement>('.ios-top-edge')
     strip?.style.setProperty('pointer-events', 'auto')
     const hit = document.elementsFromPoint(window.innerWidth / 2, 4)[0]
     strip?.style.removeProperty('pointer-events')
-    if (!(hit instanceof HTMLElement)) return null
-    const style = getComputedStyle(hit)
-    const box = hit.getBoundingClientRect()
+    const box = (hit?.closest('header, .ios-top-edge') ?? null) as HTMLElement | null
+    if (!box) return null
+    const style = getComputedStyle(box)
+    const rect = box.getBoundingClientRect()
     return {
-      className: hit.className,
+      element: box.tagName === 'HEADER' ? 'header' : 'strip',
       position: style.position,
       background: style.backgroundColor,
       backdrop: style.backdropFilter,
-      top: box.top,
-      width: box.width,
-      tall: box.height > 10,
-      viewport: window.innerWidth,
+      top: rect.top,
+      fullWidth: rect.width === window.innerWidth,
+      tall: rect.height > 10,
     }
   })
-  expect(edge).not.toBeNull()
-  expect(edge).toMatchObject({
-    className: 'ios-top-edge',
-    position: 'fixed',
-    background: 'rgb(10, 10, 10)',
-    backdrop: 'none',
-    top: 0,
-    tall: true,
+}
+
+const SOLID_EDGE = { position: 'fixed', background: 'rgb(10, 10, 10)', backdrop: 'none', top: 0, fullWidth: true, tall: true }
+
+test('sign-in: iOS finds the opaque top strip, so it does not blur the status bar band', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByTestId('signin')).toBeVisible()
+  expect(await topEdge(page)).toEqual({ element: 'strip', ...SOLID_EDGE })
+})
+
+test('panel: the top strip never covers the header; installed, the header is the opaque bar iOS finds', async ({ page, request }) => {
+  await openPanel(page, request, 'e2e-mobile-safe-area')
+  // Every header control is reachable from its very top edge: nothing sits over the header.
+  for (const control of await page.getByRole('banner').getByRole('button').all()) {
+    const covered = await control.evaluate((element) => {
+      const rect = element.getBoundingClientRect()
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + 1)
+      return !(hit && element.contains(hit))
+    })
+    expect(covered, (await control.getAttribute('aria-label')) ?? (await control.textContent()) ?? '').toBe(false)
+  }
+  // In the browser the header keeps its glass.
+  expect((await topEdge(page))?.element).toBe('header')
+  // Installed (display-mode: standalone), it turns solid and that is what iOS finds. Chromium
+  // cannot emulate display-mode, so the built stylesheet's standalone rule is applied by hand.
+  const applied = await page.evaluate(() => {
+    const header = document.querySelector('header')
+    if (!header) return 0
+    let count = 0
+    const visit = (rules: CSSRuleList, standalone: boolean) => {
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSMediaRule) visit(rule.cssRules, standalone || rule.conditionText.includes('display-mode: standalone'))
+        else if (rule instanceof CSSLayerBlockRule || rule instanceof CSSSupportsRule) visit(rule.cssRules, standalone)
+        else if (standalone && rule instanceof CSSStyleRule && header.matches(rule.selectorText)) {
+          for (const name of Array.from(rule.style)) header.style.setProperty(name, rule.style.getPropertyValue(name))
+          count += 1
+        }
+      }
+    }
+    for (const sheet of Array.from(document.styleSheets)) visit(sheet.cssRules, false)
+    return count
   })
-  expect(edge?.width).toBe(edge?.viewport)
-  // The strip never takes a tap from the header under it.
-  const account = page.getByRole('banner').getByRole('button', { name: 'Account' })
-  await account.click()
-  await expect(page.getByRole('menu')).toBeVisible()
-  await page.keyboard.press('Escape')
+  expect(applied).toBeGreaterThan(0)
+  expect(await topEdge(page)).toEqual({ element: 'header', ...SOLID_EDGE })
+  await page.evaluate(() => document.querySelector('header')?.removeAttribute('style'))
 
   // Nothing in <main> starts under the header.
   const header = await page.getByRole('banner').boundingBox()
