@@ -66,6 +66,45 @@ body {
 }
 
 /*
+ * Touch screens: behave like an app, not a web page. Unlayered, so these win over the
+ * Tailwind utilities (which live in a layer) without needing `!important`.
+ */
+@media (pointer: coarse) {
+  /* iOS zooms the whole page into any field under 16px when it takes focus, and an
+     installed app has no browser chrome to zoom back out with. The fields use 13-15px. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* A quick second tap on a button is two taps, not a double-tap zoom. */
+  a,
+  button,
+  label,
+  summary,
+  [role='button'],
+  [role='switch'],
+  [role='menuitem'],
+  [role='menuitemradio'] {
+    touch-action: manipulation;
+  }
+
+  /* Pressing and holding the chrome does not select its labels or open the link/image
+     callout. Only the chrome: aliases and destinations stay selectable and copyable. */
+  header,
+  button,
+  [role='button'],
+  [role='switch'],
+  [role='menuitem'],
+  [role='menuitemradio'] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+/*
  * Safe areas. With `viewport-fit=cover` (needed for an installed app to paint under the
  * status bar) the page reaches under the notch and the home indicator, and these keep the
  * chrome clear of them. `env()` is 0 everywhere else, so on a desktop they are just the

@@ -41,4 +41,8 @@ describe('theme.css under the status bar', () => {
     expect(fill, 'the header sets its own rgba() background').not.toBeNull();
     expect(Number(fill?.[1])).toBeGreaterThanOrEqual(0.8);
   });
+
+  it('grows fields to 16px on touch screens, so iOS does not zoom into them', () => {
+    expect(css).toMatch(/@media \(pointer: coarse\)\s*\{[^@]*textarea\s*\{\s*font-size:\s*16px;/);
+  });
 });

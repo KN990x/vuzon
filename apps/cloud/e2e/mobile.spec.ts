@@ -144,7 +144,7 @@ test('panel: the account menu, grouped, on screen and with Terms linked', async 
 // @change An installed iPhone app paints under the status bar: the header's strip behind the clock
 // must be solid ink and the controls must sit below it. Chromium has no notch, so the inset is forced
 // through the variable theme.css reads it into.
-test('panel: under a status bar the header keeps a solid strip', async ({ page, request }) => {
+test('panel: under a status bar the header keeps a solid strip and fields do not trigger zoom', async ({ page, request }) => {
   await openPanel(page, request, 'e2e-mobile-safe-area')
   // Through CSSOM: the CSP (`style-src 'self'`) blocks an injected <style>, as it should.
   await page.evaluate(() => document.documentElement.style.setProperty('--safe-top', '59px'))
@@ -167,6 +167,13 @@ test('panel: under a status bar the header keeps a solid strip', async ({ page, 
   const firstContent = await page.locator('main > *').first().boundingBox()
   expect(firstContent).not.toBeNull()
   expect(firstContent?.y ?? 0).toBeGreaterThanOrEqual(64 + 59)
+
+  // Every field is at least 16 px on a touch screen, so iOS does not zoom in when one takes focus.
+  const sizes = await page.locator('input:not([type=checkbox]):not([type=radio]), select, textarea').evaluateAll((fields) =>
+    fields.map((field) => Number.parseFloat(getComputedStyle(field).fontSize)),
+  )
+  expect(sizes.length).toBeGreaterThan(0)
+  for (const size of sizes) expect(size).toBeGreaterThanOrEqual(16)
 })
 
 test.describe('on an iPhone', () => {
