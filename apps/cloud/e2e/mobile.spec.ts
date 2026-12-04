@@ -141,6 +141,34 @@ test('panel: the account menu, grouped, on screen and with Terms linked', async 
   expect(violations.filter((text) => !/ko-fi/i.test(text))).toEqual([])
 })
 
+// @change An installed iPhone app paints under the status bar: the header's strip behind the clock
+// must be solid ink and the controls must sit below it. Chromium has no notch, so the inset is forced
+// through the variable theme.css reads it into.
+test('panel: under a status bar the header keeps a solid strip', async ({ page, request }) => {
+  await openPanel(page, request, 'e2e-mobile-safe-area')
+  // Through CSSOM: the CSP (`style-src 'self'`) blocks an injected <style>, as it should.
+  await page.evaluate(() => document.documentElement.style.setProperty('--safe-top', '59px'))
+  const banner = page.getByRole('banner')
+  const strip = await banner.evaluate((header) => {
+    const after = getComputedStyle(header, '::after')
+    return { height: after.height, background: after.backgroundColor, top: after.top }
+  })
+  expect(strip).toEqual({ height: '59px', background: 'rgb(10, 10, 10)', top: '0px' })
+  const header = await banner.boundingBox()
+  expect(header?.height).toBe(64 + 59)
+  for (const control of await banner.getByRole('button').all()) {
+    const box = await control.boundingBox()
+    expect(box?.y ?? 0).toBeGreaterThanOrEqual(59)
+  }
+  // The header fill is near-opaque: content scrolling under it does not smear behind the controls.
+  const fill = await banner.evaluate((element) => getComputedStyle(element).backgroundColor)
+  expect(fill).toBe('rgba(10, 10, 10, 0.82)')
+  // Nothing in <main> starts under the header.
+  const firstContent = await page.locator('main > *').first().boundingBox()
+  expect(firstContent).not.toBeNull()
+  expect(firstContent?.y ?? 0).toBeGreaterThanOrEqual(64 + 59)
+})
+
 test.describe('on an iPhone', () => {
   test.use({ userAgent: IPHONE_UA })
 

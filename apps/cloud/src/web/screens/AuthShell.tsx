@@ -28,7 +28,7 @@ const external = { target: '_blank', rel: 'noopener noreferrer' } as const
 export function AuthShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const { tc, locale } = useCloudI18n()
   return (
-    <main className="fade-in flex min-h-dvh items-center justify-center bg-ink pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] font-sans text-cream">
+    <main className="fade-in flex min-h-dvh items-center justify-center bg-ink pb-[max(1.5rem,var(--safe-bottom))] pl-[max(1.25rem,var(--safe-left))] pr-[max(1.25rem,var(--safe-right))] pt-[max(1.5rem,var(--safe-top))] font-sans text-cream">
       <div className={`glass relative w-full rounded-panel p-6 sm:p-8 ${wide ? 'max-w-xl' : 'max-w-sm'}`}>
         <div className="mb-7 flex items-center gap-3">
           <span className="flex items-center gap-2.5">

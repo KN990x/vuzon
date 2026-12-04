@@ -102,7 +102,7 @@ export function ZoneSwitcher({
           id={menuId}
           role="menu"
           aria-label={tc('cloud.zones.label')}
-          className="glass glass-menu fade-in absolute left-0 top-11 z-50 w-max min-w-56 max-w-[min(20rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-panel py-1 max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(3.75rem+env(safe-area-inset-top))] max-sm:max-h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-sm:w-auto max-sm:max-w-none"
+          className="glass glass-menu fade-in absolute left-0 top-11 z-50 w-max min-w-56 max-w-[min(20rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-panel py-1 max-sm:fixed max-sm:inset-x-3 max-sm:top-[calc(3.75rem+var(--safe-top))] max-sm:max-h-[calc(100dvh-5rem-var(--safe-top)-var(--safe-bottom))] max-sm:w-auto max-sm:max-w-none"
         >
           {zones.map((zone) => {
             const active = zone.id === current.id

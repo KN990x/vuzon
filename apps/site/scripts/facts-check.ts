@@ -87,6 +87,9 @@ export const productChecks: Check[] = [
       }
       const mapped = new Set(Object.values(TOKEN_MAP));
       for (const name of product.keys()) {
+        // `--safe-*` are the device's safe-area insets, read once for the panel's layout: not
+        // design tokens, and the site has no fixed chrome under a status bar to mirror them.
+        if (name.startsWith('--safe-')) continue;
         if (!mapped.has(name)) problems.push(`new product token ${name}: map it in scripts/facts-check.ts (TOKEN_MAP)`);
       }
       return problems;

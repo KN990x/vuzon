@@ -173,7 +173,7 @@ export function AccountMenu({ items, summary, footer }: AccountMenuProps) {
           // taller than a landscape phone, and a fixed header cannot scroll it into view.
           // The cap leaves out the safe-area insets: under a notch the header (and so the
           // popup) starts lower, and the last rows must stay above the home indicator.
-          className="glass glass-menu fade-in absolute right-0 top-11 z-50 flex max-h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-max min-w-56 max-w-[min(20rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-panel pointer-coarse:top-12"
+          className="glass glass-menu fade-in absolute right-0 top-11 z-50 flex max-h-[calc(100dvh-5rem-var(--safe-top)-var(--safe-bottom))] w-max min-w-56 max-w-[min(20rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-panel pointer-coarse:top-12"
         >
           {summary !== undefined && (
             <div className="flex-none border-b border-white/[0.08] px-3.5 py-2.5 text-[12px] text-cream/70">

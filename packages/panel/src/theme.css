@@ -29,6 +29,25 @@
   --radius-panel: 1.25rem; /* 20px — glass panels */
 }
 
+/*
+ * Safe-area insets, read once. Everything below (and the host apps' Tailwind arbitrary
+ * values) goes through these variables rather than `env()` directly: there is one place to
+ * adjust if iOS changes how an installed app reports its status bar again (26.1 did), and a
+ * test can force an inset in Chromium, which has no notch to emulate.
+ */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+html {
+  /* No font inflation when an iPhone turns to landscape. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 html,
 body,
 #root {
@@ -53,37 +72,54 @@ body {
  * header height and the paddings they replace.
  */
 .safe-header {
-  height: calc(4rem + env(safe-area-inset-top));
-  padding-top: env(safe-area-inset-top);
-  padding-left: max(1rem, env(safe-area-inset-left));
-  padding-right: max(1rem, env(safe-area-inset-right));
+  height: calc(4rem + var(--safe-top));
+  padding-top: var(--safe-top);
+  padding-left: max(1rem, var(--safe-left));
+  padding-right: max(1rem, var(--safe-right));
+}
+
+/*
+ * The strip behind the status bar is solid ink. An installed app on iOS
+ * (`black-translucent`) draws the clock and battery straight over the page, and with only
+ * the header's glass behind them the aliases scrolling underneath showed through, blurred,
+ * behind the status bar text. Zero height everywhere without a top inset. Painted after
+ * `.glass::before`, so it also hides the rim's top edge, which would otherwise run under
+ * the clock.
+ */
+.safe-header::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--safe-top);
+  background: var(--color-ink);
+  pointer-events: none;
 }
 
 .safe-main {
-  padding-top: calc(104px + env(safe-area-inset-top));
-  padding-left: max(1rem, env(safe-area-inset-left));
-  padding-right: max(1rem, env(safe-area-inset-right));
+  padding-top: calc(104px + var(--safe-top));
+  padding-left: max(1rem, var(--safe-left));
+  padding-right: max(1rem, var(--safe-right));
 }
 
 .safe-footer {
-  padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
-  padding-left: max(1rem, env(safe-area-inset-left));
-  padding-right: max(1rem, env(safe-area-inset-right));
+  padding-bottom: calc(2.5rem + var(--safe-bottom));
+  padding-left: max(1rem, var(--safe-left));
+  padding-right: max(1rem, var(--safe-right));
 }
 
 @media (min-width: 640px) {
   .safe-header,
   .safe-main,
   .safe-footer {
-    padding-left: max(1.5rem, env(safe-area-inset-left));
-    padding-right: max(1.5rem, env(safe-area-inset-right));
+    padding-left: max(1.5rem, var(--safe-left));
+    padding-right: max(1.5rem, var(--safe-right));
   }
 }
 
 /* Bottom sheets (dialogs below `sm`): the last button stays above the home indicator. */
 @media (max-width: 639px) {
   .safe-sheet {
-    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(1.5rem + var(--safe-bottom));
   }
 }
 
@@ -170,7 +206,7 @@ textarea:focus-visible {
  * too without having to orchestrate unmounting.
  */
 .toast {
-  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  bottom: calc(1.5rem + var(--safe-bottom));
   transition:
     opacity 0.2s ease,
     transform 0.2s ease,
@@ -220,9 +256,15 @@ textarea:focus-visible {
   }
 }
 
-/* Fixed-header variant: stronger blur and a fainter border. */
+/*
+ * Fixed-header variant: a fainter border and a near-opaque fill, the way a native
+ * navigation bar reads. At the plain `.glass` fill (2 % amber) the list scrolling under the
+ * header turned into a smear right behind the logo and the buttons; at 0.82 the content
+ * still tints it through the blur without competing with the controls.
+ */
 .glass-header {
-  backdrop-filter: blur(24px);
+  background: rgba(10, 10, 10, 0.82);
+  backdrop-filter: blur(20px) saturate(160%);
 }
 
 .glass-header::before {

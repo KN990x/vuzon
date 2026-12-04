@@ -25,7 +25,7 @@ export function Notice({
       role={tone}
       data-testid={testId}
       data-visible="true"
-      className="toast glass fixed left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] items-start gap-3 rounded-[16px] py-2.5 pl-5 pr-2.5 text-[12.5px] leading-relaxed text-cream/90 sm:max-w-md"
+      className="toast glass fixed left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem-var(--safe-left)-var(--safe-right))] items-start gap-3 rounded-[16px] py-2.5 pl-5 pr-2.5 text-[12.5px] leading-relaxed text-cream/90 sm:max-w-md"
     >
       <span className="py-0.5">{message}</span>
       <button
