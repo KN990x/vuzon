@@ -29,12 +29,18 @@ const RECORD_VERSION = 1;
  * Current KDF parameters. They are written into the record, so raising them later only
  * affects passwords saved from then on — an existing `auth.json` keeps verifying with the
  * parameters it was created with instead of locking the user out.
+ *
+ * N=2^15, r=8, p=3 is one of OWASP's configurations equivalent to its N=2^17, p=1 minimum.
+ * The cost goes into `p` rather than `N` on purpose: Node runs the lanes one after another,
+ * so memory stays at 32 MiB per attempt. The KDF has no global concurrency cap (the login
+ * limiter is per IP), and 128 MiB per attempt would let a burst of parallel sign-ins from a
+ * few addresses exhaust a Raspberry Pi. About 0.3 s per attempt on a small x86 box.
  */
 const SCRYPT_PARAMS = Object.freeze({
   algo: 'scrypt',
   N: 2 ** 15,
   r: 8,
-  p: 1,
+  p: 3,
   keylen: 64,
 });
 

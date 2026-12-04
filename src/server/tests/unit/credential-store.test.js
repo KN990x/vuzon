@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -250,4 +251,34 @@ test('credential-store: the generation moves with every committed change, and on
   await store.updateUsername('kn2');
   seen.push(store.getGeneration());
   assert.deepEqual(seen, [0, 1, 1, 2, 3]);
+});
+
+test('credential-store: a record hashed with the earlier parameters (p=1) still verifies', async (t) => {
+  const dataDir = tempDataDir(t);
+  // What a 2.3.x panel wrote: same N and r, one lane. Raising the cost must not lock it out.
+  const salt = crypto.randomBytes(16);
+  const legacy = {
+    version: 1,
+    username: 'kn',
+    password: {
+      algo: 'scrypt',
+      N: 2 ** 15,
+      r: 8,
+      p: 1,
+      keylen: 64,
+      salt: salt.toString('base64'),
+      hash: crypto.scryptSync(PASSWORD, salt, 64, { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('base64'),
+    },
+  };
+  fs.writeFileSync(path.join(dataDir, 'auth.json'), JSON.stringify(legacy), { mode: 0o600 });
+
+  const store = createCredentialStore({ dataDir });
+  assert.equal(await store.verify({ username: 'kn', password: PASSWORD }), true);
+  assert.equal(await store.verify({ username: 'kn', password: 'wrong-password!' }), false);
+
+  // The next password change writes the current parameters.
+  await store.updatePassword('another-long-password');
+  const saved = JSON.parse(fs.readFileSync(path.join(dataDir, 'auth.json'), 'utf8'));
+  assert.equal(saved.password.p, 3);
+  assert.equal(saved.password.N, 2 ** 15);
 });
