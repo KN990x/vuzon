@@ -89,13 +89,20 @@ test('deploy: only the app\'s Wrangler config can reach a domain', () => {
   // The website is served by the app's Worker. Its own Wrangler config is for the local preview,
   // so it must not name a route: deployed by mistake, it would take vuzon.cc away from the app's
   // Worker.
-  const text = fs.readFileSync(path.join(repoRoot, 'apps', 'site', 'wrangler.jsonc'), 'utf8');
-  const config = JSON.parse(text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*/g, (_match, string) => string ?? ''));
+  const readJsonc = (...segments) => {
+    const text = fs.readFileSync(path.join(repoRoot, ...segments), 'utf8');
+    return JSON.parse(text.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*/g, (_match, string) => string ?? ''));
+  };
+  const config = readJsonc('apps', 'site', 'wrangler.jsonc');
+  const app = readJsonc('apps', 'cloud', 'wrangler.jsonc');
   assert.equal(config.routes, undefined, 'apps/site/wrangler.jsonc routes');
   assert.equal(config.route, undefined, 'apps/site/wrangler.jsonc route');
   assert.equal(config.workers_dev, false, 'apps/site/wrangler.jsonc workers_dev');
   assert.equal(config.preview_urls, false, 'apps/site/wrangler.jsonc preview_urls');
-  assert.notEqual(config.name, 'vuzon-cloud', 'apps/site/wrangler.jsonc must not deploy over the app');
+  // The production Worker is named `vuzon` (it was `vuzon-cloud` until 2026-12-04): deploying under
+  // any other name would create a second Worker without the domains, secrets or Durable Object.
+  assert.equal(app.name, 'vuzon', 'apps/cloud/wrangler.jsonc name: the production Worker');
+  assert.notEqual(config.name, app.name, 'apps/site/wrangler.jsonc must not deploy over the app');
 });
 
 test('package: the Node engine constraint does not drift between the manifests', () => {

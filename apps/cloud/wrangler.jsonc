@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "vuzon-cloud",
+  "name": "vuzon",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-11-01",
   // No nodejs_compat on purpose: @vuzon/core has to work without Node APIs.
