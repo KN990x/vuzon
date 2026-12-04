@@ -57,6 +57,29 @@ test('full purchase: permission → search → confirm → in progress (202) →
   expect(a11y).toEqual([])
 })
 
+test('leaving the confirm step in one go (access revoked) leaves no purchase steps in history', async ({ page, request }) => {
+  await resetFake(request, { sub: 'e2e-buy-revoked', zones: [] })
+  await openBuyWithUpgrade(page)
+  await expect(heading(page)).toHaveText('Buy a domain')
+  await page.getByLabel('Domain or word').fill('acme')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await page.getByRole('button', { name: 'Buy acme.dev' }).click()
+  await expect(heading(page)).toHaveText('Buy acme.dev')
+  // The purchase and its confirm step each added a history entry.
+  await expect.poll(() => page.evaluate(() => (window.history.state as { vuzonStep?: string } | null)?.vuzonStep ?? null)).not.toBeNull()
+
+  // Access revoked just as the purchase goes out. Answered here, before the Worker: a real
+  // attempt would leave acme.dev "in flight" (unknown outcome) for the other purchase tests.
+  await page.route('**/api/registrar/purchases/*/register', (route) =>
+    route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'Reconnect', code: 'auth.reconnect_required' }) }),
+  )
+  await page.getByRole('checkbox', { name: /I accept the/ }).check()
+  await page.getByRole('button', { name: 'Buy for $10.11' }).click()
+  await expect(heading(page)).toHaveText('Reconnect your Cloudflare account')
+  // Both entries are gone at once: the next "back" is not spent on a step that no longer exists.
+  await expect.poll(() => page.evaluate(() => (window.history.state as { vuzonStep?: string } | null)?.vuzonStep ?? null)).toBeNull()
+})
+
 test('no payment method: the error says so and links to the account billing page on Cloudflare', async ({ page, request }) => {
   await resetFake(request, { sub: 'e2e-buy-payment', zones: [], registrar: { paymentMissing: true } })
   const violations = await collectCspViolations(page)
