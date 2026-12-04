@@ -146,6 +146,7 @@ export const cloudEs = {
   'error.address.daily_limit': 'Se pueden añadir hasta {limit} destinos nuevos al día. Vuelve a intentarlo mañana.',
   'cloud.signin.demo': 'Probar la demo',
   'cloud.signin.terms': 'Condiciones',
+  'cloud.zones.switchFailed': 'No se ha podido abrir {domain}. Sigues en {current}: vuelve a probar en un momento.',
   'cloud.zones.switching': 'Abriendo {domain}…',
   'cloud.menu.summary': 'Conectado a Cloudflare',
   'cloud.menu.help': 'Ayuda',

@@ -2,6 +2,7 @@ import { ApiError, formErrorClass, PanelSkeleton, pillButtonClass, UnauthorizedE
 import type { Destination } from '@vuzon/panel'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { Notice } from '../components/Notice'
 import { OnboardingAccountProvider } from '../components/OnboardingAccount'
 import { useCloudI18n } from '../i18n'
 import { addZone, enableRouting, getRouting, listAddresses, listCloudflareZones, listManagedZones, removeZone } from '../lib/cloud-api'
@@ -82,6 +83,9 @@ export function Workspace({
   // while the new one's state is checked, instead of a full-screen "Loading…" between two
   // identical panels.
   const [switching, setSwitching] = useState<string | null>(null)
+  // @change A domain switch that fails keeps the current panel and says so in a notice, instead of
+  // replacing the whole panel with the error screen.
+  const [switchFailed, setSwitchFailed] = useState<string | null>(null)
   const previousStage = useRef<Stage | null>(null)
   // Read once on mount: `?upgrade=` must not survive a reload.
   const [landing] = useState(() => ({ buy: onBuyPath(), upgrade: takeUpgradeResult() }))
@@ -102,11 +106,15 @@ export function Workspace({
   const openRequest = useRef(0)
 
   const openZone = useCallback(
-    async (zone: ManagedZone, { inPlace = false, skeleton = false }: { inPlace?: boolean; skeleton?: boolean } = {}) => {
+    async (
+      zone: ManagedZone,
+      { inPlace = false, skeleton = false, from }: { inPlace?: boolean; skeleton?: boolean; from?: ManagedZone } = {},
+    ) => {
       const request = ++openRequest.current
       const current = () => request === openRequest.current
       rememberZone(zone.id)
       setError(null)
+      setSwitchFailed(null)
       if (zone.status === 'lost_access') return setStage({ kind: 'lost', zone })
       if (inPlace) setSwitching(zone.id)
       else setStage({ kind: 'loading', panel: skeleton })
@@ -127,7 +135,14 @@ export function Workspace({
           if (current()) setStage({ kind: 'lost', zone: lost })
           return
         }
-        if (current()) fail(caught, true)
+        if (!current()) return
+        // Switching from a panel: that panel is still on screen and still works, so it stays.
+        if (inPlace && from && !(caught instanceof UnauthorizedError)) {
+          rememberZone(from.id)
+          setSwitchFailed(zone.name)
+          return
+        }
+        fail(caught, true)
       } finally {
         if (inPlace && current()) setSwitching(null)
       }
@@ -359,19 +374,29 @@ export function Workspace({
         return <BuyDomain upgrade={stage.upgrade} onBought={(zoneId) => void bought(zoneId)} onCancel={leaveBuy} onUnauthorized={onUnauthorized} />
       case 'panel':
         return (
-          <Panel
-            zone={stage.zone}
-            zones={zones}
-            switchingTo={switching}
-            onSelectZone={(zone) => void openZone(zone, { inPlace: true })}
-            onAddZone={addAnother}
-            onBuyDomain={buyDomain}
-            onRemoveZone={(zone) => void remove(zone)}
-            onSignOut={onSignOut}
-            onDisconnect={onDisconnect}
-            onDeleteAccount={onDeleteAccount}
-            onUnauthorized={onUnauthorized}
-          />
+          <>
+            <Panel
+              zone={stage.zone}
+              zones={zones}
+              switchingTo={switching}
+              onSelectZone={(zone) => void openZone(zone, { inPlace: true, from: stage.zone })}
+              onAddZone={addAnother}
+              onBuyDomain={buyDomain}
+              onRemoveZone={(zone) => void remove(zone)}
+              onSignOut={onSignOut}
+              onDisconnect={onDisconnect}
+              onDeleteAccount={onDeleteAccount}
+              onUnauthorized={onUnauthorized}
+            />
+            {switchFailed && (
+              <Notice
+                message={tc('cloud.zones.switchFailed', { domain: switchFailed, current: stage.zone.name })}
+                tone="alert"
+                testId="switch-failed"
+                onClose={() => setSwitchFailed(null)}
+              />
+            )}
+          </>
         )
     }
   }

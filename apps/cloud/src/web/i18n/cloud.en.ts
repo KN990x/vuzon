@@ -147,6 +147,7 @@ export const cloudEn = {
   'cloud.signin.demo': 'Try the demo',
   'cloud.signin.terms': 'Terms',
   'cloud.zones.switching': 'Opening {domain}…',
+  'cloud.zones.switchFailed': 'Could not open {domain}. You are still on {current}: try again in a moment.',
   'cloud.menu.summary': 'Connected to Cloudflare',
   'cloud.menu.help': 'Help',
   'cloud.menu.guide': 'Panel guide',

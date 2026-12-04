@@ -111,6 +111,45 @@ test('several domains: add another from the switcher and switch between them', a
   await expect(heading(page)).toHaveText('Let vuzon buy domains for you')
 })
 
+test('a domain that fails to open keeps the current panel and says so', async ({ page, request }) => {
+  await resetFake(request, {
+    sub: 'e2e-switch-fails',
+    zones: [
+      { id: 'zone_a', name: 'alpha.example', accountId: 'acc_0001' },
+      { id: 'zone_b', name: 'beta.example', accountId: 'acc_0001' },
+    ],
+    routingEnabled: ['alpha.example', 'beta.example'],
+    addresses: { 'me@inbox.example': true },
+  })
+  await signIn(page)
+  await page.getByRole('button', { name: 'alpha.example' }).click()
+  const switcher = page.getByTestId('zone-switcher')
+  await switcher.click()
+  await page.getByRole('menuitem', { name: 'Add a domain…' }).click()
+  await page.getByRole('button', { name: 'beta.example' }).click()
+  await expect(switcher).toHaveAttribute('data-zone', 'zone_b')
+
+  // Back to alpha.example, but its routing cannot be read right now.
+  await page.route('**/api/zones/zone_a/routing', (route) =>
+    route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Unavailable', code: 'internal' }) }),
+  )
+  await switcher.click()
+  await page.getByRole('menuitemradio', { name: 'alpha.example' }).click()
+  const notice = page.getByTestId('switch-failed')
+  await expect(notice).toHaveText(/Could not open alpha\.example\. You are still on beta\.example/)
+  await expect(notice).toHaveAttribute('role', 'alert')
+  await expect(switcher).toHaveAttribute('data-zone', 'zone_b')
+
+  // It reopens on the domain that stayed on screen, and a later switch that works clears the notice.
+  await page.reload()
+  await expect(switcher).toHaveAttribute('data-zone', 'zone_b')
+  await page.unroute('**/api/zones/zone_a/routing')
+  await switcher.click()
+  await page.getByRole('menuitemradio', { name: 'alpha.example' }).click()
+  await expect(switcher).toHaveAttribute('data-zone', 'zone_a')
+  await expect(notice).toBeHidden()
+})
+
 test('remove a domain from its menu: confirms and opens the remaining one', async ({ page, request }) => {
   await resetFake(request, {
     sub: 'e2e-remove-zone',
