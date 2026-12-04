@@ -246,8 +246,49 @@ test('frontend: public/ does not accumulate orphan assets', () => {
   // The rest are the favicon, the manifest and the app icons it lists (all checked above).
   assert.deepEqual(
     fs.readdirSync(publicDir).sort(),
-    ['favicon.svg', 'manifest.webmanifest', ...PANEL_ICONS].sort(),
+    ['favicon.svg', 'manifest.webmanifest', 'splash', ...PANEL_ICONS].sort(),
   );
+});
+
+// iOS launch screens (packages/panel/scripts/splash.mjs). iOS shows one only when its pixel size
+// and its `media` query match the device exactly, and silently falls back to a white screen
+// otherwise, so a typo here would only ever show up on a phone.
+const SPLASH_HOSTS = [
+  { dir: ['src', 'web', 'public', 'splash'], html: ['src', 'web', 'index.html'] },
+  { dir: ['apps', 'cloud', 'public', 'splash'], html: ['apps', 'cloud', '_app', 'index.html'] },
+];
+
+/** Width and height from a PNG's IHDR chunk. */
+function pngSize(file) {
+  const bytes = fs.readFileSync(file);
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+test('brand: every iOS launch screen is linked, exists and has the size its media query names', () => {
+  const [canonical, ...copies] = SPLASH_HOSTS.map(({ dir }) => path.join(repoRoot, ...dir));
+  const files = fs.readdirSync(canonical).sort();
+  assert.ok(files.length > 0, 'no launch screens: run packages/panel/scripts/splash.mjs');
+  for (const copy of copies) {
+    assert.deepEqual(fs.readdirSync(copy).sort(), files, `${copy} lists other launch screens`);
+    for (const file of files) {
+      assert.ok(
+        fs.readFileSync(path.join(copy, file)).equals(fs.readFileSync(path.join(canonical, file))),
+        `${path.relative(repoRoot, copy)}/${file} drifted: rerun packages/panel/scripts/splash.mjs`,
+      );
+    }
+  }
+  for (const { dir, html } of SPLASH_HOSTS) {
+    const page = fs.readFileSync(path.join(repoRoot, ...html), 'utf8');
+    const links = [...page.matchAll(/<link rel="apple-touch-startup-image" href="\/splash\/([^"]+)" media="([^"]+)" \/>/g)];
+    assert.deepEqual(links.map((link) => link[1]).sort(), files, `${html.join('/')} must link every launch screen once`);
+    for (const [, file, media] of links) {
+      const query = /^\(device-width: (\d+)px\) and \(device-height: (\d+)px\) and \(-webkit-device-pixel-ratio: (\d)\) and \(orientation: portrait\)$/.exec(media);
+      assert.ok(query, `${html.join('/')}: unexpected media query for ${file}`);
+      const [, width, height, ratio] = query.map(Number);
+      assert.deepEqual(pngSize(path.join(repoRoot, ...dir, file)), { width: width * ratio, height: height * ratio }, file);
+      assert.equal(file, `${width * ratio}x${height * ratio}.png`);
+    }
+  }
 });
 
 test('frontend: no framer-motion (the Toast animates with CSS)', () => {
