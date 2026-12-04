@@ -41,7 +41,7 @@ jobs:
       contents: write # release assets (only the assets job gets it)
       packages: write # push to GHCR
       actions: read # check the released commit passed CI
-    uses: KN990x/.github/.github/workflows/ghcr-publish.yml@eea440e7037fc081258f216703fd34cd85cb240a # v2.0.0
+    uses: KN990x/.github/.github/workflows/ghcr-publish.yml@c5ef3806e4d0b03788744e5ad1bb55b7ea71aa9a # v2.0.1
     with:
       image: ghcr.io/kn990x/vuzon
       tag: ${{ github.event.release.tag_name || inputs.tag }}

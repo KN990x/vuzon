@@ -31,7 +31,7 @@ jobs:
       # A workflow that does not parse never runs at all. The check is shared by every KN990x
       # repository (KN990x/.github), pinned like any other action.
       - name: Validate workflows
-        uses: KN990x/.github/actions/validate-config@eea440e7037fc081258f216703fd34cd85cb240a # v2.0.0
+        uses: KN990x/.github/actions/validate-config@c5ef3806e4d0b03788744e5ad1bb55b7ea71aa9a # v2.0.1
 
       - name: Set up pnpm, Node.js and the dependencies
         uses: ./.github/actions/setup-workspace
