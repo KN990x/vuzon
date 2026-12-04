@@ -72,12 +72,13 @@
   "durable_objects": {
     "bindings": [{ "name": "CONNECTION_BROKER", "class_name": "Broker" }]
   },
-  // v2 replaces the class so its namespace is named after the Worker (`vuzon_Broker`): a namespace
-  // keeps the Worker name it was created under. The old class is deleted in a later deploy (v3):
-  // Cloudflare refuses to delete a class in the same deploy that moves its binding away from it.
+  // v2 and v3 replaced the class so its namespace is named after the Worker (`vuzon_Broker`): a
+  // namespace keeps the Worker name it was created under (2026-12-04). Two deploys: Cloudflare
+  // refuses to delete a class in the same deploy that moves its binding away from it.
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["ConnectionBroker"] },
-    { "tag": "v2", "new_sqlite_classes": ["Broker"] }
+    { "tag": "v2", "new_sqlite_classes": ["Broker"] },
+    { "tag": "v3", "deleted_classes": ["ConnectionBroker"] }
   ],
   // Per-IP and per-user limits. `namespace_id` is an account-scoped integer.
   "ratelimits": [
