@@ -73,11 +73,11 @@
     "bindings": [{ "name": "CONNECTION_BROKER", "class_name": "Broker" }]
   },
   // v2 replaces the class so its namespace is named after the Worker (`vuzon_Broker`): a namespace
-  // keeps the Worker name it was created under, and a class cannot be deleted while a binding still
-  // points at it. Its objects started empty again (2026-12-04).
+  // keeps the Worker name it was created under. The old class is deleted in a later deploy (v3):
+  // Cloudflare refuses to delete a class in the same deploy that moves its binding away from it.
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["ConnectionBroker"] },
-    { "tag": "v2", "new_sqlite_classes": ["Broker"], "deleted_classes": ["ConnectionBroker"] }
+    { "tag": "v2", "new_sqlite_classes": ["Broker"] }
   ],
   // Per-IP and per-user limits. `namespace_id` is an account-scoped integer.
   "ratelimits": [
