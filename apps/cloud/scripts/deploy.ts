@@ -18,7 +18,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import path from 'node:path'
 
 const PLACEHOLDER_DATABASE_ID = '00000000-0000-0000-0000-000000000000'
-const DATABASE = 'vuzon-cloud'
+const DATABASE = 'vuzon-db'
 const REQUIRED_WORKFLOWS = ['CI', 'Apps']
 
 const force = process.argv.includes('--force')

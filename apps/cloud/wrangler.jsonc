@@ -63,16 +63,22 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "vuzon-cloud",
+      "database_name": "vuzon-db",
       // Production D1 (region WEUR).
-      "database_id": "77fbb1b2-acd1-4237-956e-3bf881544903",
+      "database_id": "b0e6a02e-bb63-4195-911b-f22f9ced3ab4",
       "migrations_dir": "migrations"
     }
   ],
   "durable_objects": {
     "bindings": [{ "name": "CONNECTION_BROKER", "class_name": "ConnectionBroker" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ConnectionBroker"] }],
+  // v2 + v3 recreate the namespace so it is named after the Worker (`vuzon_ConnectionBroker`): a
+  // namespace keeps the Worker name it was created under. Its objects started empty again.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ConnectionBroker"] },
+    { "tag": "v2", "deleted_classes": ["ConnectionBroker"] },
+    { "tag": "v3", "new_sqlite_classes": ["ConnectionBroker"] }
+  ],
   // Per-IP and per-user limits. `namespace_id` is an account-scoped integer.
   "ratelimits": [
     { "name": "RL_IP", "namespace_id": "3100", "simple": { "limit": 120, "period": 60 } },
@@ -105,7 +111,7 @@
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "vuzon-cloud-e2e",
+          "database_name": "vuzon-db-e2e",
           "database_id": "00000000-0000-0000-0000-000000000000",
           "migrations_dir": "migrations"
         }
