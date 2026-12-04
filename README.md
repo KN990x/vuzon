@@ -55,6 +55,16 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/hosted-Cloudflare%20Workers-F38020?logo=cloudflareworkers&logoColor=white" alt="Cloudflare Workers"/>
+  &nbsp;
+  <img src="https://img.shields.io/badge/API-Hono-E36002?logo=hono&logoColor=white" alt="Hono"/>
+  &nbsp;
+  <img src="https://img.shields.io/badge/database-D1-F38020?logo=cloudflare&logoColor=white" alt="Cloudflare D1"/>
+  &nbsp;
+  <img src="https://img.shields.io/badge/website-Astro-BC52EE?logo=astro&logoColor=white" alt="Astro"/>
+</p>
+
+<p align="center">
   <img src="./docs/assets/dashboard.png" alt="vuzon panel: alias list with destinations, catch-all card, and verified destinations" width="100%">
 </p>
 
@@ -62,9 +72,14 @@
 
 # vuzon
 
-**vuzon** is a lightweight web UI to manage **aliases and rules** for [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/) and **destination addresses**. It is meant for **personal use** with your Cloudflare account on a **homelab or private network**, not as a public multi-tenant or “production SaaS” deployment.
+**vuzon** manages **email aliases on your own domain** with [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/). Give every service its own address (`netflix@yourdomain.com`, `shop@yourdomain.com`), see at a glance which ones are active, and **pause or delete the one that starts getting spam** — without digging through the Cloudflare dashboard. **Your mail never passes through vuzon**: each alias is a routing rule in your own Cloudflare account.
 
-Give every service its own address (`netflix@yourdomain.com`, `shop@yourdomain.com`), see at a glance which ones are active, and **pause or delete the one that starts getting spam** — without digging through the Cloudflare dashboard.
+There are two ways to use it:
+
+- **[app.vuzon.cc](https://app.vuzon.cc)** — free, in your browser, with nothing to install: sign in with Cloudflare, pick your domain and create aliases.
+- **Self-hosted** — the same open-source panel as a single Docker image, for **personal use** on a **homelab or private network** with your own Cloudflare API token. It is single-user and is not meant to be exposed as a public multi-tenant service.
+
+The rest of this README is about the **self-hosted** panel. The hosted service has its own guide at **[vuzon.cc](https://vuzon.cc/docs/)**.
 
 ---
 
@@ -105,8 +120,6 @@ Give every service its own address (`netflix@yourdomain.com`, `shop@yourdomain.c
 - Refuses to start with an obviously unsafe config (a template `CF_API_TOKEN`, an unwritable data directory) instead of coming up in a broken state.
 
 > The self-hosted panel runs against **your** Cloudflare account with **your** API token: no backend in between, no telemetry, and no third-party services.
->
-> Rather not run it yourself? **[vuzon](https://app.vuzon.cc)** is the same panel as a free hosted service: sign in with Cloudflare and manage your aliases in your own account. Mail never passes through vuzon.
 
 > **Heads-up:** the screenshot above shows the Spanish interface. The panel opens in **English** by default — use the translate icon in the header to switch.
 
@@ -273,9 +286,14 @@ Clone the repo, run tests, and build without Docker: **[CONTRIBUTING.md](CONTRIB
 
 # vuzon
 
-**vuzon** es un panel web ligero para gestionar **alias y reglas** de [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/) y **direcciones de destino**. Está pensado para **uso personal** con tu cuenta de Cloudflare en **homelab o red privada**, no como despliegue público multiinquilino ni como despliegue SaaS de "producción".
+**vuzon** gestiona **alias de correo en tu propio dominio** con [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/). Da a cada servicio su propia dirección (`netflix@tudominio.com`, `tienda@tudominio.com`), mira de un vistazo cuáles siguen activos y **pausa o borra el que empiece a recibir spam** — sin rebuscar en el panel de Cloudflare. **Tu correo nunca pasa por vuzon**: cada alias es una regla de enrutamiento en tu propia cuenta de Cloudflare.
 
-Da a cada servicio su propia dirección (`netflix@tudominio.com`, `tienda@tudominio.com`), mira de un vistazo cuáles siguen activos y **pausa o borra el que empiece a recibir spam** — sin rebuscar en el panel de Cloudflare.
+Hay dos formas de usarlo:
+
+- **[app.vuzon.cc](https://app.vuzon.cc)** — gratis, en el navegador y sin instalar nada: entras con Cloudflare, eliges tu dominio y creas alias.
+- **Autoalojado** — el mismo panel de código abierto en una sola imagen Docker, para **uso personal** en **homelab o red privada** con tu propio token de la API de Cloudflare. Es de un solo usuario y no está pensado para exponerse como servicio público multiinquilino.
+
+El resto de este README trata del panel **autoalojado**. El servicio tiene su propia guía en **[vuzon.cc](https://vuzon.cc/es/docs/)**.
 
 ---
 
@@ -316,8 +334,6 @@ Da a cada servicio su propia dirección (`netflix@tudominio.com`, `tienda@tudomi
 - Se niega a arrancar con una configuración claramente insegura (`CF_API_TOKEN` de plantilla, directorio de datos no escribible) en vez de levantarse en un estado roto.
 
 > El panel autoalojado funciona contra **tu** cuenta de Cloudflare con **tu** token de API: sin backend intermedio, sin telemetría y sin servicios de terceros.
->
-> ¿Prefieres no alojarlo? **[vuzon](https://app.vuzon.cc)** es el mismo panel como servicio gratuito: entras con Cloudflare y gestionas los alias en tu propia cuenta. El correo nunca pasa por vuzon.
 
 ---
 
