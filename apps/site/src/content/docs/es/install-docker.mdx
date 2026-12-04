@@ -42,6 +42,8 @@ La primera vez que abres vuzon en un navegador te pide **elegir usuario y contra
   ese aviso en su log en cada arranque mientras siga sin configurar.
 </Callout>
 
+El asistente solo responde en direcciones que nadie de fuera puede apuntar a tu red: una dirección IP, `localhost`, un nombre de una sola etiqueta (`nas`), un nombre `.local`, `.lan`, `.home.arpa`, `.internal` o `.ts.net`, o tu `DOMAIN` y sus subdominios. Así una web que visites desde tu LAN no puede reclamar el panel mediante DNS rebinding. Si lo configuras a través de otro nombre público, añádelo antes a `VUZON_ALLOWED_HOSTS`; una vez que el panel tiene dueño, la comprobación deja de aplicarse.
+
 ## Sesiones
 
 El inicio de sesión usa una cookie firmada `vuzon_session`; la clave de firma la genera el propio panel, dentro del volumen de datos. **Cerrar sesión invalida la cookie en el servidor**, no solo la copia del navegador — una cookie capturada antes deja de funcionar, y la revocación se escribe en disco, así que sobrevive a un reinicio. Las sesiones además **caducan a los 7 días, comprobado por el servidor en cada petición**, no solo por el `maxAge` de la cookie. El login está limitado a **10 intentos / 15 min**, y las credenciales se comparan en tiempo constante.

@@ -77,6 +77,7 @@ Los valores por defecto están pensados para un homelab con HTTP plano.
 | `VUZON_DATA_DIR` | `/app/data` (Docker) | Dónde guarda el panel sus tres ficheros: credenciales (con hash), clave de firma de la cookie y marca de revocación de sesiones. Debe ser escribible y sobrevivir a los reinicios. Desde el código fuente, por defecto `./data`. |
 | `COOKIE_SECURE` | off | Pon `1` para marcar la cookie de sesión como `Secure` (HTTPS / proxy con TLS). Desactivado por defecto para que funcione el HTTP de homelab. |
 | `TRUST_PROXY` | off | Defínelo detrás de un proxy inverso para que la IP real del cliente llegue al rate limit del login. **Déjalo apagado salvo que un proxy de confianza sea la única vía de acceso al panel** — ver [Reverse proxy y TLS](/es/docs/reverse-proxy/). |
+| `VUZON_ALLOWED_HOSTS` | — | Nombres de host adicionales desde los que se puede abrir el **asistente de instalación**, separados por comas (un punto delante permite también los subdominios: `.example.net`). Las direcciones IP, `localhost`, los nombres de una sola etiqueta, `.local`, `.lan`, `.home.arpa`, `.internal`, `.ts.net` y tu `DOMAIN` ya funcionan — ver [El asistente de instalación](/es/docs/install-docker/#el-asistente-de-instalación). |
 | `CF_ZONE_ID` | auto | Solo hace falta cuando la autodetección desde `DOMAIN` falla; defínelo junto a `CF_ACCOUNT_ID`. |
 | `CF_ACCOUNT_ID` | auto | Ver arriba. |
 
