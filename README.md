@@ -267,7 +267,7 @@ Found a security issue? **Do not open a public issue.** Report it privately via 
 
 | Path | What it is | License |
 |---|---|---|
-| `src/server`, `src/web` | The self-hosted panel (this README, the Docker image) | Apache-2.0 |
+| `apps/selfhost-server`, `apps/selfhost-web` | The self-hosted panel (this README, the Docker image) | Apache-2.0 |
 | `packages/core`, `packages/panel` | Shared Cloudflare client, Email Routing logic and panel UI | Apache-2.0 |
 | `apps/cloud` | The hosted service at [app.vuzon.cc](https://app.vuzon.cc) (Cloudflare Worker) | [FSL-1.1-ALv2](apps/cloud/LICENSE.md) |
 | `apps/site` | The website at [vuzon.cc](https://vuzon.cc) | Apache-2.0 |
@@ -479,7 +479,7 @@ vuzon solo escribe acciones que entiende del todo: reenviar a una dirección ver
 
 | Ruta | Qué es | Licencia |
 |---|---|---|
-| `src/server`, `src/web` | El panel autoalojado (este README, la imagen Docker) | Apache-2.0 |
+| `apps/selfhost-server`, `apps/selfhost-web` | El panel autoalojado (este README, la imagen Docker) | Apache-2.0 |
 | `packages/core`, `packages/panel` | Cliente de Cloudflare, lógica de Email Routing e interfaz del panel, compartidos | Apache-2.0 |
 | `apps/cloud` | El servicio alojado en [app.vuzon.cc](https://app.vuzon.cc) (Worker de Cloudflare) | [FSL-1.1-ALv2](apps/cloud/LICENSE.md) |
 | `apps/site` | La web [vuzon.cc](https://vuzon.cc) | Apache-2.0 |

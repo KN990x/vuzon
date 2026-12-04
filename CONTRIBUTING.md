@@ -25,7 +25,7 @@ pnpm install
 
 This is a single **pnpm workspace** with **one root `pnpm-lock.yaml`**; `pnpm install` at the root installs everything:
 
-- `src/server/` (`@vuzon/server`) and `src/web/` (`@vuzon/web`): the self-hosted panel — the Express backend and the React + Vite SPA that wraps the panel UI.
+- `apps/selfhost-server/` (`@vuzon/server`) and `apps/selfhost-web/` (`@vuzon/web`): the self-hosted panel — the Express backend and the React + Vite SPA that wraps the panel UI.
 - `packages/core/` (`@vuzon/core`) and `packages/panel/` (`@vuzon/panel`): the Email Routing logic and the panel UI, shared by the self-hosted panel and the hosted service.
 - `apps/cloud/` (`@vuzon/cloud`): the hosted service at app.vuzon.cc — a Cloudflare Worker (Hono, D1, a Durable Object and a cron) plus its SPA. Licensed **FSL-1.1-ALv2**; everything else is Apache-2.0.
 - `apps/site/` (`@vuzon/site`): the static Astro website at vuzon.cc, served by the same Worker as the hosted service.
@@ -33,16 +33,16 @@ This is a single **pnpm workspace** with **one root `pnpm-lock.yaml`**; `pnpm in
 The commands below are for the self-hosted panel; each app has its own README (`apps/cloud/README.md`, `apps/site/README.md`).
 
 ```bash
-pnpm run build    # builds the SPA (@vuzon/web) → src/web/dist
+pnpm run build    # builds the SPA (@vuzon/web) → apps/selfhost-web/dist
 pnpm start        # production-like preview: build + Express on :8001
 pnpm dev          # local development: API + Vite (hot reload) on :5173
 ```
 
 Copy `.env.example` to `.env` at the **repo root** and fill in the required values. The server loads that file when it exists, resolving the path from `server.js` rather than from the process cwd, so `pnpm start` / `pnpm dev` work without symlinks. It is skipped entirely when there is no repo root to resolve — which is the case inside the Docker image, where `server.js` sits at `/app/` and configuration arrives through `env_file` instead.
 
-`pnpm start` runs `pnpm run build` first (`pnpm --filter @vuzon/web run build`, which produces `src/web/dist`), then starts the backend (`pnpm --filter @vuzon/server run start`). Use it to smoke-test with real credentials the same way Docker serves the built SPA.
+`pnpm start` runs `pnpm run build` first (`pnpm --filter @vuzon/web run build`, which produces `apps/selfhost-web/dist`), then starts the backend (`pnpm --filter @vuzon/server run start`). Use it to smoke-test with real credentials the same way Docker serves the built SPA.
 
-`pnpm dev` starts the API and the Vite SPA in parallel (`pnpm --parallel --filter @vuzon/server --filter @vuzon/web run dev`). Vite proxies `/api` to `http://127.0.0.1:8001` (see `src/web/vite.config.ts`). Ctrl+C stops both.
+`pnpm dev` starts the API and the Vite SPA in parallel (`pnpm --parallel --filter @vuzon/server --filter @vuzon/web run dev`). Vite proxies `/api` to `http://127.0.0.1:8001` (see `apps/selfhost-web/vite.config.ts`). Ctrl+C stops both.
 
 Both listeners bind **every interface**, so the panel can be opened from another device on the LAN or over a Tailscale tailnet:
 
@@ -58,12 +58,12 @@ Only expose these ports on a trusted network — the Vite dev server has no auth
 ## Where to make changes
 
 - **Email Routing and Cloudflare logic:** `packages/core/` (`@vuzon/core`) — the Cloudflare client, the Email Routing service and diagnostics, error codes, and the panel API contract suite. Plain JavaScript with JSDoc and no Node-only APIs (a guard enforces it).
-- **Backend:** routes in `src/server/features/*/routes.js` (thin adapters over `@vuzon/core`); integrations in `src/server/platform/`; configuration in `src/server/config/`. Keep `src/server/server.js` as a thin entrypoint.
+- **Backend:** routes in `apps/selfhost-server/features/*/routes.js` (thin adapters over `@vuzon/core`); integrations in `apps/selfhost-server/platform/`; configuration in `apps/selfhost-server/config/`. Keep `apps/selfhost-server/server.js` as a thin entrypoint.
 - **Panel UI:** `packages/panel/src/` (`@vuzon/panel`) — the dashboard, its components, pure helpers in `lib/`, translations in `i18n/` and the theme tokens in `theme.css`. Keep business logic in `lib/` so it stays unit-testable.
-- **Self-hosted shell:** `src/web/src/` — login, setup, the account dialog and the session handling around the panel.
-- **Hosted service:** `apps/cloud/` — the Worker in `src/worker/` (OAuth sign-in, sessions, D1, multi-domain, domain purchases) and its SPA in `src/web/`. It reuses `@vuzon/core` and `@vuzon/panel`: never copy their logic or components into the app.
+- **Self-hosted shell:** `apps/selfhost-web/src/` — login, setup, the account dialog and the session handling around the panel.
+- **Hosted service:** `apps/cloud/` — the Worker in `src/worker/` (OAuth sign-in, sessions, D1, multi-domain, domain purchases) and its SPA in `apps/selfhost-web/`. It reuses `@vuzon/core` and `@vuzon/panel`: never copy their logic or components into the app.
 - **Website:** `apps/site/` — pages, docs (MDX in `src/content/docs/`, English at the root and Spanish under `/es/`) and the facts the docs quote, which `scripts/facts-check.ts` compares with the code.
-- **Tests:** backend coverage in `src/server/tests/unit/` and `src/server/tests/integration/`; architecture guards in `src/server/tests/architecture/` (invariants no HTTP test can observe — not smoke checks); `packages/core/test/` (`node --test`); frontend tests in `packages/panel/src/**/*.test.ts` and `src/web/src/**/*.test.ts` (Vitest); the hosted service in `apps/cloud/test/` (Vitest on the Workers runtime) and the end-to-end suite for both hosts in `apps/cloud/e2e/` (Playwright).
+- **Tests:** backend coverage in `apps/selfhost-server/tests/unit/` and `apps/selfhost-server/tests/integration/`; architecture guards in `apps/selfhost-server/tests/architecture/` (invariants no HTTP test can observe — not smoke checks); `packages/core/test/` (`node --test`); frontend tests in `packages/panel/src/**/*.test.ts` and `apps/selfhost-web/src/**/*.test.ts` (Vitest); the hosted service in `apps/cloud/test/` (Vitest on the Workers runtime) and the end-to-end suite for both hosts in `apps/cloud/e2e/` (Playwright).
 
 ## Code conventions
 
@@ -100,7 +100,7 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up --build -d
 
 End users normally use only [`docker-compose.yml`](docker-compose.yml) with the published image; see the [README](README.md).
 
-Integration tests under `src/server/tests/integration/server/` start a temporary local server; in heavily restricted environments you may see `listen EPERM` even when the logic is correct.
+Integration tests under `apps/selfhost-server/tests/integration/server/` start a temporary local server; in heavily restricted environments you may see `listen EPERM` even when the logic is correct.
 
 ## Cutting a release (maintainers)
 
@@ -113,7 +113,7 @@ pnpm run check                # must pass
 # then tag v2.1.0 on that commit and publish the GitHub release
 ```
 
-`release:prep` writes the same semver into `package.json`, `src/server/package.json`, `src/web/package.json`, `packages/core/package.json` and `packages/panel/package.json`; it only edits the working tree — no commit, no tag, no push. The five must move together, and [`repository-guard.test.js`](src/server/tests/architecture/repository-guard.test.js) fails if they drift.
+`release:prep` writes the same semver into `package.json`, `apps/selfhost-server/package.json`, `apps/selfhost-web/package.json`, `packages/core/package.json` and `packages/panel/package.json`; it only edits the working tree — no commit, no tag, no push. The five must move together, and [`repository-guard.test.js`](apps/selfhost-server/tests/architecture/repository-guard.test.js) fails if they drift.
 
 **Why the order matters:** the image tag comes from the release tag, while the bundle inside comes from the commit. `Release → GHCR` (the shared pipeline in [KN990x/.github](https://github.com/KN990x/.github)) verifies the two agree as the *first* step of the job and refuses to publish a mismatch, so a tag cut from an unbumped tree fails the release instead of shipping an image labelled with a version it does not contain. It then requires `ci.yml` to have passed on the tagged commit, and boots both architectures before pushing. Recovering means moving the tag onto the bump commit and re-running the workflow from `workflow_dispatch` with the existing tag as `tag` and `push` ticked; without `push` it only builds and smoke-tests.
 
@@ -122,7 +122,7 @@ pnpm run check                # must pass
 - Describe in full sentences **what** changes and **why**.
 - Reference related issues when applicable.
 - Add or update tests when behavior or HTTP/JSON contracts change.
-- Confirm `pnpm run check` passes and `pnpm run build` still produces `src/web/dist` (the SPA bundle served by Express).
+- Confirm `pnpm run check` passes and `pnpm run build` still produces `apps/selfhost-web/dist` (the SPA bundle served by Express).
 
 ## License
 
@@ -167,19 +167,19 @@ Put credentials in a repo-root `.env` (see `.env.example`). The server loads it 
 - `pnpm --filter @vuzon/panel run test:coverage` reports the panel's coverage (v8) over `src/lib` and `src/i18n` — the modules the suites actually target (`@vuzon/web` has the same script for the shell's `src/lib`). Screens and components are excluded on purpose: nothing tests them, and including them would report a number that describes the missing infrastructure rather than the covered code.
 - `.github/scripts/consumer-fixture.sh` installs `@vuzon/core` and `@vuzon/panel` from `pnpm pack` tarballs in a small app outside the workspace, then type-checks and builds it (CI runs it too). Run it after changing either package's `exports`, `files` or dependencies.
 - Container validation stays aligned with the same layout assumptions via `docker build -t vuzon-local .`.
-- Integration tests under `src/server/tests/integration/server/` open a temporary local server. In restricted sandboxes you may see `listen EPERM` even when the assertions are correct.
+- Integration tests under `apps/selfhost-server/tests/integration/server/` open a temporary local server. In restricted sandboxes you may see `listen EPERM` even when the assertions are correct.
 
 ### Repository layout
 
-- Single **pnpm workspace** (`packages: [packages/*, src/server, src/web, apps/*]`) with one root `pnpm-lock.yaml`. The root `package.json` is private and only orchestrates.
-- `src/server/`: `@vuzon/server` backend source split into `bootstrap/`, `features/`, `platform/`, and `config/`; entrypoint `server.js`.
+- Single **pnpm workspace** (`packages: [packages/*, apps/*]`) with one root `pnpm-lock.yaml`. The root `package.json` is private and only orchestrates.
+- `apps/selfhost-server/`: `@vuzon/server` backend source split into `bootstrap/`, `features/`, `platform/`, and `config/`; entrypoint `server.js`.
 - `packages/core/`: `@vuzon/core` — Email Routing and Cloudflare logic shared by the server and other hosts, published as source (no build step).
 - `packages/panel/`: `@vuzon/panel` — the panel UI as TSX source; the host's Vite compiles it and its TypeScript checks it. A host imports `@vuzon/panel/theme.css` after Tailwind and points `@source` at the panel's sources.
-- `src/web/`: `@vuzon/web` — the self-hosted React + Vite SPA: the shell (`screens/` for login and setup, the account dialog, `lib/`) around `@vuzon/panel`.
+- `apps/selfhost-web/`: `@vuzon/web` — the self-hosted React + Vite SPA: the shell (`screens/` for login and setup, the account dialog, `lib/`) around `@vuzon/panel`.
 - The two packages carry the same version as the rest of the workspace (`pnpm run release:prep` bumps all five manifests). The apps have no version: the hosted service ships when it is deployed, and the website describes the latest release tag.
 - `apps/cloud/` and `apps/site/`: the hosted service and the website, one Cloudflare Worker between them.
-- `src/web/dist/`: generated SPA bundle and the only directory served by Express at runtime (not versioned).
-- `packages/core/src/email-routing/verified-status-cases.json`: data shared by the server and the panel — the truth table for "is this destination verified?". Backend and frontend each implement that predicate separately, and each has a test that runs the same table (`src/server/tests/architecture/verified-status-guard.test.js` and `packages/panel/src/lib/verification.test.ts`), so the two cannot drift. Add to it rather than forking the logic. `rule-action-cases.json`, next to it, does the same for how a rule's actions are classified (`describeRuleActions` in core, `rules.ts` in the panel).
+- `apps/selfhost-web/dist/`: generated SPA bundle and the only directory served by Express at runtime (not versioned).
+- `packages/core/src/email-routing/verified-status-cases.json`: data shared by the server and the panel — the truth table for "is this destination verified?". Backend and frontend each implement that predicate separately, and each has a test that runs the same table (`apps/selfhost-server/tests/architecture/verified-status-guard.test.js` and `packages/panel/src/lib/verification.test.ts`), so the two cannot drift. Add to it rather than forking the logic. `rule-action-cases.json`, next to it, does the same for how a rule's actions are classified (`describeRuleActions` in core, `rules.ts` in the panel).
 - `docs/assets/`: images referenced by the README (not served by the app).
 
 #### The brand mark
@@ -188,22 +188,22 @@ The mailbox-on-amber-disc mark lives in three places, and they must stay identic
 
 | Where | What for |
 |---|---|
-| `packages/panel/src/favicon.svg` | Browser tab — the canonical copy (`src/web/public/`, `apps/cloud/public/` and `apps/site/public/` each serve a byte-for-byte copy, and the PNG app icons are rendered from it with `packages/panel/scripts/icons.mjs`) |
+| `packages/panel/src/favicon.svg` | Browser tab — the canonical copy (`apps/selfhost-web/public/`, `apps/cloud/public/` and `apps/site/public/` each serve a byte-for-byte copy, and the PNG app icons are rendered from it with `packages/panel/scripts/icons.mjs`) |
 | `VuzonMark` in `packages/panel/src/components/primitives.tsx` | Header and login screen (inline SVG) |
 | `docs/assets/logo.svg` | README |
 
 All three are **vectors on purpose**: an architecture test asserts they share the same `d` attributes, so editing one without the others fails CI. Keep it that way — a raster copy could not be diffed and would silently drift, which is exactly how the favicon ended up in a different brand's palette.
 
 Colours come from the theme, never hardcoded twice: `VuzonMark` uses `currentColor` on `text-accent` plus `var(--color-ink)`, both defined in the `@theme` block of `packages/panel/src/theme.css`.
-- `src/server/tests/unit/` and `src/server/tests/integration/`: primary backend coverage. `src/server/tests/integration/server/app.test.js` doubles as the HTTP contract — it exercises every route, so update it whenever a route or payload changes.
-- `src/server/tests/architecture/`: invariants **no runtime test can observe**, not smoke checks. Alongside repository layout and version alignment it holds the guards for the four CSRF pillars, the KDF ordering in the credential routes, the setup revocation, the route-registration order for the catch-all, the server-side session age check, the password-policy mirror and the error-code/i18n pairing. A failure here is a real regression in something that cannot be caught by making a request — treat it as such, never as cosmetic.
+- `apps/selfhost-server/tests/unit/` and `apps/selfhost-server/tests/integration/`: primary backend coverage. `apps/selfhost-server/tests/integration/server/app.test.js` doubles as the HTTP contract — it exercises every route, so update it whenever a route or payload changes.
+- `apps/selfhost-server/tests/architecture/`: invariants **no runtime test can observe**, not smoke checks. Alongside repository layout and version alignment it holds the guards for the four CSRF pillars, the KDF ordering in the credential routes, the setup revocation, the route-registration order for the catch-all, the server-side session age check, the password-policy mirror and the error-code/i18n pairing. A failure here is a real regression in something that cannot be caught by making a request — treat it as such, never as cosmetic.
 
 #### About the `node_modules` directories
 
-You will see more than one: the root `node_modules/` holds the real pnpm store (`node_modules/.pnpm/`), while `src/server/node_modules/` and `src/web/node_modules/` contain only **symlinks** into it. This is how pnpm workspaces work and nothing is duplicated on disk. If they ever look inconsistent, reinstall from the root rather than inside a package:
+You will see more than one: the root `node_modules/` holds the real pnpm store (`node_modules/.pnpm/`), while `apps/selfhost-server/node_modules/` and `apps/selfhost-web/node_modules/` contain only **symlinks** into it. This is how pnpm workspaces work and nothing is duplicated on disk. If they ever look inconsistent, reinstall from the root rather than inside a package:
 
 ```bash
-rm -rf node_modules src/server/node_modules src/web/node_modules
+rm -rf node_modules apps/selfhost-server/node_modules apps/selfhost-web/node_modules
 pnpm install
 ```
 
@@ -219,13 +219,13 @@ pnpm install
 - **Graceful shutdown**: `SIGTERM` / `SIGINT` close the HTTP server and exit `0`, with a 10s forced-exit fallback. `docker-compose.yml` sets `init: true` so the signal actually reaches the process.
 - **JSON request bodies** for API routes are limited to **256kb**.
 - **`CF_ZONE_ID` / `CF_ACCOUNT_ID`**: after autodetection or manual configuration, both must be non-empty and match Cloudflare-style identifiers (startup fails otherwise).
-- **`VUZON_PUBLIC_DIR`**: optional override for the static/HTML directory (default `src/web/dist` resolved from the package layout; the Docker image sets it to `/app/public`).
+- **`VUZON_PUBLIC_DIR`**: optional override for the static/HTML directory (default `apps/selfhost-web/dist` resolved from the package layout; the Docker image sets it to `/app/public`).
 - **`BASE_URL`:** **not a vuzon variable.** It appears in some reverse-proxy guides; the application never reads it. Setting it does nothing.
 
 ### Build and runtime flow
 
-1. `pnpm --filter @vuzon/web run build` (`tsc -b && vite build`) generates the SPA bundle in `src/web/dist/`.
-2. Express serves only `src/web/dist` (see `src/server/bootstrap/resolve-public-dir.js`; override with `VUZON_PUBLIC_DIR`), while backend routes stay in `src/server/features/*`.
+1. `pnpm --filter @vuzon/web run build` (`tsc -b && vite build`) generates the SPA bundle in `apps/selfhost-web/dist/`.
+2. Express serves only `apps/selfhost-web/dist` (see `apps/selfhost-server/bootstrap/resolve-public-dir.js`; override with `VUZON_PUBLIC_DIR`), while backend routes stay in `apps/selfhost-server/features/*`.
 3. Any non-`/api` GET serves `index.html` (SPA catch-all); the login screen is client state, not a separate page.
 
 ### Backend routes

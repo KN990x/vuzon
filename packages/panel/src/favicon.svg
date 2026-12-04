@@ -3,7 +3,7 @@
     vuzon mark: black mailbox on an amber disc, same as docs/assets/logo.png.
     Same tokens as the UI (see the @theme block in packages/panel/src/theme.css):
     accent #ff8a1e on ink #0a0a0a. Exported as @vuzon/panel/favicon.svg; the
-    self-hosted SPA serves a byte-identical copy from src/web/public/.
+    self-hosted SPA serves a byte-identical copy from apps/selfhost-web/public/.
   -->
   <circle cx="16" cy="16" r="16" fill="#ff8a1e"/>
   <g fill="#0a0a0a">

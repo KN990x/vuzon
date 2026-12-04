@@ -3,7 +3,7 @@ import { createFakeCloudflare } from './fake-cloudflare.js';
 
 /**
  * The panel API contract: what every host of the panel API must answer, whatever it runs
- * on. The self-hosted Express server runs it (src/server/tests/contract/), and so must any
+ * on. The self-hosted Express server runs it (apps/selfhost-server/tests/contract/), and so must any
  * other host — the panel UI (@vuzon/panel) is written against exactly this.
  *
  * The suite is framework-neutral: it receives the test runner and the assertions, and a

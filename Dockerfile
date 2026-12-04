@@ -24,8 +24,8 @@ WORKDIR /app
 
 # Manifests first so the install layer stays cached.
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
-COPY src/server/package.json ./src/server/package.json
-COPY src/web/package.json ./src/web/package.json
+COPY apps/selfhost-server/package.json ./apps/selfhost-server/package.json
+COPY apps/selfhost-web/package.json ./apps/selfhost-web/package.json
 COPY packages/core/package.json ./packages/core/package.json
 COPY packages/panel/package.json ./packages/panel/package.json
 
@@ -35,10 +35,10 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 # Shared packages (the server bundles @vuzon/core), then the SPA sources — backend
 # edits must not invalidate the Vite layer.
 COPY packages ./packages
-COPY src/web ./src/web
+COPY apps/selfhost-web ./apps/selfhost-web
 RUN pnpm --filter @vuzon/web run build
 
-COPY src/server ./src/server
+COPY apps/selfhost-server ./apps/selfhost-server
 
 # Self-contained backend bundle (--legacy: workspace deps such as @vuzon/core are copied
 # into node_modules, not linked).
@@ -63,7 +63,7 @@ WORKDIR /app
 # Code and SPA stay owned by root: the `node` user can read them but not rewrite them, so a
 # bug that writes files cannot persist code changes even without compose's `read_only`.
 COPY --from=build /prod ./
-COPY --from=build /app/src/web/dist ./public
+COPY --from=build /app/apps/selfhost-web/dist ./public
 
 # Panel credentials + session key; mount a volume or they are lost on recreate.
 RUN mkdir -p /app/data && chown node:node /app/data && chmod 700 /app/data

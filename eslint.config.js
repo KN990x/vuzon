@@ -16,18 +16,19 @@ export default [
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
-      'src/web/**',
+      'apps/selfhost-web/**',
       // TSX, linted by oxlint like the web shell.
       'packages/panel/**',
       // The hosted service and the website have their own TypeScript/oxlint/astro checks.
-      'apps/**',
+      'apps/cloud/**',
+      'apps/site/**',
       '**/.wrangler/**',
       '**/.astro/**',
     ],
   },
   js.configs.recommended,
   {
-    files: ['src/server/**/*.js'],
+    files: ['apps/selfhost-server/**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

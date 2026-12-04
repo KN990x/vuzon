@@ -30,7 +30,7 @@ export const ERROR_CODES = Object.freeze({
   AUTH_RECONNECT_REQUIRED: 'auth.reconnect_required',
   SETUP_ALREADY_DONE: 'setup.already_done',
   // Self-hosted only: the setup wizard was opened through a host name that is not a local
-  // or allow-listed one (DNS rebinding guard, src/server/platform/http/setup-host-guard.js).
+  // or allow-listed one (DNS rebinding guard, apps/selfhost-server/platform/http/setup-host-guard.js).
   SETUP_HOST_NOT_ALLOWED: 'setup.host_not_allowed',
   RATE_LIMIT_LOGIN: 'rate_limit.login',
   // Setup and the two /api/account/* routes. They are not login, and rendering the login

@@ -9,10 +9,11 @@
 *.tgz
 
 # The hosted service and the website are not part of the self-hosted image.
-apps
+apps/cloud
+apps/site
 
 # Tests are not part of the image (also excluded from /prod by package `files`).
-src/server/tests
+apps/selfhost-server/tests
 packages/*/test
 
 npm-debug.log*

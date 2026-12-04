@@ -135,7 +135,7 @@ export function CardIcon({ children }: { children: ReactNode }) {
  * The vuzon mark: a mailbox on an amber disc.
  *
  * It goes inline (like GitHubIcon) rather than as an <img>: it avoids an extra request,
- * scales without pixelating and keeps `src/web/public/` down to a single asset. The
+ * scales without pixelating and keeps `apps/selfhost-web/public/` down to a single asset. The
  * geometry is the SAME as this package's `favicon.svg` (exported as
  * `@vuzon/panel/favicon.svg`), so the tab mark and the interface mark cannot diverge.
  * If you tweak one, tweak the other.

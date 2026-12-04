@@ -17,7 +17,7 @@
     "dev": "pnpm --parallel --filter @vuzon/server --filter @vuzon/web run dev",
     "dev:cloud": "pnpm --filter @vuzon/cloud run dev",
     "dev:site": "pnpm --filter @vuzon/site run dev",
-    "lint": "eslint src/server packages scripts eslint.config.js && pnpm --filter @vuzon/web --filter @vuzon/panel run lint",
+    "lint": "eslint apps/selfhost-server packages scripts eslint.config.js && pnpm --filter @vuzon/web --filter @vuzon/panel run lint",
     "release:prep": "node scripts/release-prep.mjs",
     "start": "pnpm run build && pnpm --filter @vuzon/server run start",
     "test": "pnpm --filter @vuzon/core --filter @vuzon/server --filter @vuzon/panel --filter @vuzon/web run test",

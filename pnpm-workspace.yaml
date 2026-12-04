@@ -1,8 +1,6 @@
 # pnpm 11: project settings live here (not in .npmrc — that file is auth/registry only).
 packages:
   - packages/*
-  - src/server
-  - src/web
   - apps/*
 engineStrict: true
 strictPeerDependencies: true

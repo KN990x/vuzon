@@ -1,7 +1,7 @@
 /*
  * Self-hosted fonts (the CSP only allows font-src 'self'). Only latin and latin-ext: they cover both
  * catalogues (en, es) and any diacritics a domain or a destination may carry.
- * The same ones vuzon self-hosted imports (src/web/src/index.css).
+ * The same ones vuzon self-hosted imports (apps/selfhost-web/src/index.css).
  */
 @import '@fontsource/space-grotesk/latin-400.css';
 @import '@fontsource/space-grotesk/latin-500.css';

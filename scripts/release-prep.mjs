@@ -20,8 +20,8 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 // so they always move together.
 const MANIFESTS = [
   'package.json',
-  'src/server/package.json',
-  'src/web/package.json',
+  'apps/selfhost-server/package.json',
+  'apps/selfhost-web/package.json',
   'packages/core/package.json',
   'packages/panel/package.json',
 ];
