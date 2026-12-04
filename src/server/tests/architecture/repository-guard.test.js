@@ -254,8 +254,9 @@ test('frontend: public/ does not accumulate orphan assets', () => {
 // and its `media` query match the device exactly, and silently falls back to a white screen
 // otherwise, so a typo here would only ever show up on a phone.
 const SPLASH_HOSTS = [
-  { dir: ['src', 'web', 'public', 'splash'], html: ['src', 'web', 'index.html'] },
-  { dir: ['apps', 'cloud', 'public', 'splash'], html: ['apps', 'cloud', '_app', 'index.html'] },
+  { dir: ['src', 'web', 'public', 'splash'], href: '/splash/', html: ['src', 'web', 'index.html'] },
+  // Under /_app/ on the hosted app: app.vuzon.cc redirects any path it does not know to the website.
+  { dir: ['apps', 'cloud', 'public', '_app', 'splash'], href: '/_app/splash/', html: ['apps', 'cloud', '_app', 'index.html'] },
 ];
 
 /** Width and height from a PNG's IHDR chunk. */
@@ -277,9 +278,13 @@ test('brand: every iOS launch screen is linked, exists and has the size its medi
       );
     }
   }
-  for (const { dir, html } of SPLASH_HOSTS) {
+  for (const { dir, href, html } of SPLASH_HOSTS) {
     const page = fs.readFileSync(path.join(repoRoot, ...html), 'utf8');
-    const links = [...page.matchAll(/<link rel="apple-touch-startup-image" href="\/splash\/([^"]+)" media="([^"]+)" \/>/g)];
+    const links = [...page.matchAll(/<link rel="apple-touch-startup-image" href="([^"]+)" media="([^"]+)" \/>/g)]
+      .map(([, url, media]) => {
+        assert.ok(url.startsWith(href), `${html.join('/')}: ${url} should live under ${href}`);
+        return [url, url.slice(href.length), media];
+      });
     assert.deepEqual(links.map((link) => link[1]).sort(), files, `${html.join('/')} must link every launch screen once`);
     for (const [, file, media] of links) {
       const query = /^\(device-width: (\d+)px\) and \(device-height: (\d+)px\) and \(-webkit-device-pixel-ratio: (\d)\) and \(orientation: portrait\)$/.exec(media);

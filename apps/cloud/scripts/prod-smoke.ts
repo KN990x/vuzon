@@ -24,7 +24,7 @@
 //   SMOKE_OAUTH_BASE  expected OAuth server (default https://dash.cloudflare.com).
 //   SMOKE_IP          connect to this IP instead of resolving the name (e.g. 104.16.0.1 to force an
 //                     edge IP when the local network blocks Cloudflare). SNI is still the host.
-import { readdirSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import type { LookupFunction } from 'node:net'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
@@ -188,7 +188,11 @@ await step('/robots.txt', async () => {
 
 await step('app routes are served by the app, not redirected', async () => {
   // `/offline.html` is the asset behind `/offline`: Static Assets sends it there (307, same host).
-  const files = readdirSync(new URL('../public/', import.meta.url)).map((name) => `/${name}`)
+  // @change Every file under public/, not its top-level entries: a directory (`_app/splash/`) is not a path.
+  const publicDir = new URL('../public/', import.meta.url)
+  const files = readdirSync(publicDir, { recursive: true, encoding: 'utf8' })
+    .filter((name) => statSync(new URL(name, publicDir)).isFile())
+    .map((name) => `/${name.replaceAll('\\', '/')}`)
   const paths = new Set<string>([...SPA_ROUTES, ...APP_ASSET_ROUTES, ...files])
   paths.delete('/')
   for (const path of paths) {

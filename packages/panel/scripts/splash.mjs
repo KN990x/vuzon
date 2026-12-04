@@ -7,7 +7,7 @@
 // device's screen in physical pixels exactly, or iOS ignores it, so there is one per screen
 // size. Same rendering as icons.mjs (Playwright's Chromium, not a dependency of this repo).
 //
-// The PNGs are committed in src/web/public/splash/ and apps/cloud/public/splash/ (identical,
+// The PNGs are committed in src/web/public/splash/ and apps/cloud/public/_app/splash/ (identical,
 // checked by repository-guard), and both index.html list them with a matching `media` query.
 // A new iPhone screen size: add it to SCREENS, run this, add the <link> to both index.html.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -19,7 +19,9 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.join(here, '..', '..', '..');
 const HOSTS = [
   path.join(repoRoot, 'src', 'web', 'public', 'splash'),
-  path.join(repoRoot, 'apps', 'cloud', 'public', 'splash'),
+  // Under /_app/ on the hosted app: app.vuzon.cc sends every path it does not know to the website, and
+  // /_app/ is already one of the app's own prefixes.
+  path.join(repoRoot, 'apps', 'cloud', 'public', '_app', 'splash'),
 ];
 const INK = '#0a0a0a';
 
