@@ -162,5 +162,5 @@ export const cloudEs = {
   'cloud.menu.session': 'Sesión',
   'cloud.menu.version': 'vuzon · v{version}',
   'cloud.install.iosTitle': 'Instala vuzon en tu iPhone o iPad',
-  'cloud.install.iosMessage': 'En Safari, pulsa el botón Compartir y después «Añadir a pantalla de inicio». vuzon se abrirá desde ahí como una app.',
+  'cloud.install.iosMessage': 'En Safari (o en Chrome, desde iOS 16.4), pulsa el botón Compartir y después «Añadir a pantalla de inicio». vuzon se abrirá desde ahí como una app.',
 } satisfies Record<CloudKey, string>

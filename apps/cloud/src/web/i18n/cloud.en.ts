@@ -162,7 +162,7 @@ export const cloudEn = {
   'cloud.menu.session': 'Session',
   'cloud.menu.version': 'vuzon · v{version}',
   'cloud.install.iosTitle': 'Install vuzon on your iPhone or iPad',
-  'cloud.install.iosMessage': 'In Safari, tap the Share button and then “Add to Home Screen”. vuzon then opens from your home screen like an app.',
+  'cloud.install.iosMessage': 'In Safari (or Chrome, on iOS 16.4 or later), tap the Share button and then “Add to Home Screen”. vuzon then opens from your home screen like an app.',
 } as const
 
 export type CloudKey = keyof typeof cloudEn
