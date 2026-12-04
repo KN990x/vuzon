@@ -250,6 +250,22 @@ test('frontend: public/ does not accumulate orphan assets', () => {
   );
 });
 
+// iOS 26+ blurs the top of an installed web app unless the status bar band is covered and a
+// fixed opaque box at the top tells WebKit what colour to fill it with. black-translucent
+// uncovers the band (the blur then stays whatever the page does), and the strip must be in
+// the HTML so it is there from the first paint. See `.ios-top-edge` in theme.css.
+test('brand: every app shell leaves the iOS status bar opaque and carries the top-edge strip', () => {
+  for (const shell of [
+    ['src', 'web', 'index.html'],
+    ['apps', 'cloud', '_app', 'index.html'],
+    ['apps', 'cloud', 'public', 'offline.html'],
+  ]) {
+    const page = fs.readFileSync(path.join(repoRoot, ...shell), 'utf8');
+    assert.doesNotMatch(page, /<meta name="apple-mobile-web-app-status-bar-style"/, `${shell.join('/')}: no status-bar-style meta`);
+    assert.match(page, /<body>\s*(<!--[\s\S]*?-->\s*)?<div class="ios-top-edge" aria-hidden="true"><\/div>/, `${shell.join('/')}: the strip opens <body>`);
+  }
+});
+
 // iOS launch screens (packages/panel/scripts/splash.mjs). iOS shows one only when its pixel size
 // and its `media` query match the device exactly, and silently falls back to a white screen
 // otherwise, so a typo here would only ever show up on a phone.

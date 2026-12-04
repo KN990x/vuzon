@@ -11,7 +11,10 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="vuzon" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- No apple-mobile-web-app-status-bar-style: with black-translucent the page runs under the
+         status bar and iOS 26+ keeps its blur over it. Without it, iOS fills that band with the
+         colour of the .ios-top-edge strip below (@vuzon/panel theme.css). iOS reads this only
+         when the app is added to the Home Screen. -->
     <!-- iOS launch screens (packages/panel/scripts/splash.mjs): without them an installed app opens on
          a white screen. One per screen size; iOS ignores any that does not match exactly. -->
     <link rel="apple-touch-startup-image" href="/splash/750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
@@ -37,6 +40,9 @@
     <title>vuzon</title>
   </head>
   <body>
+    <!-- iOS 26+ top edge: a fixed opaque strip WebKit uses to fill the status bar band. In the
+         HTML, not rendered by React, so it is there from the first paint. -->
+    <div class="ios-top-edge" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

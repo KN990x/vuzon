@@ -17,6 +17,17 @@ body {
   box-sizing: border-box;
 }
 
+/* iOS 26+ fills the status bar band with this strip's colour instead of blurring it (theme.css). */
+.ios-top-edge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background-color: #0a0a0a;
+  pointer-events: none;
+}
+
 .card {
   max-width: 22rem;
   text-align: center;

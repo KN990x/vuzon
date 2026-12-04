@@ -144,29 +144,51 @@ test('panel: the account menu, grouped, on screen and with Terms linked', async 
 // @change An installed iPhone app paints under the status bar: the header's strip behind the clock
 // must be solid ink and the controls must sit below it. Chromium has no notch, so the inset is forced
 // through the variable theme.css reads it into.
-test('panel: under a status bar the header keeps a solid strip and fields do not trigger zoom', async ({ page, request }) => {
+test('panel: iOS finds an opaque strip at the top and fields do not trigger zoom', async ({ page, request }) => {
   await openPanel(page, request, 'e2e-mobile-safe-area')
-  // Through CSSOM: the CSP (`style-src 'self'`) blocks an injected <style>, as it should.
-  await page.evaluate(() => document.documentElement.style.setProperty('--safe-top', '59px'))
-  const banner = page.getByRole('banner')
-  const strip = await banner.evaluate((header) => {
-    const after = getComputedStyle(header, '::after')
-    return { height: after.height, background: after.backgroundColor, top: after.top }
+  // iOS 26+ fills the status bar band instead of blurring it when the box at the top centre,
+  // 4px down, is a fixed, full-width, opaque box more than 10px tall without backdrop-filter.
+  // WebKit's first pass ignores `pointer-events`; elementsFromPoint does not, so lift it here.
+  const edge = await page.evaluate(() => {
+    const strip = document.querySelector<HTMLElement>('.ios-top-edge')
+    strip?.style.setProperty('pointer-events', 'auto')
+    const hit = document.elementsFromPoint(window.innerWidth / 2, 4)[0]
+    strip?.style.removeProperty('pointer-events')
+    if (!(hit instanceof HTMLElement)) return null
+    const style = getComputedStyle(hit)
+    const box = hit.getBoundingClientRect()
+    return {
+      className: hit.className,
+      position: style.position,
+      background: style.backgroundColor,
+      backdrop: style.backdropFilter,
+      top: box.top,
+      width: box.width,
+      tall: box.height > 10,
+      viewport: window.innerWidth,
+    }
   })
-  expect(strip).toEqual({ height: '59px', background: 'rgb(10, 10, 10)', top: '0px' })
-  const header = await banner.boundingBox()
-  expect(header?.height).toBe(64 + 59)
-  for (const control of await banner.getByRole('button').all()) {
-    const box = await control.boundingBox()
-    expect(box?.y ?? 0).toBeGreaterThanOrEqual(59)
-  }
-  // The header fill is near-opaque: content scrolling under it does not smear behind the controls.
-  const fill = await banner.evaluate((element) => getComputedStyle(element).backgroundColor)
-  expect(fill).toBe('rgba(10, 10, 10, 0.82)')
+  expect(edge).not.toBeNull()
+  expect(edge).toMatchObject({
+    className: 'ios-top-edge',
+    position: 'fixed',
+    background: 'rgb(10, 10, 10)',
+    backdrop: 'none',
+    top: 0,
+    tall: true,
+  })
+  expect(edge?.width).toBe(edge?.viewport)
+  // The strip never takes a tap from the header under it.
+  const account = page.getByRole('banner').getByRole('button', { name: 'Account' })
+  await account.click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+
   // Nothing in <main> starts under the header.
+  const header = await page.getByRole('banner').boundingBox()
   const firstContent = await page.locator('main > *').first().boundingBox()
   expect(firstContent).not.toBeNull()
-  expect(firstContent?.y ?? 0).toBeGreaterThanOrEqual(64 + 59)
+  expect(firstContent?.y ?? 0).toBeGreaterThanOrEqual(header?.height ?? 64)
 
   // Every field is at least 16 px on a touch screen, so iOS does not zoom in when one takes focus.
   const sizes = await page.locator('input:not([type=checkbox]):not([type=radio]), select, textarea').evaluateAll((fields) =>

@@ -105,9 +105,9 @@ body {
 }
 
 /*
- * Safe areas. With `viewport-fit=cover` (needed for an installed app to paint under the
- * status bar) the page reaches under the notch and the home indicator, and these keep the
- * chrome clear of them. `env()` is 0 everywhere else, so on a desktop they are just the
+ * Safe areas. With `viewport-fit=cover` the page reaches under the notch in landscape and
+ * under the home indicator, and these keep the chrome clear of them. (The installed app no
+ * longer paints under the status bar: see `.ios-top-edge`.) `env()` is 0 everywhere else, so on a desktop they are just the
  * header height and the paddings they replace.
  */
 .safe-header {
@@ -117,20 +117,25 @@ body {
   padding-right: max(1rem, var(--safe-right));
 }
 
-/*
- * The strip behind the status bar is solid ink. An installed app on iOS
- * (`black-translucent`) draws the clock and battery straight over the page, and with only
- * the header's glass behind them the aliases scrolling underneath showed through, blurred,
- * behind the status bar text. Zero height everywhere without a top inset. Painted after
- * `.glass::before`, so it also hides the rim's top edge, which would otherwise run under
- * the clock.
- */
-.safe-header::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--safe-top);
-  background: var(--color-ink);
+.ios-top-edge {
+  /*
+   * iOS 26+ draws its own "scroll edge" blur over the top of an installed web app, under the
+   * status bar. A page cannot turn it off, but WebKit replaces it with a solid fill when it
+   * finds, at the top centre of the viewport (4px down), a fixed or sticky box that spans at
+   * least 90 % of the width, is more than 10px in both directions and has a background: the
+   * fill takes that background colour. This strip is that box, on every screen (the sign-in
+   * and onboarding screens have no fixed header). It sits above the header (z-index 55, under
+   * the dialogs) because the header's backdrop-filter would make WebKit fall back to a
+   * "multiple colours" edge; it is the page colour, so it reads as part of the bar above it.
+   * It only works without `black-translucent` in the shell (see index.html).
+   */
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 55;
+  height: 12px;
+  background-color: var(--color-ink);
   pointer-events: none;
 }
 
@@ -295,15 +300,9 @@ textarea:focus-visible {
   }
 }
 
-/*
- * Fixed-header variant: a fainter border and a near-opaque fill, the way a native
- * navigation bar reads. At the plain `.glass` fill (2 % amber) the list scrolling under the
- * header turned into a smear right behind the logo and the buttons; at 0.82 the content
- * still tints it through the blur without competing with the controls.
- */
+/* Fixed-header variant: stronger blur and a fainter border. */
 .glass-header {
-  background: rgba(10, 10, 10, 0.82);
-  backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(24px);
 }
 
 .glass-header::before {

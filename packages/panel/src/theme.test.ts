@@ -28,18 +28,19 @@ describe('theme.css under the status bar', () => {
     expect(direct).toEqual([]);
   });
 
-  it('paints a solid strip behind the status bar', () => {
-    const strip = rule('.safe-header::after');
-    expect(strip).toMatch(/height:\s*var\(--safe-top\)/);
-    expect(strip).toMatch(/background:\s*var\(--color-ink\)/);
-    expect(strip).toMatch(/position:\s*absolute/);
-  });
-
-  it('keeps the fixed header near-opaque, so scrolled content does not smear behind it', () => {
-    const header = rule('.glass-header');
-    const fill = /background:\s*rgba\(\s*[\d.]+\s*,\s*[\d.]+\s*,\s*[\d.]+\s*,\s*([\d.]+)\s*\)/.exec(header);
-    expect(fill, 'the header sets its own rgba() background').not.toBeNull();
-    expect(Number(fill?.[1])).toBeGreaterThanOrEqual(0.8);
+  it('gives iOS 26+ a fixed opaque strip at the top, so it fills the status bar band instead of blurring it', () => {
+    // WebKit's rules: fixed or sticky, ≥ 90 % of the width, > 10px in both directions, a
+    // background, no backdrop-filter, found by a hit test 4px below the top centre.
+    const strip = rule('.ios-top-edge');
+    expect(strip).toMatch(/position:\s*fixed/);
+    expect(strip).toMatch(/top:\s*0;/);
+    expect(strip).toMatch(/left:\s*0;/);
+    expect(strip).toMatch(/right:\s*0;/);
+    expect(Number(/height:\s*(\d+)px/.exec(strip)?.[1])).toBeGreaterThan(10);
+    expect(strip).toMatch(/background-color:\s*var\(--color-ink\)/);
+    expect(strip).not.toMatch(/^\s*(-webkit-)?(backdrop-filter|opacity)\s*:/m);
+    // Above the header (z-50, glass): WebKit must hit the strip, not the blurred header.
+    expect(Number(/z-index:\s*(\d+)/.exec(strip)?.[1])).toBeGreaterThan(50);
   });
 
   it('grows fields to 16px on touch screens, so iOS does not zoom into them', () => {
