@@ -109,7 +109,7 @@ export async function exchangeCode(
   }
 }
 
-/** The real refresh the ConnectionBroker uses. */
+/** The real refresh the Broker uses. */
 export async function refreshAccessToken(env: OAuthEnv, refreshToken: string): Promise<RefreshResult> {
   try {
     const { status, body } = await tokenRequest(env, { grant_type: 'refresh_token', refresh_token: refreshToken })

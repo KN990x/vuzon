@@ -70,14 +70,14 @@
     }
   ],
   "durable_objects": {
-    "bindings": [{ "name": "CONNECTION_BROKER", "class_name": "ConnectionBroker" }]
+    "bindings": [{ "name": "CONNECTION_BROKER", "class_name": "Broker" }]
   },
-  // v2 + v3 recreate the namespace so it is named after the Worker (`vuzon_ConnectionBroker`): a
-  // namespace keeps the Worker name it was created under. Its objects started empty again.
+  // v2 replaces the class so its namespace is named after the Worker (`vuzon_Broker`): a namespace
+  // keeps the Worker name it was created under, and a class cannot be deleted while a binding still
+  // points at it. Its objects started empty again (2026-12-04).
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["ConnectionBroker"] },
-    { "tag": "v2", "deleted_classes": ["ConnectionBroker"] },
-    { "tag": "v3", "new_sqlite_classes": ["ConnectionBroker"] }
+    { "tag": "v2", "new_sqlite_classes": ["Broker"], "deleted_classes": ["ConnectionBroker"] }
   ],
   // Per-IP and per-user limits. `namespace_id` is an account-scoped integer.
   "ratelimits": [
@@ -117,7 +117,7 @@
         }
       ],
       "durable_objects": {
-        "bindings": [{ "name": "CONNECTION_BROKER", "class_name": "ConnectionBroker" }]
+        "bindings": [{ "name": "CONNECTION_BROKER", "class_name": "Broker" }]
       },
       "ratelimits": [
         { "name": "RL_IP", "namespace_id": "3100", "simple": { "limit": 1000, "period": 60 } },

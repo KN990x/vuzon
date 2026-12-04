@@ -1,13 +1,13 @@
 import { env, runInDurableObject } from 'cloudflare:test'
 import { describe, expect, it } from 'vitest'
 
-import type { ConnectionBroker, RefreshResult } from '../src/worker/broker/connection-broker'
+import type { Broker, RefreshResult } from '../src/worker/broker/connection-broker'
 import { getTokenCrypto } from '../src/worker/crypto/token-crypto'
 import { createFakeCloudflare } from './fake-cloudflare/handler'
 import { createConnection, createUser } from './helpers'
 
 function brokerFor(connectionId: string) {
-  return env.CONNECTION_BROKER.get(env.CONNECTION_BROKER.idFromName(connectionId)) as DurableObjectStub<ConnectionBroker>
+  return env.CONNECTION_BROKER.get(env.CONNECTION_BROKER.idFromName(connectionId)) as DurableObjectStub<Broker>
 }
 
 async function readConnection(id: string) {
@@ -27,13 +27,13 @@ async function expiredConnection() {
   return { userId, connectionId }
 }
 
-describe('ConnectionBroker', () => {
+describe('Broker', () => {
   it('returns the current access token without refreshing', async () => {
     const userId = await createUser()
     const connectionId = await createConnection({ userId, accessToken: 'current', refreshToken: 'r', accessExpiresAt: Date.now() + 3_600_000 })
     const stub = brokerFor(connectionId)
     let calls = 0
-    await runInDurableObject(stub, (instance: ConnectionBroker) => {
+    await runInDurableObject(stub, (instance: Broker) => {
       instance.refreshTokens = async () => {
         calls++
         return { ok: false, reason: 'transient' }
@@ -48,7 +48,7 @@ describe('ConnectionBroker', () => {
     const { connectionId } = await expiredConnection()
     const stub = brokerFor(connectionId)
     let calls = 0
-    await runInDurableObject(stub, (instance: ConnectionBroker) => {
+    await runInDurableObject(stub, (instance: Broker) => {
       instance.refreshTokens = async (refreshToken): Promise<RefreshResult> => {
         calls++
         expect(refreshToken).toBe('refresh-1')
@@ -76,7 +76,7 @@ describe('ConnectionBroker', () => {
   it('keeps the refresh token if Cloudflare does not rotate it', async () => {
     const { connectionId } = await expiredConnection()
     const stub = brokerFor(connectionId)
-    await runInDurableObject(stub, (instance: ConnectionBroker) => {
+    await runInDurableObject(stub, (instance: Broker) => {
       instance.refreshTokens = async () => ({ ok: true, accessToken: 'a2', refreshToken: null, expiresIn: 3600 })
     })
     await stub.getAccessToken(connectionId)
@@ -89,7 +89,7 @@ describe('ConnectionBroker', () => {
     const { userId, connectionId } = await expiredConnection()
     const stub = brokerFor(connectionId)
     const tokenCrypto = await getTokenCrypto(env.TOKEN_ENC_KEYS)
-    await runInDurableObject(stub, (instance: ConnectionBroker) => {
+    await runInDurableObject(stub, (instance: Broker) => {
       instance.refreshTokens = async () => {
         // Meanwhile, another instance stores its refresh.
         const enc = await tokenCrypto.encrypt('winner', { table: 'cf_connections', rowId: connectionId, userId, field: 'access_token' })
@@ -106,7 +106,7 @@ describe('ConnectionBroker', () => {
   it('invalid_grant → reauth_required', async () => {
     const { connectionId } = await expiredConnection()
     const stub = brokerFor(connectionId)
-    await runInDurableObject(stub, (instance: ConnectionBroker) => {
+    await runInDurableObject(stub, (instance: Broker) => {
       instance.refreshTokens = async () => ({ ok: false, reason: 'invalid_grant' })
     })
     expect(await stub.getAccessToken(connectionId)).toEqual({ status: 'reauth_required' })
@@ -119,7 +119,7 @@ describe('ConnectionBroker', () => {
     const { userId, connectionId } = await expiredConnection()
     const stub = brokerFor(connectionId)
     const tokenCrypto = await getTokenCrypto(env.TOKEN_ENC_KEYS)
-    await runInDurableObject(stub, (instance: ConnectionBroker) => {
+    await runInDurableObject(stub, (instance: Broker) => {
       instance.refreshTokens = async () => {
         const enc = await tokenCrypto.encrypt('from-other', { table: 'cf_connections', rowId: connectionId, userId, field: 'access_token' })
         await env.DB.prepare('UPDATE cf_connections SET access_token_enc = ?2, access_expires_at = ?3, generation = generation + 1 WHERE id = ?1')
@@ -136,7 +136,7 @@ describe('ConnectionBroker', () => {
     const { connectionId } = await expiredConnection()
     const stub = brokerFor(connectionId)
     let calls = 0
-    await runInDurableObject(stub, (instance: ConnectionBroker) => {
+    await runInDurableObject(stub, (instance: Broker) => {
       instance.refreshTokens = async () => {
         calls++
         return calls === 1 ? { ok: false, reason: 'transient', status: 503 } : { ok: true, accessToken: 'a2', refreshToken: 'r2', expiresIn: 3600 }
@@ -177,7 +177,7 @@ describe('ConnectionBroker', () => {
   it('lock() serializes per key and does not block other keys', async () => {
     const userId = await createUser()
     const connectionId = await createConnection({ userId, accessToken: 'a', refreshToken: 'r', accessExpiresAt: Date.now() + 3_600_000 })
-    await runInDurableObject(brokerFor(connectionId), async (instance: ConnectionBroker) => {
+    await runInDurableObject(brokerFor(connectionId), async (instance: Broker) => {
       const order: string[] = []
       const task = (name: string, ms: number) => async () => {
         order.push(`${name}:start`)
@@ -202,7 +202,7 @@ describe('ConnectionBroker', () => {
   it('lock() counts the hold time from when each holder starts, not from when it queued', async () => {
     const userId = await createUser()
     const connectionId = await createConnection({ userId, accessToken: 'a', refreshToken: 'r', accessExpiresAt: Date.now() + 3_600_000 })
-    await runInDurableObject(brokerFor(connectionId), async (instance: ConnectionBroker) => {
+    await runInDurableObject(brokerFor(connectionId), async (instance: Broker) => {
       const started: Record<string, number> = {}
       const task = (name: string, ms: number) => async () => {
         started[name] = Date.now()
@@ -232,7 +232,7 @@ describe('ConnectionBroker', () => {
     const { connectionId } = await expiredConnection()
     await env.DB.prepare('UPDATE cf_connections SET has_registrar = 1 WHERE id = ?1').bind(connectionId).run()
     const stub = brokerFor(connectionId)
-    await runInDurableObject(stub, (instance: ConnectionBroker) => {
+    await runInDurableObject(stub, (instance: Broker) => {
       instance.refreshTokens = async (): Promise<RefreshResult> => ({ ok: true, accessToken: 'a2', refreshToken: 'r2', expiresIn: 3600, scope: 'zone.read email-routing-rule.write' })
     })
     expect(await stub.getAccessToken(connectionId)).toMatchObject({ status: 'ok', accessToken: 'a2' })

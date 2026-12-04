@@ -21,7 +21,7 @@ import { runDailyPurge, runPurchaseSweep } from './maintenance'
 import { countRequest, runDailyMetrics } from './metrics'
 import type { AppEnv } from './types'
 
-export { ConnectionBroker } from './broker/connection-broker'
+export { Broker } from './broker/connection-broker'
 
 // The app host's API: only the `assets.run_worker_first` routes (wrangler.jsonc) reach the Worker,
 // and `fetch` below hands the shell, robots.txt and the PWA files out before this.

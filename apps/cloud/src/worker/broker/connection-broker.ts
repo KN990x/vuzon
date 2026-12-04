@@ -61,7 +61,9 @@ function aad(row: ConnectionRow, field: 'access_token' | 'refresh_token'): Token
   return { table: 'cf_connections', rowId: row.id, userId: row.user_id, field }
 }
 
-export class ConnectionBroker extends DurableObject<Env> {
+// @change It was ConnectionBroker until 2026-12-04: renamed so its namespace is created under the
+// Worker's current name (migration v2 in wrangler.jsonc).
+export class Broker extends DurableObject<Env> {
   /** The real refresh against Cloudflare; tests replace it. */
   refreshTokens: RefreshTokens = (refreshToken) => refreshAccessToken(this.env, refreshToken)
 

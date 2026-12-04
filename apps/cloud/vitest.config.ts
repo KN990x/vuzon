@@ -16,7 +16,7 @@ export default defineConfig({
       miniflare: {
         compatibilityDate: '2026-11-01',
         d1Databases: ['DB'],
-        durableObjects: { CONNECTION_BROKER: { className: 'ConnectionBroker', useSQLite: true } },
+        durableObjects: { CONNECTION_BROKER: { className: 'Broker', useSQLite: true } },
         bindings: {
           TEST_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, 'migrations')),
           TOKEN_ENC_KEYS: JSON.stringify({ '1': TEST_KEY_1, '2': TEST_KEY_2 }),

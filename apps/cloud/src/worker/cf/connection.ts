@@ -1,4 +1,4 @@
-// A user's Cloudflare connection: access token (via ConnectionBroker) and the @vuzon/core API
+// A user's Cloudflare connection: access token (via Broker) and the @vuzon/core API
 // client with that token. If Cloudflare stops accepting the token, the connection becomes
 // `reauth_required` and the request ends in 401 `auth.reconnect_required` (Reconnect screen).
 import { CloudflareApiError, createCloudflareClient } from '@vuzon/core/cloudflare'
