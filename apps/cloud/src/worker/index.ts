@@ -21,7 +21,9 @@ import { runDailyPurge, runPurchaseSweep } from './maintenance'
 import { countRequest, runDailyMetrics } from './metrics'
 import type { AppEnv } from './types'
 
-export { Broker } from './broker/connection-broker'
+// The old class name stays exported until migration v3 deletes it: a class that a migration has
+// not deleted must still be exported.
+export { Broker, Broker as ConnectionBroker } from './broker/connection-broker'
 
 // The app host's API: only the `assets.run_worker_first` routes (wrangler.jsonc) reach the Worker,
 // and `fetch` below hands the shell, robots.txt and the PWA files out before this.
