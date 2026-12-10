@@ -5,7 +5,7 @@
 # says which line (Node 26); the digest says which build of it, so one commit always builds
 # from the same bytes, and base-image patches arrive as a deliberate digest bump in a commit
 # instead of silently on the next build.
-ARG NODE_IMAGE=node:26-slim@sha256:94816674c62774da0d099a947bf4613b9e1972a2733abd0d0cd80e795f8411d0
+ARG NODE_IMAGE=node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
 
 FROM ${NODE_IMAGE} AS base
 
