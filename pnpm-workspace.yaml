@@ -20,3 +20,7 @@ overrides:
   # astro check: the peer of @astrojs/check resolved to a beta whose bridge lacks deleteEnv
   # and crashes. Pinned to the last working release.
   "@emnapi/runtime": "1.11.3"
+  # GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff, GHSA-4x64-245j-54h4 (css-what < 8.1.0): svgo 4.1
+  # (astro, build only) pins css-what ^7. 8.0's only breaking change is ESM-only, and svgo imports
+  # it as ESM. Drop it once svgo depends on css-what >= 8.1.0.
+  "css-what@<8.1.0": "^8.1.0"
