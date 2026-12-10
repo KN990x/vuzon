@@ -41,12 +41,16 @@ export function App() {
 
   const unauthorized = useCallback((code?: string) => setView(stateForUnauthorized(code)), [])
 
+  // @change A failed disconnect no longer shows the sign-in screen as if it had worked: it reloads the
+  // session like a failed deletion (still connected → the panel, to retry; cookie gone → sign-in).
   const disconnectAccount = useCallback(() => {
     disconnect()
-      .then(({ revoked }) => setNotice(revoked ? null : tc('cloud.account.disconnectedNotRevoked')))
-      .catch(() => undefined)
-      .finally(() => setView({ kind: 'signed-out' }))
-  }, [tc])
+      .then(({ revoked }) => {
+        setNotice(revoked ? null : tc('cloud.account.disconnectedNotRevoked'))
+        setView({ kind: 'signed-out' })
+      })
+      .catch(refresh)
+  }, [tc, refresh])
 
   const deleteMyAccount = useCallback(() => {
     deleteAccount()

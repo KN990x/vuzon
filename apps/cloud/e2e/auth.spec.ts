@@ -109,6 +109,16 @@ test('disconnecting Cloudflare asks for confirmation and revokes', async ({ page
   await expect(page.getByRole('status')).toHaveCount(0)
 })
 
+test('a failed disconnect keeps the session instead of pretending it signed out', async ({ page, request }) => {
+  await signInToPanel(page, request, 'e2e-user-disconnect-fails')
+  await page.route('**/api/account/disconnect', (route) => route.fulfill({ status: 503, json: { error: 'Unavailable', code: 'internal' } }))
+  await accountMenu(page, 'Disconnect Cloudflare')
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Disconnect', exact: true }).click()
+  // Nothing was disconnected: the panel comes back (so it can be retried), not the sign-in screen.
+  await expect(page.getByTestId('zone-switcher')).toBeVisible()
+  await expect(page.getByTestId('signin')).toHaveCount(0)
+})
+
 test('delete the account from the menu: confirmation, back to sign-in and the account is gone', async ({ page, request }) => {
   await signInToPanel(page, request, 'e2e-user-delete')
   await accountMenu(page, 'Delete my account')
