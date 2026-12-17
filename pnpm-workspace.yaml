@@ -24,3 +24,7 @@ overrides:
   # (astro, build only) pins css-what ^7. 8.0's only breaking change is ESM-only, and svgo imports
   # it as ESM. Drop it once svgo depends on css-what >= 8.1.0.
   "css-what@<8.1.0": "^8.1.0"
+  # GHSA-rfgr-cjwv-66j6 (semver 7.0.0 - 7.8.5, ReDoS in range parsing): sharp, via miniflare
+  # (wrangler, @cloudflare/vite-plugin, @cloudflare/vitest-plugin), pins semver 7.8.5. Dev only.
+  # Drop it once sharp depends on semver >= 7.8.6.
+  "semver@>=7.0.0 <7.8.6": "^7.8.6"

@@ -19,16 +19,16 @@
     "lint": "oxlint --deny-warnings src scripts"
   },
   "dependencies": {
-    "@astrojs/mdx": "^8.1.6",
-    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/mdx": "^8.2.0",
+    "@astrojs/sitemap": "^3.7.8",
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
-    "astro": "^7.4.14"
+    "astro": "^7.5.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "oxlint": "^1.97.0",
+    "oxlint": "^1.98.0",
     "typescript": "^6.0.3",
-    "wrangler": "^4.172.1"
+    "wrangler": "^4.175.0"
   }
 }

@@ -288,6 +288,9 @@ export function Dashboard({
   }, [call, setStatus, addBusy, removeBusy]);
 
   useEffect(() => {
+    // Loading from the API is the external system this effect syncs with; the only
+    // synchronous setState is the busy flag that refreshAll raises before its first await.
+    // oxlint-disable-next-line react/set-state-in-effect
     void refreshAll();
   }, [refreshAll]);
 
