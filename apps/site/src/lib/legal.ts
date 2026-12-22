@@ -130,7 +130,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'What vuzon processes',
           items: [
-            'Your Cloudflare user id: an opaque identifier Cloudflare gives when you sign in. Cloudflare does not give vuzon your name or email address. With it, the dates you signed up and last signed in.',
+            'Your Cloudflare user id: an opaque identifier Cloudflare gives when you sign in. Cloudflare does not give vuzon your name or email address. With it, the dates you signed up and last signed in, and whether the account is active or suspended.',
             'The permissions you granted and the Cloudflare access and refresh tokens, encrypted with AES-256-GCM and keys kept outside the database.',
             'The domains you add: Cloudflare zone id, account id and domain name.',
             'Sessions: a SHA-256 hash of the session cookie (never the cookie itself), its dates and a hash of your browser’s user agent.',
@@ -158,7 +158,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
             `Activity log: ${CLOUD.auditRetentionDays} days.`,
             'Tokens: until you disconnect Cloudflare or delete your account.',
             `Domain prices you ask for but never confirm: ${CLOUD.quoteRetentionHours} hours.`,
-            'Cloudflare user id, sign-up and last sign-in dates, domains and purchases sent to Cloudflare: until you delete your account.',
+            'Cloudflare user id, sign-up and last sign-in dates, whether the account is active or suspended, domains and purchases sent to Cloudflare: until you delete your account.',
             `Usage of the daily limits: ${CLOUD.quotaWindowHours} hours, removed by the daily cleanup (so up to twice that), even if you delete your account before.`,
             'Service logs: up to 7 days, in Cloudflare Workers Logs.',
             'Daily counters contain no personal data.',
@@ -399,7 +399,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'Qué trata vuzon',
           items: [
-            'Tu id de usuario de Cloudflare: un identificador opaco que da Cloudflare al entrar. Cloudflare no le da a vuzon tu nombre ni tu email. Junto a él, las fechas de alta y de último acceso.',
+            'Tu id de usuario de Cloudflare: un identificador opaco que da Cloudflare al entrar. Cloudflare no le da a vuzon tu nombre ni tu email. Junto a él, las fechas de alta y de último acceso, y si la cuenta está activa o suspendida.',
             'Los permisos que concediste y los tokens de acceso y de renovación de Cloudflare, cifrados con AES-256-GCM y con las claves fuera de la base de datos.',
             'Los dominios que añades: id de zona y de cuenta de Cloudflare y nombre del dominio.',
             'Sesiones: un hash SHA-256 de la cookie de sesión (nunca la cookie), sus fechas y un hash del user agent de tu navegador.',
@@ -427,7 +427,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
             `Registro de actividad: ${CLOUD.auditRetentionDays} días.`,
             'Tokens: hasta que desconectes Cloudflare o borres tu cuenta.',
             `Precios de dominios que pides y no llegas a confirmar: ${CLOUD.quoteRetentionHours} horas.`,
-            'Id de usuario de Cloudflare, fechas de alta y de último acceso, dominios y compras enviadas a Cloudflare: hasta que borres tu cuenta.',
+            'Id de usuario de Cloudflare, fechas de alta y de último acceso, si la cuenta está activa o suspendida, dominios y compras enviadas a Cloudflare: hasta que borres tu cuenta.',
             `Uso de los límites diarios: ${CLOUD.quotaWindowHours} horas, lo borra la limpieza diaria (así que hasta el doble), aunque borres antes tu cuenta.`,
             'Registros del servicio: hasta 7 días, en Cloudflare Workers Logs.',
             'Los contadores diarios no contienen datos personales.',
