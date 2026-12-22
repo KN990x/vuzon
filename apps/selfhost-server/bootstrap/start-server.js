@@ -200,7 +200,7 @@ export async function startServer({
     warnIfLegacyAuthEnvVarsSet(env);
 
     // The setup wizard is public until someone completes it: whoever opens the panel first
-    // claims it. Saying so on every boot is the mitigation we chose over a setup token —
+    // claims it. Saying so on every boot is the mitigation chosen over a setup token —
     // an unnoticed unconfigured panel is the only way that window stays open for long.
     if (!authUser) {
       console.warn(

@@ -1,6 +1,6 @@
 // Build guard: no secrets file may end up in what `wrangler deploy` uploads.
 //
-// `vite build` (@cloudflare/vite-plugin) copies `.dev.vars` to `dist/vuzon_cloud/` so that `vite
+// `vite build` (@cloudflare/vite-plugin) copies `.dev.vars` to `dist/vuzon/` so that `vite
 // preview` has the local secrets. `wrangler deploy` does not upload it (only the Worker module and
 // the assets in `dist/client`, and `.assetsignore` excludes `.dev.vars`; checked on 2026-12-02 with
 // `--dry-run`), but this guard does not take that for granted:
