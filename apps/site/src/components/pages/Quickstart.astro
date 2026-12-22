@@ -29,7 +29,7 @@ const copy = {
     reqIntro:
       'Before you start, make sure you have these at hand. The whole flow happens from the terminal of your homelab.',
     reqs: [
-      'Docker Engine 24+ with Docker Compose v2',
+      'Docker Engine 24+ with Docker Compose v2.24+',
       'A domain managed in Cloudflare (active nameservers)',
       'Email Routing enabled on the zone',
       'A Cloudflare API token with the three scopes',
@@ -50,12 +50,12 @@ CF_API_TOKEN=cf_xxxxxxxxxxxxxxxx`,
       'needs exactly three scopes — Email Routing Addresses: Edit, Email Routing Rules: Edit and Zone: Read. See',
     launchNoteLink: 'API token',
     termLines: [
-      '✓ Resolving zone from DOMAIN...',
-      '✓ Cloudflare token verified',
-      '✓ vuzon listening at http://localhost:8001',
+      'Auto-configuration: detecting CF_ZONE_ID and CF_ACCOUNT_ID…',
+      'Auto-configuration ready for yourdomain.com',
+      'Server on port 8001 · production: yes · Panel user: NOT CONFIGURED',
     ],
     verifyIntro1:
-      'Open **http://localhost:8001** and finish the setup wizard — the first visit asks you to choose a username and a password. Then create your first alias and send it a test email; watch it arrive in the log:',
+      'Open **http://localhost:8001** and finish the setup wizard — the first visit asks you to choose a username and a password. Then create your first alias and send it a test email: it should arrive in your inbox. If something fails, check the log:',
     successTitle: 'Your mailbox is ready!',
     successText:
       'From here everything is managed from the panel: aliases, destinations and catch-all.',
@@ -85,7 +85,7 @@ CF_API_TOKEN=cf_xxxxxxxxxxxxxxxx`,
     reqIntro:
       'Antes de empezar, asegúrate de tener esto a mano. Todo el flujo se hace desde la terminal de tu homelab.',
     reqs: [
-      'Docker Engine 24+ con Docker Compose v2',
+      'Docker Engine 24+ con Docker Compose v2.24+',
       'Un dominio gestionado en Cloudflare (nameservers activos)',
       'Email Routing habilitado en la zona',
       'Un token de API de Cloudflare con los tres permisos',
@@ -106,12 +106,12 @@ CF_API_TOKEN=cf_xxxxxxxxxxxxxxxx`,
       'necesita exactamente tres permisos — Email Routing Addresses: Edit, Email Routing Rules: Edit y Zone: Read. Ver',
     launchNoteLink: 'Token de API',
     termLines: [
-      '✓ Resolviendo la zona desde DOMAIN...',
-      '✓ Token de Cloudflare verificado',
-      '✓ vuzon escuchando en http://localhost:8001',
+      'Auto-configuration: detecting CF_ZONE_ID and CF_ACCOUNT_ID…',
+      'Auto-configuration ready for tudominio.com',
+      'Server on port 8001 · production: yes · Panel user: NOT CONFIGURED',
     ],
     verifyIntro1:
-      'Abre **http://localhost:8001** y termina el asistente de instalación — la primera visita te pide elegir usuario y contraseña. Después crea tu primer alias y envíale un correo de prueba; míralo llegar en el log:',
+      'Abre **http://localhost:8001** y termina el asistente de instalación — la primera visita te pide elegir usuario y contraseña. Después crea tu primer alias y envíale un correo de prueba: debe llegar a tu bandeja de entrada. Si algo falla, mira el log:',
     successTitle: '¡Tu buzón está listo!',
     successText:
       'A partir de aquí todo se gestiona desde el panel: alias, destinos y catch-all.',
