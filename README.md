@@ -107,7 +107,7 @@ The rest of this README is about the **self-hosted** panel. The hosted service h
 
 **Interface**
 
-- **English and Spanish**, switched from the translate icon in the header. English is the default; your choice is remembered in the browser.
+- **English and Spanish**, switched from the account menu in the header (the translate icon on the sign-in and setup screens). English is the default; your choice is remembered in the browser.
 - Error messages are localised too: the API answers with a machine-readable code and the panel writes the sentence in your language.
 
 **Operations**
@@ -121,7 +121,7 @@ The rest of this README is about the **self-hosted** panel. The hosted service h
 
 > The self-hosted panel runs against **your** Cloudflare account with **your** API token: no backend in between, no telemetry, and no third-party services.
 
-> **Heads-up:** the screenshot above shows the Spanish interface. The panel opens in **English** by default — use the translate icon in the header to switch.
+> **Heads-up:** the screenshot above shows the Spanish interface. The panel opens in **English** by default — use the account menu in the header to switch.
 
 ---
 
@@ -321,7 +321,7 @@ El resto de este README trata del panel **autoalojado**. El servicio tiene su pr
 
 **Interfaz**
 
-- **Inglés y español**, con el selector del icono de traducción en la cabecera. El idioma por defecto es el inglés; tu elección se recuerda en el navegador.
+- **Inglés y español**, que se cambian en el menú de cuenta de la cabecera (en las pantallas de acceso y de instalación, con el icono de traducción). El idioma por defecto es el inglés; tu elección se recuerda en el navegador.
 - Los mensajes de error también se traducen: la API responde con un código y es el panel quien escribe la frase en tu idioma.
 
 **Operación**
