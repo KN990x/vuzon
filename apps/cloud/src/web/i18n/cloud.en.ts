@@ -31,7 +31,7 @@ export const cloudEn = {
   'cloud.account.disconnectedNotRevoked': 'Disconnected, but Cloudflare did not confirm the revocation. You can remove vuzon’s access in your Cloudflare dashboard.',
   'cloud.account.delete': 'Delete my account',
   'cloud.account.deleteTitle': 'Delete your vuzon account?',
-  'cloud.account.deleteMessage': 'vuzon revokes its access in Cloudflare and deletes everything it stores about you: the connection, your domain list, sessions and history. Your aliases, destinations and domains stay in your Cloudflare account and keep working.',
+  'cloud.account.deleteMessage': 'vuzon revokes its access in Cloudflare and deletes everything it stores about you: the connection, your domain list, sessions and history. Only the usage of the daily limits stays, and it expires on its own. Your aliases, destinations and domains stay in your Cloudflare account and keep working.',
   'cloud.account.deleteConfirm': 'Delete account',
   'cloud.account.deleted': 'Your vuzon account was deleted. Your aliases keep working in Cloudflare.',
   'cloud.account.deletedNotRevoked': 'Your vuzon account was deleted, but Cloudflare did not confirm the revocation. You can remove vuzon’s access in your Cloudflare dashboard.',

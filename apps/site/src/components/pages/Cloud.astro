@@ -57,7 +57,7 @@ const copy = {
     dataLabel: 'Your data',
     storedTitle: 'What it stores',
     stored: [
-      'Your Cloudflare user id — an opaque identifier, not your name or email address',
+      'Your Cloudflare user id — an opaque identifier, not your name or email address — and the dates you signed up and last signed in',
       'The permissions you granted',
       'Cloudflare’s access tokens, encrypted with AES-256-GCM and keys kept outside the database',
       'The domains you added (zone id, account id and name)',
@@ -94,7 +94,7 @@ const copy = {
     revoke: [
       ['Disconnect Cloudflare', 'In the account menu: vuzon revokes its tokens and deletes them.'],
       ['From Cloudflare', 'Remove vuzon from the applications connected to your Cloudflare account.'],
-      ['Delete your account', 'Deletes everything vuzon stores about you.'],
+      ['Delete your account', 'Deletes everything vuzon stores about you, except the usage of the daily limits, which expires on its own.'],
     ],
     revokeNote: 'Whatever you choose, your aliases stay in Cloudflare and keep working.',
     revokeMore: 'Revoke access and delete',
@@ -152,7 +152,7 @@ const copy = {
     dataLabel: 'Tus datos',
     storedTitle: 'Qué guarda',
     stored: [
-      'Tu id de usuario de Cloudflare — un identificador opaco, ni tu nombre ni tu email',
+      'Tu id de usuario de Cloudflare — un identificador opaco, ni tu nombre ni tu email — y las fechas de alta y de último acceso',
       'Los permisos que concediste',
       'Los tokens de acceso de Cloudflare, cifrados con AES-256-GCM y con las claves fuera de la base de datos',
       'Los dominios que añadiste (id de zona, id de cuenta y nombre)',
@@ -189,7 +189,7 @@ const copy = {
     revoke: [
       ['Desconectar Cloudflare', 'En el menú de la cuenta: vuzon revoca sus tokens y los borra.'],
       ['Desde Cloudflare', 'Quita vuzon de las aplicaciones conectadas a tu cuenta de Cloudflare.'],
-      ['Borrar tu cuenta', 'Borra todo lo que vuzon guarda de ti.'],
+      ['Borrar tu cuenta', 'Borra todo lo que vuzon guarda de ti, salvo el uso de los límites diarios, que caduca solo.'],
     ],
     revokeNote: 'Elijas lo que elijas, tus alias se quedan en Cloudflare y siguen funcionando.',
     revokeMore: 'Revocar el acceso y borrar',

@@ -37,12 +37,12 @@ Reconnecting while you are signed in keeps the Registrar permission; signing in 
 
 | What | Why | How long |
 | --- | --- | --- |
-| Your Cloudflare user id (an opaque identifier) | To recognise you when you sign in again | Until you delete your account |
+| Your Cloudflare user id (an opaque identifier) and the dates you signed up and last signed in | To recognise you when you sign in again | Until you delete your account |
 | The permissions you granted | To know what it may do, and ask for what is missing | Until you disconnect or delete your account |
 | Cloudflare access and refresh tokens, **encrypted** (AES-256-GCM, keys kept outside the database) | To act on your Cloudflare account while you use the panel | Until you disconnect or delete your account |
 | The domains you added (Cloudflare zone id, account id and domain name) | To show your domain menu | Until you remove the domain or delete your account |
 | Sessions: only a SHA-256 hash of the session cookie, its dates and a hash of the browser's user agent | To keep you signed in | {CLOUD.sessionIdleDays} days without use, {CLOUD.sessionMaxDays} days at most |
-| An activity log: which action, on which Cloudflare id, with what result — no email addresses | Security and abuse investigation | {CLOUD.auditRetentionDays} days |
+| An activity log: which action, on which Cloudflare id or, for a purchase, which domain, with what result and when — no email addresses | Security and abuse investigation | {CLOUD.auditRetentionDays} days |
 | Domain purchases: domain, Cloudflare account id, registration and renewal price with its currency, state (and the error code if it failed) and dates. No contact or payment details | To avoid charging twice, enforce the daily limit and follow the registration | A price you ask for and never confirm: {CLOUD.quoteRetentionHours} hours. A purchase sent to Cloudflare: until you delete your account |
 | Usage of the daily limits: a hash of your Cloudflare user id, the action (new destination address or domain purchase) and when | To enforce the daily limits, even if you delete your account and sign up again | {CLOUD.quotaWindowHours} hours, removed by the daily cleanup (so up to twice that). It is the only thing that outlives deleting your account |
 | Daily counters (sign-ins, requests) with no personal data | To watch the service's free quotas | — |

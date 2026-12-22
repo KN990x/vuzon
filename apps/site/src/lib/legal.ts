@@ -11,7 +11,7 @@ import { APP_URL } from './product';
  * If the app starts storing something else, asks for another permission or keeps data longer,
  * this file changes BEFORE that is deployed.
  */
-export const LEGAL_UPDATED_AT = '2026-12-03';
+export const LEGAL_UPDATED_AT = '2026-12-22';
 
 /**
  * Owner of vuzon.cc and vuzon, and data controller (GDPR art. 13: identity and contact).
@@ -130,11 +130,11 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'What vuzon processes',
           items: [
-            'Your Cloudflare user id: an opaque identifier Cloudflare gives when you sign in. Cloudflare does not give vuzon your name or email address.',
+            'Your Cloudflare user id: an opaque identifier Cloudflare gives when you sign in. Cloudflare does not give vuzon your name or email address. With it, the dates you signed up and last signed in.',
             'The permissions you granted and the Cloudflare access and refresh tokens, encrypted with AES-256-GCM and keys kept outside the database.',
             'The domains you add: Cloudflare zone id, account id and domain name.',
             'Sessions: a SHA-256 hash of the session cookie (never the cookie itself), its dates and a hash of your browser’s user agent.',
-            'An activity log: which action, on which Cloudflare id, with what result and when. It contains no email addresses.',
+            'An activity log: which action, on which Cloudflare id or, for a purchase, which domain, with what result and when. It contains no email addresses.',
             'If you buy a domain: the domain, the Cloudflare account it is bought in, the registration and renewal price quoted by Cloudflare, and the state of the purchase with its dates. No contact or payment details: Cloudflare keeps those.',
             'Usage of the daily limits: a hash of your Cloudflare user id, the action (new destination address or domain purchase) and when.',
             'Technical data of each request (such as the IP address), processed by Cloudflare as hosting provider to serve and protect the service. vuzon’s own logs record only technical events (route, status, error codes): never IP addresses, cookies, tokens, email addresses or user ids.',
@@ -158,7 +158,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
             `Activity log: ${CLOUD.auditRetentionDays} days.`,
             'Tokens: until you disconnect Cloudflare or delete your account.',
             `Domain prices you ask for but never confirm: ${CLOUD.quoteRetentionHours} hours.`,
-            'Cloudflare user id, domains and purchases sent to Cloudflare: until you delete your account.',
+            'Cloudflare user id, sign-up and last sign-in dates, domains and purchases sent to Cloudflare: until you delete your account.',
             `Usage of the daily limits: ${CLOUD.quotaWindowHours} hours, removed by the daily cleanup (so up to twice that), even if you delete your account before.`,
             'Service logs: up to 7 days, in Cloudflare Workers Logs.',
             'Daily counters contain no personal data.',
@@ -399,11 +399,11 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'Qué trata vuzon',
           items: [
-            'Tu id de usuario de Cloudflare: un identificador opaco que da Cloudflare al entrar. Cloudflare no le da a vuzon tu nombre ni tu email.',
+            'Tu id de usuario de Cloudflare: un identificador opaco que da Cloudflare al entrar. Cloudflare no le da a vuzon tu nombre ni tu email. Junto a él, las fechas de alta y de último acceso.',
             'Los permisos que concediste y los tokens de acceso y de renovación de Cloudflare, cifrados con AES-256-GCM y con las claves fuera de la base de datos.',
             'Los dominios que añades: id de zona y de cuenta de Cloudflare y nombre del dominio.',
             'Sesiones: un hash SHA-256 de la cookie de sesión (nunca la cookie), sus fechas y un hash del user agent de tu navegador.',
-            'Un registro de actividad: qué acción, sobre qué id de Cloudflare, con qué resultado y cuándo. No contiene direcciones de correo.',
+            'Un registro de actividad: qué acción, sobre qué id de Cloudflare o, en una compra, qué dominio, con qué resultado y cuándo. No contiene direcciones de correo.',
             'Si compras un dominio: el dominio, la cuenta de Cloudflare en la que se compra, el precio de registro y de renovación que dio Cloudflare y el estado de la compra con sus fechas. Ni datos de contacto ni de pago: esos los guarda Cloudflare.',
             'Uso de los límites diarios: un hash de tu id de usuario de Cloudflare, la acción (dirección de destino nueva o compra de dominio) y cuándo.',
             'Datos técnicos de cada petición (como la dirección IP), que trata Cloudflare como proveedor de alojamiento para servir y proteger el servicio. Los registros propios de vuzon solo anotan eventos técnicos (ruta, estado, códigos de error): nunca direcciones IP, cookies, tokens, direcciones de correo ni ids de usuario.',
@@ -427,7 +427,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
             `Registro de actividad: ${CLOUD.auditRetentionDays} días.`,
             'Tokens: hasta que desconectes Cloudflare o borres tu cuenta.',
             `Precios de dominios que pides y no llegas a confirmar: ${CLOUD.quoteRetentionHours} horas.`,
-            'Id de usuario de Cloudflare, dominios y compras enviadas a Cloudflare: hasta que borres tu cuenta.',
+            'Id de usuario de Cloudflare, fechas de alta y de último acceso, dominios y compras enviadas a Cloudflare: hasta que borres tu cuenta.',
             `Uso de los límites diarios: ${CLOUD.quotaWindowHours} horas, lo borra la limpieza diaria (así que hasta el doble), aunque borres antes tu cuenta.`,
             'Registros del servicio: hasta 7 días, en Cloudflare Workers Logs.',
             'Los contadores diarios no contienen datos personales.',

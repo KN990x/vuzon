@@ -37,12 +37,12 @@ Reconectar con la sesión abierta conserva el permiso de Registrar; volver a ent
 
 | Qué | Para qué | Cuánto tiempo |
 | --- | --- | --- |
-| Tu id de usuario de Cloudflare (un identificador opaco) | Reconocerte cuando vuelves a entrar | Hasta que borres tu cuenta |
+| Tu id de usuario de Cloudflare (un identificador opaco) y las fechas de alta y de último acceso | Reconocerte cuando vuelves a entrar | Hasta que borres tu cuenta |
 | Los permisos que concediste | Saber qué puede hacer y pedir lo que falte | Hasta que desconectes o borres tu cuenta |
 | Los tokens de acceso y de renovación de Cloudflare, **cifrados** (AES-256-GCM, con las claves fuera de la base de datos) | Actuar en tu cuenta de Cloudflare mientras usas el panel | Hasta que desconectes o borres tu cuenta |
 | Los dominios que añadiste (id de zona y de cuenta de Cloudflare y nombre del dominio) | Mostrar tu menú de dominio | Hasta que quites el dominio o borres tu cuenta |
 | Sesiones: solo un hash SHA-256 de la cookie, sus fechas y un hash del user agent del navegador | Mantenerte dentro | {CLOUD.sessionIdleDays} días sin uso, {CLOUD.sessionMaxDays} como máximo |
-| Un registro de actividad: qué acción, sobre qué id de Cloudflare y con qué resultado — sin direcciones de correo | Seguridad e investigación de abusos | {CLOUD.auditRetentionDays} días |
+| Un registro de actividad: qué acción, sobre qué id de Cloudflare o, en una compra, qué dominio, con qué resultado y cuándo — sin direcciones de correo | Seguridad e investigación de abusos | {CLOUD.auditRetentionDays} días |
 | Compras de dominios: dominio, id de la cuenta de Cloudflare, precio de registro y de renovación con su moneda, estado (y el código de error si falló) y fechas. Ni datos de contacto ni de pago | No cobrar dos veces, aplicar el límite diario y seguir el registro | Un precio que pides y no confirmas: {CLOUD.quoteRetentionHours} horas. Una compra enviada a Cloudflare: hasta que borres tu cuenta |
 | Uso de los límites diarios: un hash de tu id de usuario de Cloudflare, la acción (dirección de destino nueva o compra de dominio) y cuándo | Aplicar los límites diarios, aunque borres tu cuenta y vuelvas a entrar | {CLOUD.quotaWindowHours} horas, lo borra la limpieza diaria (así que hasta el doble). Es lo único que sobrevive a borrar tu cuenta |
 | Contadores diarios (accesos, peticiones) sin datos personales | Vigilar las cuotas gratuitas del servicio | — |
