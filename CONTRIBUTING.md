@@ -200,10 +200,10 @@ Colours come from the theme, never hardcoded twice: `VuzonMark` uses `currentCol
 
 #### About the `node_modules` directories
 
-You will see more than one: the root `node_modules/` holds the real pnpm store (`node_modules/.pnpm/`), while `apps/selfhost-server/node_modules/` and `apps/selfhost-web/node_modules/` contain only **symlinks** into it. This is how pnpm workspaces work and nothing is duplicated on disk. If they ever look inconsistent, reinstall from the root rather than inside a package:
+You will see more than one: the root `node_modules/` holds the real pnpm store (`node_modules/.pnpm/`), while the `node_modules/` under each `apps/*` and `packages/*` contains only **symlinks** into it. This is how pnpm workspaces work and nothing is duplicated on disk. If they ever look inconsistent, reinstall from the root rather than inside a package:
 
 ```bash
-rm -rf node_modules apps/selfhost-server/node_modules apps/selfhost-web/node_modules
+rm -rf node_modules apps/*/node_modules packages/*/node_modules
 pnpm install
 ```
 
