@@ -1,6 +1,7 @@
 // `pnpm run deploy:worker` (from the repository root): deploys `origin/main` to the production Worker.
 // It is the only way to deploy; there is no token in CI.
 //
+//   0. Refuses unless this clone names the Cloudflare account to deploy to (see ACCOUNT_KEY).
 //   1. Refuses unless both workflows (CI and Apps) passed on that exact commit.
 //   2. Checks the commit out in a clean worktree (no local secrets, no stale build output) and
 //      installs from the lockfile.
@@ -20,6 +21,9 @@ import path from 'node:path'
 const PLACEHOLDER_DATABASE_ID = '00000000-0000-0000-0000-000000000000'
 const DATABASE = 'vuzon-db'
 const REQUIRED_WORKFLOWS = ['CI', 'Apps']
+// The Cloudflare account, in this clone's git config: a login can reach several accounts, and
+// Wrangler must never have to pick one. It is not in wrangler.jsonc because the repository is public.
+const ACCOUNT_KEY = 'vuzon.cloudflareAccountId'
 
 const force = process.argv.includes('--force')
 const log = (message: string) => console.log(`[deploy] ${message}`)
@@ -28,14 +32,33 @@ const fail = (message: string): never => {
   process.exit(1)
 }
 
-const read = (bin: string, args: string[], cwd?: string): string =>
-  execFileSync(bin, args, { encoding: 'utf8', cwd, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
-const step = (bin: string, args: string[], cwd: string): boolean => spawnSync(bin, args, { cwd, stdio: 'inherit' }).status === 0
+const read = (bin: string, args: string[], cwd?: string, env = process.env): string =>
+  execFileSync(bin, args, { encoding: 'utf8', cwd, env, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+const step = (bin: string, args: string[], cwd: string, env = process.env): boolean =>
+  spawnSync(bin, args, { cwd, env, stdio: 'inherit' }).status === 0
 
 const root = read('git', ['rev-parse', '--show-toplevel'])
 const commonDir = path.resolve(root, read('git', ['rev-parse', '--git-common-dir'], root))
 const recordFile = path.join(commonDir, 'deploy', 'last.json')
 const worktree = path.join(commonDir, 'deploy', 'worktree')
+
+/** The account to deploy to. Never prints the value it finds. */
+function productionAccountId(): string {
+  const id = spawnSync('git', ['config', '--get', ACCOUNT_KEY], { cwd: root, encoding: 'utf8' }).stdout.trim()
+  if (!/^[0-9a-f]{32}$/.test(id)) {
+    fail(
+      `${id ? `git config ${ACCOUNT_KEY} is not a Cloudflare account id` : 'no Cloudflare account set for this clone'}: nothing was touched.\n` +
+        `    Set it with: git config --local ${ACCOUNT_KEY} <account id>`,
+    )
+  }
+  return id
+}
+
+// @change Every Wrangler call against production goes through these two, which pin the account
+// (it wins over an inherited CLOUDFLARE_ACCOUNT_ID and over Wrangler's cached choice).
+const wranglerEnv = { ...process.env, CLOUDFLARE_ACCOUNT_ID: productionAccountId() }
+const readWrangler = (args: string[], cwd: string): string => read('pnpm', ['exec', 'wrangler', ...args], cwd, wranglerEnv)
+const stepWrangler = (args: string[], cwd: string): boolean => step('pnpm', ['exec', 'wrangler', ...args], cwd, wranglerEnv)
 
 /** `database_id` of the production D1 (the top-level one in wrangler.jsonc). */
 function productionDatabaseId(file: string): string | null {
@@ -62,7 +85,7 @@ function requireGreenWorkflows(sha: string): void {
 
 function liveVersion(cwd: string): string | null {
   try {
-    const status = JSON.parse(read('pnpm', ['exec', 'wrangler', 'deployments', 'status', '--env=', '--json'], cwd)) as {
+    const status = JSON.parse(readWrangler(['deployments', 'status', '--env=', '--json'], cwd)) as {
       versions?: { version_id: string; percentage: number }[]
     }
     return status.versions?.find((version) => version.percentage === 100)?.version_id ?? null
@@ -72,9 +95,19 @@ function liveVersion(cwd: string): string | null {
 }
 
 function d1Bookmark(cwd: string): string {
-  const info = JSON.parse(read('pnpm', ['exec', 'wrangler', 'd1', 'time-travel', 'info', DATABASE, '--json'], cwd)) as { bookmark?: string }
-  if (!info.bookmark) fail('could not read the D1 Time Travel bookmark: not deploying without a way back.')
-  return info.bookmark as string
+  let bookmark: string | undefined
+  try {
+    bookmark = (JSON.parse(readWrangler(['d1', 'time-travel', 'info', DATABASE, '--json'], cwd)) as { bookmark?: string }).bookmark
+  } catch {
+    // Handled below: no bookmark.
+  }
+  if (!bookmark) {
+    fail(
+      `could not read the D1 Time Travel bookmark: not deploying without a way back. Is ${DATABASE} in the account of ` +
+        `git config ${ACCOUNT_KEY}, and is Wrangler logged in (wrangler whoami)?`,
+    )
+  }
+  return bookmark as string
 }
 
 // --- 1. What to deploy, and whether it may be deployed
@@ -132,10 +165,10 @@ const app = path.join(worktree, 'apps', 'cloud')
 
   // --- 5 and 6. Migrations, deploy, smoke test
 
-  if (!step('pnpm', ['exec', 'wrangler', 'd1', 'migrations', 'apply', 'DB', '--env=', '--remote'], app)) {
+  if (!stepWrangler(['d1', 'migrations', 'apply', 'DB', '--env=', '--remote'], app)) {
     fail('the remote D1 migrations failed: production still runs the previous version. Fix it and rerun `pnpm run deploy:worker`.')
   }
-  if (!step('pnpm', ['exec', 'wrangler', 'deploy', '--env='], app)) {
+  if (!stepWrangler(['deploy', '--env='], app)) {
     fail('`wrangler deploy` failed (the migrations are applied; they are backward compatible). Rerun `pnpm run deploy:worker`.')
   }
   const version = liveVersion(app)
@@ -150,9 +183,11 @@ const app = path.join(worktree, 'apps', 'cloud')
 
   // The Worker first: migrations are backward compatible, so the previous version runs on the new
   // schema. Restoring D1 is the last resort: it throws away everything written since the bookmark.
+  // The commands read the account from git config: pinned like the deploy, and never printed.
+  const wrangler = `CLOUDFLARE_ACCOUNT_ID=$(git config ${ACCOUNT_KEY}) pnpm exec wrangler`
   const rollback = [
-    previousVersion ? `    1. Worker: cd apps/cloud && pnpm exec wrangler rollback ${previousVersion} --env=` : '    1. Worker: previous version unknown (wrangler deployments list --env=)',
-    `    2. Only if the data is damaged, D1: cd apps/cloud && pnpm exec wrangler d1 time-travel restore ${DATABASE} --bookmark=${bookmark}`,
+    previousVersion ? `    1. Worker: cd apps/cloud && ${wrangler} rollback ${previousVersion} --env=` : `    1. Worker: previous version unknown: cd apps/cloud && ${wrangler} deployments list --env=`,
+    `    2. Only if the data is damaged, D1: cd apps/cloud && ${wrangler} d1 time-travel restore ${DATABASE} --bookmark=${bookmark}`,
     '       ⚠ This discards every write since the bookmark: sign-ins, sessions, zones and domain purchases.',
   ].join('\n')
 

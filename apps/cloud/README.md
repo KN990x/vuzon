@@ -31,3 +31,10 @@ Only by hand, with `pnpm run deploy:worker` from the repository root: it deploys
 both workflows have passed on that commit, from a clean checkout, after recording a D1 Time
 Travel bookmark and the live Worker version, and finishes with a production smoke test. It
 prints the rollback commands.
+
+The Cloudflare account is pinned per clone and never committed; without it, the script stops before
+touching anything:
+
+```sh
+git config --local vuzon.cloudflareAccountId <account id>
+```
