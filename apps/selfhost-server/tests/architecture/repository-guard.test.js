@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -106,6 +108,36 @@ test('deploy: only the app\'s Wrangler config can reach a domain', () => {
   // any other name would create a second Worker without the domains, secrets or Durable Object.
   assert.equal(app.name, 'vuzon', 'apps/cloud/wrangler.jsonc name: the production Worker');
   assert.notEqual(config.name, app.name, 'apps/site/wrangler.jsonc must not deploy over the app');
+});
+
+test('deploy: without a Cloudflare account it stops before touching anything', (t) => {
+  // Runs the real script in an empty repository: no remote, no `gh`, no Wrangler. If the account
+  // check were missing or came later, it would die in `git fetch` with another message.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vuzon-deploy-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  // Without the GIT_* variables a hook sets, which would point at the real repository.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+  Object.assign(env, { GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: '1', CLOUDFLARE_ACCOUNT_ID: 'f'.repeat(32) });
+  execFileSync('git', ['init', '--quiet', dir], { env });
+  const deploy = () => spawnSync(process.execPath, [path.join(repoRoot, 'apps', 'cloud', 'scripts', 'deploy.ts')], { cwd: dir, env, encoding: 'utf8' });
+
+  // An inherited CLOUDFLARE_ACCOUNT_ID does not count: only this clone's git config does.
+  const missing = deploy();
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /no Cloudflare account set for this clone: nothing was touched/);
+
+  execFileSync('git', ['config', '--local', 'vuzon.cloudflareAccountId', 'not-an-id'], { cwd: dir, env });
+  const malformed = deploy();
+  assert.equal(malformed.status, 1);
+  assert.match(malformed.stderr, /is not a Cloudflare account id: nothing was touched/);
+  assert.equal(fs.existsSync(path.join(dir, '.git', 'deploy')), false);
+});
+
+test('deploy: the script only calls Wrangler with the account pinned', () => {
+  const script = fs.readFileSync(path.join(repoRoot, 'apps', 'cloud', 'scripts', 'deploy.ts'), 'utf8');
+  const calls = script.split('\n').filter((line) => line.includes("'wrangler'"));
+  assert.equal(calls.length, 2, 'only readWrangler and stepWrangler may run Wrangler');
+  for (const line of calls) assert.match(line, /wranglerEnv\)/);
 });
 
 test('package: the Node engine constraint does not drift between the manifests', () => {
