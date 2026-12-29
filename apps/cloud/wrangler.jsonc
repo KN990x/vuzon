@@ -65,7 +65,7 @@
       "binding": "DB",
       "database_name": "vuzon-db",
       // Production D1 (region WEUR).
-      "database_id": "b0e6a02e-bb63-4195-911b-f22f9ced3ab4",
+      "database_id": "cd70574e-a5c4-4d5a-b25f-c902e76095b8",
       "migrations_dir": "migrations"
     }
   ],
