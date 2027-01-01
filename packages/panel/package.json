@@ -40,14 +40,14 @@
     "react": "^19.3.1"
   },
   "devDependencies": {
-    "@types/node": "^24.13.6",
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@vitest/coverage-v8": "^4.1.12",
     "@vuzon/core": "workspace:*",
-    "lucide-react": "^1.96.0",
-    "oxlint": "^1.99.0",
+    "lucide-react": "^1.97.0",
+    "oxlint": "^1.100.0",
     "react": "^19.3.1",
-    "typescript": "~6.0.2",
+    "typescript": "~6.0.3",
     "vitest": "^4.1.12"
   }
 }
