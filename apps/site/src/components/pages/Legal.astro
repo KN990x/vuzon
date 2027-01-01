@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import SiteHeader from '../SiteHeader.astro';
 import Footer from '../Footer.astro';
+import OwnerDetails from '../OwnerDetails.astro';
 import { localePath, type Locale } from '../../i18n';
 import { brandTitle } from '../../lib/seo';
 import { APP_URL } from '../../lib/product';
@@ -96,6 +97,7 @@ function inline(text: string): string {
             </ul>
           )}
           {section.paragraphs?.map((p) => <p set:html={inline(p)} />)}
+          {section.ownerDetails && <OwnerDetails locale={locale} />}
         </section>
       ))
     }

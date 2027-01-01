@@ -1,0 +1,128 @@
+---
+/**
+ * "View owner details": the HTML only carries the labels; the values come from the Worker when the
+ * button is pressed, so they never reach a page a search engine stores. No account and no captcha:
+ * the law asks for easy, direct and free access (LSSI, art. 10).
+ */
+import type { Locale } from '../i18n';
+import { LEGAL_OWNER } from '../lib/legal';
+import { OWNER_DETAILS_PATH, OWNER_LABELS } from '../lib/owner';
+
+interface Props {
+  locale: Locale;
+}
+
+const t = OWNER_LABELS[Astro.props.locale];
+const email = LEGAL_OWNER.legalEmail;
+---
+
+<div class="owner" data-owner={OWNER_DETAILS_PATH}>
+  <button type="button" data-owner-show data-loading={t.loading}>{t.show}</button>
+  <p role="alert" data-owner-error hidden>{t.error} <a href={`mailto:${email}`}>{email}</a>.</p>
+  <dl data-owner-card tabindex="-1" translate="no" hidden>
+    <dt>{t.name}</dt>
+    <dd data-field="name"></dd>
+    <dt>{t.tradeName}</dt>
+    <dd>{LEGAL_OWNER.name}</dd>
+    <dt>{t.taxId}</dt>
+    <dd data-field="taxId"></dd>
+    <dt>{t.address}</dt>
+    <dd data-field="address"></dd>
+    <dt>{t.phone}</dt>
+    <dd><a data-field="phone"></a></dd>
+    <dt>{t.email}</dt>
+    <dd><a href={`mailto:${email}`}>{email}</a></dd>
+  </dl>
+</div>
+
+<script>
+  async function show(button: HTMLButtonElement, box: HTMLElement): Promise<void> {
+    // `aria-busy`, not `disabled`: a disabled button loses the keyboard focus.
+    if (button.getAttribute('aria-busy') === 'true') return;
+    const card = box.querySelector<HTMLElement>('[data-owner-card]');
+    const error = box.querySelector<HTMLElement>('[data-owner-error]');
+    if (!card || !error) return;
+
+    const label = button.textContent;
+    button.setAttribute('aria-busy', 'true');
+    button.textContent = button.dataset.loading ?? label;
+    error.hidden = true;
+    try {
+      const response = await fetch(box.dataset.owner ?? '', { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
+      if (!response.ok) throw new Error(String(response.status));
+      const details = (await response.json()) as Record<string, string>;
+      for (const field of card.querySelectorAll<HTMLElement>('[data-field]')) {
+        const value = details[field.dataset.field ?? ''];
+        if (!value) throw new Error('incomplete response');
+        field.textContent = value;
+        if (field instanceof HTMLAnchorElement) field.href = `tel:${value.replace(/\s/g, '')}`;
+      }
+      button.hidden = true;
+      card.hidden = false;
+      // The pressed button is gone: the focus moves to the details.
+      card.focus();
+    } catch {
+      error.hidden = false;
+    } finally {
+      button.removeAttribute('aria-busy');
+      button.textContent = label;
+    }
+  }
+
+  for (const box of document.querySelectorAll<HTMLElement>('[data-owner]')) {
+    const button = box.querySelector<HTMLButtonElement>('[data-owner-show]');
+    button?.addEventListener('click', () => void show(button, box));
+  }
+</script>
+
+<style>
+  .owner {
+    margin: 16px 0 12px;
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--ink-70);
+  }
+  button {
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid rgba(244, 239, 230, 0.2);
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  button:hover {
+    border-color: var(--accent);
+  }
+  button:focus-visible {
+    border-radius: 999px;
+  }
+  button[aria-busy='true'] {
+    color: var(--ink-60);
+    cursor: progress;
+  }
+  p {
+    margin: 12px 0 0;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 20px;
+    margin: 0;
+  }
+  [hidden] {
+    display: none;
+  }
+  /* It takes the focus once loaded, but it is not a control: no ring. */
+  dl:focus {
+    outline: none;
+  }
+  dt {
+    color: var(--ink-60);
+  }
+  dd {
+    margin: 0;
+    color: var(--ink-85);
+    overflow-wrap: anywhere;
+  }
+</style>

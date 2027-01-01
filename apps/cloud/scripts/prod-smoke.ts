@@ -17,7 +17,8 @@
 // Website hosts (SITE_HEADER_HOSTS in src/shared/routes.ts):
 //   7. `/` → 200 with the website's HTML and headers (HSTS with preload, frame-ancestors), never the
 //      app's; `noindex` only on the rehearsal host. `/robots.txt` allows crawling. The app's routes
-//      (`/api/me`, `/auth/login`, `/sw.js`, `/buy`) → 404.
+//      (`/api/me`, `/auth/login`, `/sw.js`, `/buy`) → 404. `/api/owner` (the "View owner details"
+//      button) → 404, or 200 if its switch is on; never cached. Its body is never printed.
 //
 // Variables:
 //   SMOKE_URL         origin to test (default https://app.vuzon.cc).
@@ -29,6 +30,7 @@ import type { LookupFunction } from 'node:net'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 
+import { OWNER_DETAILS_PATH, OWNER_DETAILS_PUBLISHED } from '../../site/src/lib/owner.ts'
 import { APP_ASSET_ROUTES, SITE_HEADER_HOSTS, SPA_ROUTES } from '../src/shared/routes.ts'
 import { LOGIN_SCOPES } from '../src/worker/oauth/config.ts'
 
@@ -232,6 +234,13 @@ for (const { host, noindex } of SITE_HEADER_HOSTS) {
   await step(`${host} /robots.txt`, async () => {
     const reply = await get('/robots.txt', site)
     expect(reply.status === 200 && /Allow: \//.test(reply.body) && /Sitemap:/.test(reply.body), 'Allow and Sitemap', `HTTP ${reply.status}`)
+  })
+  await step(`${host} ${OWNER_DETAILS_PATH} (switch ${OWNER_DETAILS_PUBLISHED ? 'on' : 'off'})`, async () => {
+    const reply = await get(OWNER_DETAILS_PATH, site)
+    const expected = OWNER_DETAILS_PUBLISHED ? 200 : 404
+    expect(reply.status === expected, String(expected), `HTTP ${reply.status}`)
+    expect(header(reply, 'cache-control') === 'no-store', 'Cache-Control: no-store', header(reply, 'cache-control') || 'no Cache-Control')
+    if (OWNER_DETAILS_PUBLISHED) expect(/noindex/.test(header(reply, 'x-robots-tag')), 'X-Robots-Tag: noindex')
   })
   await step(`${host}: no app routes`, async () => {
     for (const path of ['/api/me', '/auth/login', '/sw.js', '/buy']) {

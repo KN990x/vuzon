@@ -1,5 +1,6 @@
 import type { Locale } from '../i18n';
 import { CLOUD } from './cloudFacts';
+import { OWNER_DETAILS_PUBLISHED, OWNER_TEXTS } from './owner';
 import { APP_URL } from './product';
 
 /**
@@ -17,8 +18,10 @@ export const LEGAL_UPDATED_AT = '2026-12-22';
  * Owner of vuzon.cc and vuzon, and data controller (GDPR art. 13: identity and contact).
  *
  * The owner is the individual who publishes as KN990x; the real name, tax id and address are
- * NOT published, they are given on request (`DATA_ON_REQUEST`). Spanish law applies. Never add
- * the real name here, and never "we", "team" or "company": KN990x is one person.
+ * NOT in this repository. They are given on request (`DATA_ON_REQUEST`) until the switch in
+ * owner.ts is on; then the texts below change to `OWNER_TEXTS` and a button shows the details,
+ * which the Worker reads from its secrets. Spanish law applies. Never add the real name here, and
+ * never "we", "team" or "company": KN990x is one person.
  *
  * **If vuzon starts charging** (a paid plan, a fee on purchases), LSSI-CE art. 10 requires the
  * name, tax id and address on the legal notice: come back to this file first.
@@ -48,6 +51,8 @@ export type LegalSection = {
   title: string;
   paragraphs?: string[];
   items?: string[];
+  /** Ends with the "View owner details" button (OwnerDetails.astro). */
+  ownerDetails?: boolean;
 };
 
 export type LegalDocument = {
@@ -61,6 +66,12 @@ export type LegalDocument = {
 
 const app = APP_URL.replace(/\/$/, '');
 
+/** Who provides the service, in the terms of use. */
+const provider = {
+  en: OWNER_DETAILS_PUBLISHED ? OWNER_TEXTS.en.provider : `It is provided by ${LEGAL_OWNER.name}, ${LEGAL_OWNER.description.en}.`,
+  es: OWNER_DETAILS_PUBLISHED ? OWNER_TEXTS.es.provider : `Lo ofrece ${LEGAL_OWNER.name}, ${LEGAL_OWNER.description.es}.`,
+};
+
 const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
   en: {
     notice: {
@@ -72,9 +83,12 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'Owner',
           paragraphs: [
-            `vuzon.cc and vuzon (${app}) are published by ${LEGAL_OWNER.description.en}, an independent developer. ${DATA_ON_REQUEST.en}`,
+            OWNER_DETAILS_PUBLISHED
+              ? OWNER_TEXTS.en.notice
+              : `vuzon.cc and vuzon (${app}) are published by ${LEGAL_OWNER.description.en}, an independent developer. ${DATA_ON_REQUEST.en}`,
             `Contact email: ${LEGAL_OWNER.legalEmail}`,
           ],
+          ownerDetails: OWNER_DETAILS_PUBLISHED,
         },
         {
           title: 'Purpose',
@@ -115,8 +129,11 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'Controller',
           paragraphs: [
-            `The controller of the personal data processed by vuzon (${app}) and this website is the owner of the vuzon project, ${LEGAL_OWNER.description.en}. Contact: ${LEGAL_OWNER.legalEmail}. ${DATA_ON_REQUEST.en}`,
+            OWNER_DETAILS_PUBLISHED
+              ? `${OWNER_TEXTS.en.controller} Contact: ${LEGAL_OWNER.legalEmail}.`
+              : `The controller of the personal data processed by vuzon (${app}) and this website is the owner of the vuzon project, ${LEGAL_OWNER.description.en}. Contact: ${LEGAL_OWNER.legalEmail}. ${DATA_ON_REQUEST.en}`,
           ],
+          ownerDetails: OWNER_DETAILS_PUBLISHED,
         },
         {
           title: 'In short',
@@ -242,7 +259,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'The service',
           paragraphs: [
-            `vuzon (${app}) is a free panel to manage Cloudflare Email Routing — aliases, catch-all and destination addresses — in your own Cloudflare account, and optionally to buy a domain through Cloudflare Registrar. It is provided by ${LEGAL_OWNER.name}, ${LEGAL_OWNER.description.en}. Contact: ${LEGAL_OWNER.legalEmail}.`,
+            `vuzon (${app}) is a free panel to manage Cloudflare Email Routing — aliases, catch-all and destination addresses — in your own Cloudflare account, and optionally to buy a domain through Cloudflare Registrar. ${provider.en} Contact: ${LEGAL_OWNER.legalEmail}.`,
             'By signing in you accept these terms. If you do not accept them, do not use vuzon; the self-hosted version is available under the Apache-2.0 license.',
           ],
         },
@@ -341,9 +358,12 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'Titular',
           paragraphs: [
-            `vuzon.cc y vuzon (${app}) los publica ${LEGAL_OWNER.description.es}, desarrollador independiente. ${DATA_ON_REQUEST.es}`,
+            OWNER_DETAILS_PUBLISHED
+              ? OWNER_TEXTS.es.notice
+              : `vuzon.cc y vuzon (${app}) los publica ${LEGAL_OWNER.description.es}, desarrollador independiente. ${DATA_ON_REQUEST.es}`,
             `Email de contacto: ${LEGAL_OWNER.legalEmail}`,
           ],
+          ownerDetails: OWNER_DETAILS_PUBLISHED,
         },
         {
           title: 'Objeto',
@@ -384,8 +404,11 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'Responsable',
           paragraphs: [
-            `El responsable de los datos personales que se tratan en vuzon (${app}) y en esta web es el titular del proyecto vuzon, ${LEGAL_OWNER.description.es}. Contacto: ${LEGAL_OWNER.legalEmail}. ${DATA_ON_REQUEST.es}`,
+            OWNER_DETAILS_PUBLISHED
+              ? `${OWNER_TEXTS.es.controller} Contacto: ${LEGAL_OWNER.legalEmail}.`
+              : `El responsable de los datos personales que se tratan en vuzon (${app}) y en esta web es el titular del proyecto vuzon, ${LEGAL_OWNER.description.es}. Contacto: ${LEGAL_OWNER.legalEmail}. ${DATA_ON_REQUEST.es}`,
           ],
+          ownerDetails: OWNER_DETAILS_PUBLISHED,
         },
         {
           title: 'En resumen',
@@ -511,7 +534,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
         {
           title: 'El servicio',
           paragraphs: [
-            `vuzon (${app}) es un panel gratuito para gestionar Cloudflare Email Routing — alias, catch-all y direcciones de destino — en tu propia cuenta de Cloudflare y, si quieres, comprar un dominio con Cloudflare Registrar. Lo ofrece ${LEGAL_OWNER.name}, ${LEGAL_OWNER.description.es}. Contacto: ${LEGAL_OWNER.legalEmail}.`,
+            `vuzon (${app}) es un panel gratuito para gestionar Cloudflare Email Routing — alias, catch-all y direcciones de destino — en tu propia cuenta de Cloudflare y, si quieres, comprar un dominio con Cloudflare Registrar. ${provider.es} Contacto: ${LEGAL_OWNER.legalEmail}.`,
             'Al entrar aceptas estas condiciones. Si no las aceptas, no uses vuzon; la versión autoalojada está disponible con licencia Apache-2.0.',
           ],
         },

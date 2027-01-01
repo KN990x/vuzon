@@ -4,7 +4,8 @@
 //   0. Refuses unless this clone names the Cloudflare account to deploy to (see ACCOUNT_KEY).
 //   1. Refuses unless both workflows (CI and Apps) passed on that exact commit.
 //   2. Checks the commit out in a clean worktree (no local secrets, no stale build output) and
-//      installs from the lockfile.
+//      installs from the lockfile. If that commit has the "View owner details" button on
+//      (apps/site/src/lib/owner.ts), refuses unless the Worker already has its secrets.
 //   3. Builds and checks the website, then runs the app's `check` (which builds both into one set
 //      of assets) and strips any `.dev.vars` copy from the build.
 //   4. Records the rollback points: the D1 Time Travel bookmark and the live Worker version.
@@ -17,6 +18,9 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+import { missingSecrets } from './owner-secrets.ts'
 
 const PLACEHOLDER_DATABASE_ID = '00000000-0000-0000-0000-000000000000'
 const DATABASE = 'vuzon-db'
@@ -148,6 +152,22 @@ const app = path.join(worktree, 'apps', 'cloud')
   log(`deploying origin/main ${short} from a clean worktree.`)
   if (!step('pnpm', ['install', '--frozen-lockfile', '--prefer-offline', '--filter', '@vuzon/cloud...', '--filter', '@vuzon/site...'], worktree)) {
     fail('`pnpm install` failed in the worktree.')
+  }
+
+  // @change The switch is read from the commit being deployed, not from this checkout. Before the
+  // build: no configuration redirected by it yet, and nothing touched in production.
+  const ownerModule = pathToFileURL(path.join(worktree, 'apps', 'site', 'src', 'lib', 'owner.ts')).href
+  const owner = (await import(ownerModule)) as typeof import('../../site/src/lib/owner.ts')
+  if (owner.OWNER_DETAILS_PUBLISHED) {
+    let list = ''
+    try {
+      list = readWrangler(['secret', 'list', '--env=', '--format', 'json'], app)
+    } catch {
+      // Handled below: no list.
+    }
+    const missing = missingSecrets(list, Object.values(owner.OWNER_SECRETS))
+    if (!missing) fail('OWNER_DETAILS_PUBLISHED is on and `wrangler secret list` could not be read: not deploying.')
+    else if (missing.length > 0) fail(`OWNER_DETAILS_PUBLISHED is on and the Worker has no ${missing.join(', ')}: not deploying.`)
   }
 
   // --- 3. Check and build (the website first: the app's build merges it into the same assets)

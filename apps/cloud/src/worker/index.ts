@@ -8,6 +8,7 @@ import { registrar } from './api/registrar'
 import { zones } from './api/zones'
 import { auth } from './auth/routes'
 import { ReconnectRequiredError, UpstreamUnavailableError } from './cf/connection'
+import { OWNER_DETAILS_PATH } from '../../../site/src/lib/owner'
 import { APP_ASSET_ROUTES, SPA_ROUTES } from '../shared/routes'
 import { appRobots, hostKind, parseHosts, shell, site, unknownHost } from './hosts'
 import { fetchAccountUsage } from './lib/cf-analytics'
@@ -19,6 +20,7 @@ import { securityHeaders } from './lib/security-headers'
 import { turnstileSiteKey } from './lib/turnstile'
 import { runDailyPurge, runPurchaseSweep } from './maintenance'
 import { countRequest, runDailyMetrics } from './metrics'
+import { ownerDetails } from './owner'
 import type { AppEnv } from './types'
 
 export { Broker } from './broker/connection-broker'
@@ -93,8 +95,8 @@ export default {
     const flush = countRequest(env.DB, Date.now(), kind === 'site')
     if (flush) ctx.waitUntil(flush.catch(() => logEvent('warn', 'metrics.flush_failed')))
 
-    if (kind === 'site') return site(request, env.ASSETS)
     const read = request.method === 'GET' || request.method === 'HEAD'
+    if (kind === 'site') return read && url.pathname === OWNER_DETAILS_PATH ? ownerDetails(request, env) : site(request, env.ASSETS)
     if (read && SPA.has(url.pathname)) return shell(request, env.ASSETS, DEV_SERVER)
     if (read && APP_ASSETS.has(url.pathname)) return env.ASSETS.fetch(request)
     if (read && url.pathname === '/robots.txt') return appRobots()
