@@ -14,7 +14,7 @@ ENV PATH="$PNPM_HOME/bin:$PATH"
 ENV CI=true
 
 # Node 25+ images no longer ship corepack: install it (pinned) before enabling it.
-RUN npm install -g corepack@0.36.0 && corepack enable && corepack prepare pnpm@11.14.0 --activate
+RUN npm install -g corepack@0.37.0 && corepack enable && corepack prepare pnpm@11.29.2 --activate
 
 # ---- build ----
 # Native builder: SPA + JS are arch-independent; only the runtime stage needs $TARGETPLATFORM.
