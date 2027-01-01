@@ -45,8 +45,7 @@ export function appRobots(): Response {
 /**
  * The website host. The Worker only sees its `run_worker_first` paths: `/` and `/robots.txt` are the
  * website's own files, served untouched (the Worker never rewrites the website's HTML or adds the
- * app's headers to it); every app path is the website's localized 404 page. The one route of its own,
- * the owner's details, is in owner.ts.
+ * app's headers to it); every app path is the website's localized 404 page.
  */
 export function site(request: Request, assets: Fetcher): Promise<Response> {
   const url = new URL(request.url)

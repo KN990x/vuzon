@@ -49,9 +49,7 @@
     ]
   },
   // Secrets: `.dev.vars` locally and `wrangler secret put` in production. Declaring them
-  // here fixes the Env types without `wrangler types` looking at `.dev.vars`. The TITULAR_* ones of the
-  // "View owner details" button are optional (src/worker/owner.ts), so they are not listed: a deploy only
-  // needs them while its switch is on, and scripts/deploy.ts checks that.
+  // here fixes the Env types without `wrangler types` looking at `.dev.vars`.
   "secrets": { "required": ["OAUTH_CLIENT_ID", "OAUTH_CLIENT_SECRET", "TOKEN_ENC_KEYS"] },
   "vars": {
     "CF_API_BASE": "https://api.cloudflare.com/client/v4",
@@ -109,11 +107,6 @@
         "SITE_HOSTS": "localhost:3101",
         "OAUTH_CLIENT_ID": "e2e-client",
         "OAUTH_CLIENT_SECRET": "e2e-secret",
-        // Invented, only served if the button's switch is on (apps/site/src/lib/owner.ts).
-        "TITULAR_NOMBRE": "Invented Name",
-        "TITULAR_NIF": "EXAMPLE-ID",
-        "TITULAR_DIRECCION": "1 Example Street, Example City",
-        "TITULAR_TELEFONO": "000 000 000",
         "TOKEN_ENC_KEYS": "{\"1\":\"ZTJlLWtleS1lMmUta2V5LWUyZS1rZXktZTJlLWtleS0=\"}"
       },
       "d1_databases": [
