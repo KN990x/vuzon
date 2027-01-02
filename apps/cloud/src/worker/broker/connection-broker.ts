@@ -23,7 +23,7 @@ const REFRESH_SKEW_MS = 60 * 1000
  * Cloudflare call, 10 s); this only stops a holder that never settles from blocking a key until the
  * object is evicted.
  */
-export const LOCK_MAX_WAIT_MS = 60 * 1000
+const LOCK_MAX_WAIT_MS = 60 * 1000
 
 export type RefreshResult =
   | {

@@ -6,7 +6,7 @@
  *   page's own path and 404 (the 2026-12-03 import left `None/docs/…` links that did exactly that);
  * - an internal `/…` link points to no built file and to no `_redirects` source;
  * - a `#fragment` (same page or `/page/#fragment`) names no `id` on the target page;
- * - a docs page exists in one locale and not in the other, or is missing from the sidebar (`docsNav`).
+ * - a docs page exists in one locale and not in the other, or is missing from the sidebar (`docsNavSections`).
  *
  * Usage: node scripts/links-check.ts
  */

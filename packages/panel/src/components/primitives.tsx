@@ -24,7 +24,7 @@ export const authFieldClass =
   'focus:border-cream/40 focus:bg-white/[0.07]';
 
 /** Native select sharing the text-field border so destinations look editable too. */
-export const selectFieldClass =
+const selectFieldClass =
   'cursor-pointer appearance-none rounded-[8px] border border-cream/20 bg-white/[0.04] ' +
   'font-mono text-cream/75 transition-colors duration-200 ' +
   'focus:border-cream/40 focus:bg-white/[0.07] ' +

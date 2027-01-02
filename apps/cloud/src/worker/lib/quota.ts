@@ -6,7 +6,7 @@
 import { sha256Hex } from './encoding'
 
 /** Window of every daily quota (and how long each row is kept, plus however long the cron takes). */
-export const QUOTA_WINDOW_MS = 24 * 60 * 60 * 1000
+const QUOTA_WINDOW_MS = 24 * 60 * 60 * 1000
 
 export type QuotaAction = 'address.create' | 'registrar.register'
 

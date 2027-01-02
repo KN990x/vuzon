@@ -2,7 +2,7 @@ import path from 'node:path';
 import { serverPackageDir } from '../config/repo-root.js';
 
 // The SPA package (`@vuzon/web`) is the server package's sibling in the workspace.
-export const defaultPublicDir = path.join(serverPackageDir, '..', 'selfhost-web', 'dist');
+const defaultPublicDir = path.join(serverPackageDir, '..', 'selfhost-web', 'dist');
 
 /**
  * Static directory served by Express.

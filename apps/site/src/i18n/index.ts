@@ -1,7 +1,7 @@
 export type Locale = 'en' | 'es';
 
 export const locales: Locale[] = ['en', 'es'];
-export const defaultLocale: Locale = 'en';
+const defaultLocale: Locale = 'en';
 
 /** GitHub repository of the product (defined with the other product URLs). */
 export { GITHUB_URL } from '../lib/product';
@@ -21,20 +21,6 @@ export function localePath(locale: Locale, path: string): string {
   const clean = path.startsWith('/') ? path : `/${path}`;
   if (locale === defaultLocale) return clean;
   return clean === '/' ? '/es/' : `/es${clean}`;
-}
-
-/** The other locale (we only have two). */
-export function otherLocale(locale: Locale): Locale {
-  return locale === 'en' ? 'es' : 'en';
-}
-
-/** Strip the locale prefix from a pathname, returning the locale-less path. */
-export function stripLocale(pathname: string): { locale: Locale; path: string } {
-  if (pathname === '/es' || pathname.startsWith('/es/')) {
-    const rest = pathname.slice(3) || '/';
-    return { locale: 'es', path: rest.startsWith('/') ? rest : `/${rest}` };
-  }
-  return { locale: 'en', path: pathname || '/' };
 }
 
 /**

@@ -7,7 +7,7 @@ import { AuthShell } from '../AuthShell'
 import { ApiErrorLine, quietActionClass, StepHeader } from './parts'
 
 /** The zone's Email Routing page in the Cloudflare dashboard. */
-export function routingDashboardUrl(zone: ManagedZone): string {
+function routingDashboardUrl(zone: ManagedZone): string {
   return `https://dash.cloudflare.com/${encodeURIComponent(zone.accountId)}/${encodeURIComponent(zone.name)}/email/routing/overview`
 }
 

@@ -3,7 +3,6 @@ import { resolveApiRouteError } from '@vuzon/core/http';
 // The mapping itself (zod, panel-written errors, body-parser failures, Cloudflare errors)
 // lives in @vuzon/core so every host of the panel API answers identically. What stays here
 // is the Express wiring.
-export { resolveApiRouteError };
 
 export function sendApiRouteError(res, err) {
   const { status, message, code, params } = resolveApiRouteError(err);

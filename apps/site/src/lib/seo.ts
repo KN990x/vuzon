@@ -3,7 +3,7 @@ import { APP_URL, AUTHOR, GITHUB_URL } from './product';
 import { PRODUCT_VERSION } from './release';
 
 export const SITE_NAME = 'vuzon';
-export const SITE_ORIGIN = 'https://vuzon.cc';
+const SITE_ORIGIN = 'https://vuzon.cc';
 /** Latest released product version, read from the newest release tag at build time. */
 export { PRODUCT_VERSION };
 /** Social card per language, rendered by scripts/brand-assets.ts. */
@@ -21,7 +21,7 @@ export const SITE_SLOGAN: Record<Locale, string> = {
 };
 
 /** Stable node id of the vuzon Organization, so every page's publisher points at one entity. */
-export const ORG_ID = `${SITE_ORIGIN}/#organization`;
+const ORG_ID = `${SITE_ORIGIN}/#organization`;
 
 /** Short reference used as `publisher` / `author` (the full node is `organizationJsonLd`). */
 function orgRef(): Record<string, unknown> {
@@ -59,7 +59,7 @@ export function absUrl(path: string, site: URL | undefined = undefined): string 
   return new URL(path, origin).href;
 }
 
-export function pageUrl(locale: Locale, path: string, site?: URL): string {
+function pageUrl(locale: Locale, path: string, site?: URL): string {
   return absUrl(localePath(locale, path), site);
 }
 

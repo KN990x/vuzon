@@ -19,7 +19,7 @@ export function ruleMatchesCatchAllSlot(rule: Rule, catchAll: Rule | null): bool
  * and the API version, so both shapes are normalized here once.
  * Mirror of `actionValues` in @vuzon/core (`packages/core/src/email-routing/rule-actions.js`).
  */
-export function actionValues(raw: unknown): string[] {
+function actionValues(raw: unknown): string[] {
   const list = Array.isArray(raw) ? raw : [raw];
   return list
     .filter((entry): entry is string => typeof entry === 'string')
@@ -27,7 +27,7 @@ export function actionValues(raw: unknown): string[] {
     .filter((entry) => entry !== '');
 }
 
-export type RuleActionKind = 'forward' | 'drop' | 'worker' | 'fanout' | 'unknown';
+type RuleActionKind = 'forward' | 'drop' | 'worker' | 'fanout' | 'unknown';
 
 export interface RuleActionSummary {
   kind: RuleActionKind;
@@ -144,7 +144,7 @@ export function getSingleForwardDestination(rule: Rule | null | undefined): stri
  * `findAliasesUsingDestination` and AliasesCard. Both catalogues happen to say "catch-all"
  * today, which is exactly why the raw literal went unnoticed here.
  */
-export const CATCH_ALL_ALIAS = 'catch-all';
+const CATCH_ALL_ALIAS = 'catch-all';
 
 export function getRuleAlias(rule: Rule | null | undefined): string {
   if (!rule) {

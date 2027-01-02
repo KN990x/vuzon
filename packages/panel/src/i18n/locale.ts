@@ -69,7 +69,7 @@ export function pluralKey(base: string, count: number, locale: Locale): string {
 }
 
 /** Keys that come in `.one` / `.other` pairs, derived from the catalogue itself. */
-export type PluralBaseKey = {
+type PluralBaseKey = {
   [K in MessageKey]: K extends `${infer Base}.one` ? Base : never;
 }[MessageKey];
 

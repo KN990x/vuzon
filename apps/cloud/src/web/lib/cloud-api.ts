@@ -7,7 +7,7 @@ import type { Destination } from '@vuzon/panel'
 
 export type ManagedZone = { id: string; accountId: string; name: string; status: 'active' | 'lost_access' }
 export type CloudflareZone = { id: string; name: string; status: string; added: boolean }
-export type ForeignMx = { name: string; content: string; priority?: number }
+type ForeignMx = { name: string; content: string; priority?: number }
 export type RoutingState = { enabled: boolean; status: string; name: string | null; foreignMx: ForeignMx[]; canEnable: boolean; hasPermission: boolean }
 
 export const zoneBase = (zoneId: string) => `/api/zones/${encodeURIComponent(zoneId)}`

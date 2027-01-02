@@ -8,7 +8,7 @@ import type { MessageParams, Translator } from './locale';
  * catalogue does not know falls back to that English text, so a code added on the server
  * degrades to readable prose instead of a blank line.
  */
-export interface ApiErrorLike {
+interface ApiErrorLike {
   message?: string;
   code?: string;
   params?: Record<string, unknown>;

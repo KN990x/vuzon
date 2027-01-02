@@ -18,7 +18,7 @@ export const UPGRADE_DEFAULT_RETURN = '/buy'
 
 
 /** `return_to` (relative, already validated) with `?upgrade=<result>`. */
-export function withUpgradeResult(returnTo: string | null, result: UpgradeResult): string {
+function withUpgradeResult(returnTo: string | null, result: UpgradeResult): string {
   const url = new URL(returnTo ?? UPGRADE_DEFAULT_RETURN, 'https://app.invalid')
   url.searchParams.set('upgrade', result)
   return `${url.pathname}${url.search}${url.hash}`

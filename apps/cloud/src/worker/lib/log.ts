@@ -33,7 +33,6 @@ const TOKEN_LIKE = /[A-Za-z0-9_-]{32,}/
 const REDACTED = '[redacted]'
 
 type Value = string | number | boolean | null | undefined
-export type LogFields = Record<string, Value>
 
 function clean(value: Value): string | number | boolean | null | undefined {
   if (value === undefined) return undefined

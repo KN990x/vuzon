@@ -42,7 +42,7 @@ async function build(locale: Locale): Promise<DocsIndexEntry[]> {
   return Promise.all(
     flatDocs.map(async (doc) => {
       const entry = bySlug.get(doc.slug);
-      if (!entry) throw new Error(`docsNav lists "${doc.slug}" but there is no ${locale}/${doc.slug}.mdx`);
+      if (!entry) throw new Error(`docsNavSections lists "${doc.slug}" but there is no ${locale}/${doc.slug}.mdx`);
       const { headings } = await render(entry);
       return {
         sec: doc.section.id,

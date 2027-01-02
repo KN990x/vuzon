@@ -36,7 +36,7 @@ export const LEGAL_OWNER = {
   },
 };
 
-export const DATA_ON_REQUEST = {
+const DATA_ON_REQUEST = {
   en: `The owner's full identification details are provided on request by writing to ${LEGAL_OWNER.legalEmail}.`,
   es: `Los datos identificativos completos del titular se facilitan a quien los solicite escribiendo a ${LEGAL_OWNER.legalEmail}.`,
 };
@@ -44,7 +44,7 @@ export const DATA_ON_REQUEST = {
 export const LEGAL_DOC_KEYS = ['notice', 'privacy', 'cookies', 'terms', 'accessibility'] as const;
 export type LegalDocKey = (typeof LEGAL_DOC_KEYS)[number];
 
-export type LegalSection = {
+type LegalSection = {
   title: string;
   paragraphs?: string[];
   items?: string[];

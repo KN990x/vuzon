@@ -20,7 +20,7 @@ export function StepHeader({ step, title, lead }: { step?: number; title: string
 }
 
 /** Domain → Email Routing → destination → first alias. */
-export const ONBOARDING_STEPS = 4
+const ONBOARDING_STEPS = 4
 
 /** API error translated by its `code` (never Cloudflare's text). */
 export function ApiErrorLine({ error }: { error: unknown }) {

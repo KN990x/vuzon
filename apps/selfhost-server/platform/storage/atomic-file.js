@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /** Everything the panel keeps in its data directory is private to the process user. */
-export const PRIVATE_FILE_MODE = 0o600;
+const PRIVATE_FILE_MODE = 0o600;
 
 /**
  * Flushes a directory entry (a rename or link) to disk. Not every platform lets a directory

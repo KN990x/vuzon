@@ -5,8 +5,8 @@ import { refreshPurchase, type PurchaseRow } from './registrar/purchases'
 
 // Daily cleanup (cron in wrangler.jsonc).
 
-export const AUDIT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000
-export const QUOTE_RETENTION_MS = 24 * 60 * 60 * 1000
+const AUDIT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000
+const QUOTE_RETENTION_MS = 24 * 60 * 60 * 1000
 
 export type PurgeSummary = { sessions: number; oauthStates: number; auditLog: number; quotes: number; quotaUsage: number }
 
@@ -21,14 +21,14 @@ export async function runDailyPurge(db: D1Database, now = Date.now()): Promise<P
 }
 
 /** The cron does not touch purchases newer than this: the SPA polling takes care of those. */
-export const SWEEP_MIN_AGE_MS = 5 * 60 * 1000
+const SWEEP_MIN_AGE_MS = 5 * 60 * 1000
 /**
  * Nor purchases submitted longer ago than this: by then Cloudflare has long settled them, and what
  * is still open is a dead connection or a zone that never appeared. The SPA still resolves them when
  * the user opens the purchase, and the zone can be added by hand.
  */
 export const SWEEP_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
-export const SWEEP_BATCH = 50
+const SWEEP_BATCH = 50
 
 /**
  * Backup for the SPA polling: submitted purchases whose outcome is still unknown (`pending`, `unknown`)

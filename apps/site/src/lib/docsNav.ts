@@ -112,9 +112,6 @@ export const docsNavSections: DocsNavSection[] = [
   },
 ];
 
-/** Every group, in sidebar order. */
-export const docsNav: DocsNavGroup[] = docsNavSections.flatMap((section) => section.groups);
-
 export const flatDocs: Array<DocsNavItem & { group: DocsNavGroup; section: DocsNavSection }> =
   docsNavSections.flatMap((section) =>
     section.groups.flatMap((group) => group.items.map((item) => ({ ...item, group, section }))),

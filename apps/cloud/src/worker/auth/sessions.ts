@@ -12,12 +12,12 @@ import { randomToken, sha256Hex } from '../lib/encoding'
 // - Cookie `__Host-vuzon_session`: Secure, HttpOnly, SameSite=Lax, Path=/ and no Domain (required by
 //   the `__Host-` prefix).
 
-export const SESSION_COOKIE = 'vuzon_session'
+const SESSION_COOKIE = 'vuzon_session'
 export const SESSION_IDLE_MS = 7 * 24 * 60 * 60 * 1000
 export const SESSION_ABSOLUTE_MS = 30 * 24 * 60 * 60 * 1000
-export const SESSION_TOUCH_INTERVAL_MS = 60 * 1000
+const SESSION_TOUCH_INTERVAL_MS = 60 * 1000
 
-export type SessionRecord = {
+type SessionRecord = {
   id: string
   user_id: string
   created_at: number
@@ -91,10 +91,6 @@ export async function validateSession(db: D1Database, token: string | undefined 
 export async function revokeSession(db: D1Database, token: string | undefined | null): Promise<void> {
   if (!token) return
   await db.prepare('DELETE FROM sessions WHERE id = ?1').bind(await sha256Hex(token)).run()
-}
-
-export async function revokeSessionById(db: D1Database, sessionId: string): Promise<void> {
-  await db.prepare('DELETE FROM sessions WHERE id = ?1').bind(sessionId).run()
 }
 
 /** Ends all of a user's sessions; returns how many there were. */

@@ -19,7 +19,7 @@ function yamlValue(rest: string): string {
   return out;
 }
 
-export function highlightYaml(src: string): string {
+function highlightYaml(src: string): string {
   return src
     .split('\n')
     .map((line) => {
@@ -38,7 +38,7 @@ export function highlightYaml(src: string): string {
     .join('\n');
 }
 
-export function highlightEnv(src: string): string {
+function highlightEnv(src: string): string {
   return src
     .split('\n')
     .map((line) => {
@@ -52,7 +52,7 @@ export function highlightEnv(src: string): string {
     .join('\n');
 }
 
-export function highlightShell(src: string): string {
+function highlightShell(src: string): string {
   return src
     .split('\n')
     .map((line) => {

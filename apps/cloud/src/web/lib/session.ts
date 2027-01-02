@@ -1,11 +1,11 @@
 import { apiRequest, UnauthorizedError } from '@vuzon/panel'
 
-export type Me = { connection: { status: 'active'; hasRegistrar: boolean } }
+type Me = { connection: { status: 'active'; hasRegistrar: boolean } }
 
 /** What the SPA knows about the user at startup. */
 export type SessionState = { kind: 'signed-in'; me: Me } | { kind: 'signed-out' } | { kind: 'reconnect' }
 
-export const RECONNECT_CODE = 'auth.reconnect_required'
+const RECONNECT_CODE = 'auth.reconnect_required'
 
 /** Session state from a 401 (or its `code`). */
 export function stateForUnauthorized(code: string | undefined): SessionState {
@@ -42,7 +42,7 @@ export async function deleteAccount(): Promise<{ revoked: boolean }> {
 }
 
 /** `?auth_error=` reasons set by /auth/callback. */
-export const AUTH_ERRORS = ['access_denied', 'state', 'scopes', 'failed', 'disabled', 'rate_limited', 'mismatch'] as const
+const AUTH_ERRORS = ['access_denied', 'state', 'scopes', 'failed', 'disabled', 'rate_limited', 'mismatch'] as const
 export type AuthError = (typeof AUTH_ERRORS)[number]
 
 /** Reads `?auth_error=` and removes it from the URL (it must not survive a reload). */

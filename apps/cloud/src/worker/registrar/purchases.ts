@@ -19,7 +19,7 @@ import { upsertUserZone } from '../lib/user-zones'
 import type { CloudflareClient } from '../cf/connection'
 import { ReconnectRequiredError } from '../cf/connection'
 
-export type PurchaseState = 'quoted' | 'pending' | 'succeeded' | 'failed' | 'unknown'
+type PurchaseState = 'quoted' | 'pending' | 'succeeded' | 'failed' | 'unknown'
 
 export type PurchaseRow = {
   id: string
@@ -54,7 +54,7 @@ export type PurchaseView = {
  * Purchases submitted to Cloudflare per person in 24 h (`quoted` ones don't count). Counted in
  * `quota_usage` by the Cloudflare `sub` (`lib/quota.ts`): deleting the account does not reset it.
  */
-export const DAILY_PURCHASE_LIMIT = 3
+const DAILY_PURCHASE_LIMIT = 3
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /**

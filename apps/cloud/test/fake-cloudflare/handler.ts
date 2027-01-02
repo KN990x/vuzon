@@ -7,7 +7,7 @@
 // Response shapes follow Cloudflare's documentation; whatever the phase 0 spike confirmed
 // is adjusted here.
 
-export type FakeZone = { id: string; name: string; accountId: string; mx?: string[] }
+type FakeZone = { id: string; name: string; accountId: string; mx?: string[] }
 
 export type FakeScenario = {
   accounts?: Array<{ id: string; name: string }>
@@ -67,9 +67,9 @@ export type FakeScenario = {
 }
 
 /** Token scope required by the fake's Registrar routes (like the real one). */
-export const FAKE_REGISTRAR_SCOPE = 'registrar-domains.admin'
+const FAKE_REGISTRAR_SCOPE = 'registrar-domains.admin'
 /** Scope required by `GET /accounts` in the fake. */
-export const FAKE_ACCOUNTS_SCOPE = 'account-settings.read'
+const FAKE_ACCOUNTS_SCOPE = 'account-settings.read'
 
 type Rule = {
   id: string
@@ -85,7 +85,7 @@ type Address = { id: string; tag: string; email: string; verified: string | null
 
 type TokenRecord = { sub: string; scope: string; expiresAt: number; revoked: boolean }
 
-export type FakeCloudflareState = {
+type FakeCloudflareState = {
   scenario: FakeScenario
   zones: FakeZone[]
   accounts: Array<{ id: string; name: string }>

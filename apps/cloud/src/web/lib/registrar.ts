@@ -3,7 +3,7 @@ import { apiRequest } from '@vuzon/panel'
 // Domain purchases (`/api/registrar/*`). Amounts arrive as decimal text with their
 // currency: they are shown as is (formatted), never computed.
 
-export type Price = { currency: string; registration: string; renewal: string }
+type Price = { currency: string; registration: string; renewal: string }
 export type RegistrarAccount = { id: string; name: string | null }
 export type DomainOffer = { name: string; available: boolean; reasonCode: string | null; price: Price | null }
 export type PurchaseState = 'quoted' | 'pending' | 'succeeded' | 'failed' | 'unknown'
@@ -18,10 +18,10 @@ export type Purchase = {
 }
 
 /** Result of `/auth/upgrade` returned in `?upgrade=` (see auth/routes.ts). */
-export const UPGRADE_RESULTS = ['granted', 'denied', 'scopes', 'cancelled', 'mismatch', 'failed'] as const
+const UPGRADE_RESULTS = ['granted', 'denied', 'scopes', 'cancelled', 'mismatch', 'failed'] as const
 export type UpgradeResult = (typeof UPGRADE_RESULTS)[number]
 
-export const BUY_PATH = '/buy'
+const BUY_PATH = '/buy'
 export const UPGRADE_URL = `/auth/upgrade?scope=registrar&return_to=${encodeURIComponent(BUY_PATH)}`
 export const REGISTRATION_AGREEMENT_URL = 'https://www.cloudflare.com/domain-registration-agreement/'
 
