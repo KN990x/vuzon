@@ -261,10 +261,29 @@ describe('Reconnect (login with a session)', () => {
     const response = await browser.fetch(`${callback.pathname}${callback.search}`)
     expect(response.headers.get('location')).toBe('/')
     expect((await browser.json('GET', '/api/me')).status).toBe(200)
+
+    const again = await browser.fetch('/auth/login')
+    fake.state.scenario.sub = uniqueSub()
+    const other = new URL((await fake.fetch(new Request(again.headers.get('location') ?? ''))).headers.get('location') ?? '')
+    browser.cookies.delete('__Host-vuzon_session')
+    const refused = await browser.fetch(`${other.pathname}${other.search}`)
+    expect(refused.headers.get('location')).toBe('/?auth_error=mismatch')
+    expect((await browser.json('GET', '/api/me')).status).toBe(401)
   })
 })
 
 describe('session and account', () => {
+  it('a disabled user is signed out and cannot sign in again', async () => {
+    const sub = uniqueSub()
+    const fake = useFakeCloudflare({ sub })
+    const browser = new Browser()
+    await browser.login(fake)
+    await env.DB.prepare(`UPDATE users SET status = 'disabled' WHERE cf_user_id = ?1`).bind(sub).run()
+    expect((await browser.json('GET', '/api/me')).status).toBe(401)
+    expect((await browser.login(fake)).headers.get('location')).toBe('/?auth_error=disabled')
+    expect((await browser.json('GET', '/api/me')).status).toBe(401)
+  })
+
   it('without a session, /api/me gives 401 auth.unauthorized', async () => {
     const response = await new Browser().fetch('/api/me')
     expect(response.status).toBe(401)

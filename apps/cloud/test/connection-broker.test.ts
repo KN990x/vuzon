@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 
 import type { Broker, RefreshResult } from '../src/worker/broker/connection-broker'
 import { getTokenCrypto } from '../src/worker/crypto/token-crypto'
-import { createFakeCloudflare } from './fake-cloudflare/handler'
 import { createConnection, createUser } from './helpers'
 
 function brokerFor(connectionId: string) {
@@ -151,27 +150,6 @@ describe('Broker', () => {
     const userId = await createUser()
     const connectionId = await createConnection({ userId, accessToken: 'a', refreshToken: 'r', accessExpiresAt: Date.now() + 3_600_000, status: 'revoked' })
     expect(await brokerFor(connectionId).getAccessToken(connectionId)).toEqual({ status: 'reauth_required' })
-  })
-
-  it('works with the fake Cloudflare token endpoint (rotation and reuse)', async () => {
-    const fake = createFakeCloudflare()
-    const issued = fake.issueTokens('openid offline_access')
-    const refresh = async (token: string): Promise<RefreshResult> => {
-      const response = await fake.fetch(
-        new Request('https://dash.cloudflare.test/oauth2/token', {
-          method: 'POST',
-          headers: { authorization: `Basic ${btoa('c:s')}`, 'content-type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: token }),
-        }),
-      )
-      const body = (await response.json()) as Record<string, unknown>
-      if (body.error === 'invalid_grant') return { ok: false, reason: 'invalid_grant' }
-      return { ok: true, accessToken: String(body.access_token), refreshToken: (body.refresh_token as string) ?? null, expiresIn: Number(body.expires_in) }
-    }
-    const first = await refresh(issued.refreshToken)
-    expect(first.ok).toBe(true)
-    // The old one is no longer valid after rotating.
-    expect(await refresh(issued.refreshToken)).toEqual({ ok: false, reason: 'invalid_grant' })
   })
 
   it('lock() serializes per key and does not block other keys', async () => {

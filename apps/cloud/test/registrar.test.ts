@@ -128,11 +128,12 @@ describe('search and quote', () => {
     expect(searches()).toBe(1)
   })
 
-  it('an account that is not theirs → 404 registrar.no_account (without asking Cloudflare)', async () => {
-    const { browser } = await withRegistrar()
+  it('an account that is not theirs → 404 registrar.no_account, and its Registrar is never asked', async () => {
+    const { fake, browser } = await withRegistrar()
     const response = await browser.json('GET', '/api/registrar/search?accountId=acc_foreign&q=acme')
     expect([response.status, response.body.code]).toEqual([404, 'registrar.no_account'])
     expect((await browser.json('POST', '/api/registrar/quotes', { accountId: 'acc_foreign', domain: 'a.dev', idempotencyKey: key() })).body.code).toBe('registrar.no_account')
+    expect(fake.state.calls.some((call) => call.path.includes('/registrar/'))).toBe(false)
   })
 
   it('without zones, the account comes from GET /accounts (account-settings.read)', async () => {
@@ -265,7 +266,8 @@ describe('buy', () => {
 
   it('IDOR: the purchase of another user gives 404', async () => {
     const owner = await withRegistrar()
-    const quoted = await quote(owner.browser, 'owned.dev')
+    const ownerKey = key()
+    const quoted = await quote(owner.browser, 'owned.dev', ownerKey)
     const id = quoted.body.result.id as string
     vi.unstubAllGlobals()
     const intruder = await withRegistrar()
@@ -273,6 +275,7 @@ describe('buy', () => {
       await intruder.browser.json('GET', `/api/registrar/purchases/${id}`),
       await buy(intruder.browser, id),
       // Not even reusing their idempotency key.
+      await quote(intruder.browser, 'owned.dev', ownerKey),
     ]) {
       expect([response.status, response.body.code]).toEqual([404, 'registrar.purchase_not_found'])
     }
