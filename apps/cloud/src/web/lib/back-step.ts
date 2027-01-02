@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-type StepState = { vuzonStep?: string } | null
+type StepState = { vuzonStep?: string; vuzonDepth?: number } | null
 
 /** Markers of the history entries the open steps added, oldest first (one per open step). */
 const stack: string[] = []
@@ -8,6 +8,8 @@ const stack: string[] = []
 const leaving = new Set<string>()
 let flushScheduled = false
 
+/** How many steps deep a history entry is: lower than a step's own means "back", higher "forward". */
+const depthOf = (state: unknown) => (state as StepState)?.vuzonDepth ?? 0
 const topMarker = () => (window.history.state as StepState)?.vuzonStep
 
 /**
@@ -53,6 +55,7 @@ function flushLeaving() {
  *   {@link flushLeaving}).
  * - Nested (the purchase and its confirm step): each one only reacts when history has left ITS
  *   entry, so going back from the inner step does not close the outer one.
+ * - "Forward" to the entry of a step already left undoes itself: there is no step to show there.
  * - `onBack` may return `false` when the screen cannot go back right now (purchase being sent):
  *   the entry is restored. Without that, that "back" was spent doing nothing and the next one landed
  *   on the outer screen's entry and closed it.
@@ -66,9 +69,13 @@ export function useBackStep(active: boolean, onBack: () => boolean | void): void
   useEffect(() => {
     if (!active) return undefined
     const marker = `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    let depth = 0
     let pushed = false
     let popped = false
-    const push = () => window.history.pushState({ ...(window.history.state as object | null), vuzonStep: marker }, '')
+    const push = () => {
+      depth = depthOf(window.history.state) + 1
+      window.history.pushState({ ...(window.history.state as object | null), vuzonStep: marker, vuzonDepth: depth }, '')
+    }
     const timer = window.setTimeout(() => {
       push()
       stack.push(marker)
@@ -76,6 +83,10 @@ export function useBackStep(active: boolean, onBack: () => boolean | void): void
     })
     const onPopState = (event: PopStateEvent) => {
       if (!pushed || popped || (event.state as StepState)?.vuzonStep === marker) return
+      if (depthOf(event.state) > depth) {
+        if (stack.at(-1) === marker) window.history.back()
+        return
+      }
       if (onBackRef.current() === false) {
         push()
         return
