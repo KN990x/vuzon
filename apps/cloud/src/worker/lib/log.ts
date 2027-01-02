@@ -11,7 +11,7 @@
 
 /** Fields that may be written. Adding one here is a privacy decision: think it through. */
 const FIELDS = new Set([
-  'event', // what happened: `api.error`, `cron.purge`, `quota.warning`…
+  'event', // what happened: `api.error`, `cron.purge`…
   'route', // Hono route pattern (`/api/zones/:zoneId/rules`), never the URL
   'method',
   'status',
@@ -19,12 +19,6 @@ const FIELDS = new Set([
   'errorName', // error class (`TypeError`, `CloudflareApiError`)
   'cfStatus', // HTTP status Cloudflare returned
   'cfCode', // Cloudflare error code (numeric) or from core's client (`upstream_timeout`)
-  'metric',
-  'value',
-  'limit',
-  'percent',
-  'day',
-  'count',
   'failed',
   'sessions',
   'oauthStates',

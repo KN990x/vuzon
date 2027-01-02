@@ -51,9 +51,9 @@ describe('sanitize', () => {
   })
 
   it('logEvent writes one JSON line with the level', async () => {
-    const lines = await captureConsole(async () => logEvent('warn', 'quota.warning', { metric: 'worker_requests', percent: 61, secret: 'nope' }))
+    const lines = await captureConsole(async () => logEvent('warn', 'cron.purge', { sessions: 2, quotes: 1, secret: 'nope' }))
     expect(lines).toHaveLength(1)
-    expect(JSON.parse(lines[0] ?? '')).toEqual({ level: 'warn', event: 'quota.warning', metric: 'worker_requests', percent: 61 })
+    expect(JSON.parse(lines[0] ?? '')).toEqual({ level: 'warn', event: 'cron.purge', sessions: 2, quotes: 1 })
   })
 })
 

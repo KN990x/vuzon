@@ -11,7 +11,7 @@ import { APP_URL } from './product';
  * If the app starts storing something else, asks for another permission or keeps data longer,
  * this file changes BEFORE that is deployed.
  */
-export const LEGAL_UPDATED_AT = '2026-12-22';
+export const LEGAL_UPDATED_AT = '2027-01-02';
 
 /**
  * Owner of vuzon.cc and vuzon, and data controller (GDPR art. 13: identity and contact).
@@ -161,7 +161,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
             'Cloudflare user id, sign-up and last sign-in dates, whether the account is active or suspended, domains and purchases sent to Cloudflare: until you delete your account.',
             `Usage of the daily limits: ${CLOUD.quotaWindowHours} hours, removed by the daily cleanup (so up to twice that), even if you delete your account before.`,
             'Service logs: up to 7 days, in Cloudflare Workers Logs.',
-            'Daily counters contain no personal data.',
+            'Daily totals recorded until January 2027 (such as sign-ins and requests) contain no personal data. No new ones are recorded.',
           ],
         },
         {
@@ -430,7 +430,7 @@ const documents: Record<Locale, Record<LegalDocKey, LegalDocument>> = {
             'Id de usuario de Cloudflare, fechas de alta y de último acceso, si la cuenta está activa o suspendida, dominios y compras enviadas a Cloudflare: hasta que borres tu cuenta.',
             `Uso de los límites diarios: ${CLOUD.quotaWindowHours} horas, lo borra la limpieza diaria (así que hasta el doble), aunque borres antes tu cuenta.`,
             'Registros del servicio: hasta 7 días, en Cloudflare Workers Logs.',
-            'Los contadores diarios no contienen datos personales.',
+            'Los totales diarios registrados hasta enero de 2027 (como accesos y peticiones) no contienen datos personales. Ya no se registran nuevos.',
           ],
         },
         {

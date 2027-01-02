@@ -77,7 +77,7 @@ account.post('/account/disconnect', requireSession, async (c) => {
  * deletes the user; the rest cascades (connection, chosen zones, sessions, states, purchases and their
  * audit). Does not touch Cloudflare beyond the revocation: aliases, destinations and purchased
  * domains stay in the user's account and keep working. One audit row without a user remains
- * (`account.delete`) for metrics.
+ * (`account.delete`).
  */
 account.post('/account/delete', requireSession, async (c) => {
   const body = (await c.req.json().catch(() => null)) as { confirm?: unknown } | null

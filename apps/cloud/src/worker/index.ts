@@ -10,7 +10,6 @@ import { auth } from './auth/routes'
 import { ReconnectRequiredError, UpstreamUnavailableError } from './cf/connection'
 import { APP_ASSET_ROUTES, SPA_ROUTES } from '../shared/routes'
 import { appRobots, hostKind, parseHosts, shell, site, unknownHost } from './hosts'
-import { fetchAccountUsage } from './lib/cf-analytics'
 import { cronJob } from './lib/cron'
 import { CLOUD_ERRORS, csrfAndJsonOnly, errorJson, MAX_BODY_BYTES } from './lib/http'
 import { logEvent } from './lib/log'
@@ -18,7 +17,6 @@ import { ipRateLimit } from './lib/rate-limit'
 import { securityHeaders } from './lib/security-headers'
 import { turnstileSiteKey } from './lib/turnstile'
 import { runDailyPurge, runPurchaseSweep } from './maintenance'
-import { countRequest, runDailyMetrics } from './metrics'
 import type { AppEnv } from './types'
 
 export { Broker } from './broker/connection-broker'
@@ -89,10 +87,6 @@ export default {
     const kind = hostKind(url, appHosts, parseHosts(env.SITE_HOSTS))
     if (!kind) return unknownHost()
 
-    // Request metric (Workers free quota): in memory, flushed to D1 from time to time.
-    const flush = countRequest(env.DB, Date.now(), kind === 'site')
-    if (flush) ctx.waitUntil(flush.catch(() => logEvent('warn', 'metrics.flush_failed')))
-
     if (kind === 'site') return site(request, env.ASSETS)
     const read = request.method === 'GET' || request.method === 'HEAD'
     if (read && SPA.has(url.pathname)) return shell(request, env.ASSETS, DEV_SERVER)
@@ -103,12 +97,6 @@ export default {
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil(cronJob('cron.purge', () => runDailyPurge(env.DB)))
     ctx.waitUntil(cronJob('cron.purchases', () => runPurchaseSweep(env)))
-    ctx.waitUntil(
-      cronJob('cron.metrics', async () => {
-        const summary = await runDailyMetrics(env.DB, Date.now(), (day) => fetchAccountUsage(env, day))
-        return { day: summary.day, count: summary.warnings.length }
-      }),
-    )
   },
 } satisfies ExportedHandler<AppEnv['Bindings']>
 

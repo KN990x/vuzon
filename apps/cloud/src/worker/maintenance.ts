@@ -3,7 +3,7 @@ import { cloudflareClientFor } from './cf/connection'
 import { purgeQuotaUsage } from './lib/quota'
 import { refreshPurchase, type PurchaseRow } from './registrar/purchases'
 
-// Daily cleanup (cron in wrangler.jsonc). Metrics and quota alerts live in metrics.ts.
+// Daily cleanup (cron in wrangler.jsonc).
 
 export const AUDIT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000
 export const QUOTE_RETENTION_MS = 24 * 60 * 60 * 1000

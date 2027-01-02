@@ -87,7 +87,7 @@
     // Starting a sign-in without a session writes a row to D1: its own, tighter limit per IP.
     { "name": "RL_LOGIN", "namespace_id": "3102", "simple": { "limit": 10, "period": 60 } }
   ],
-  // Daily cron (03:17 UTC): purges sessions, states and audit log, and records metrics.
+  // Daily cron (03:17 UTC): purges sessions, states and audit log.
   "triggers": { "crons": ["17 3 * * *"] },
   "env": {
     // `CLOUDFLARE_ENV=e2e` (E2E and `pnpm dev:e2e`): the same Worker against the fake Cloudflare on 127.0.0.1:3102.

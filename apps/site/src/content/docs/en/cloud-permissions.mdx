@@ -45,7 +45,7 @@ Reconnecting while you are signed in keeps the Registrar permission; signing in 
 | An activity log: which action, on which Cloudflare id or, for a purchase, which domain, with what result and when — no email addresses | Security and abuse investigation | {CLOUD.auditRetentionDays} days |
 | Domain purchases: domain, Cloudflare account id, registration and renewal price with its currency, state (and the error code if it failed) and dates. No contact or payment details | To avoid charging twice, enforce the daily limit and follow the registration | A price you ask for and never confirm: {CLOUD.quoteRetentionHours} hours. A purchase sent to Cloudflare: until you delete your account |
 | Usage of the daily limits: a hash of your Cloudflare user id, the action (new destination address or domain purchase) and when | To enforce the daily limits, even if you delete your account and sign up again | {CLOUD.quotaWindowHours} hours, removed by the daily cleanup (so up to twice that). It is the only thing that outlives deleting your account |
-| Daily counters (sign-ins, requests) with no personal data | To watch the service's free quotas | — |
+| Daily totals recorded until January 2027 (sign-ins, requests), with no personal data. No new ones are recorded | Left over from earlier monitoring of the service's free quotas | — |
 
 ## What it does not store
 
