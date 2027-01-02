@@ -657,7 +657,9 @@ export function Dashboard({
         {t('app.skipToContent')}
       </a>
       <Header
-        loading={busy.has('refresh')}
+        // Not loaded yet counts as loading: `busy` is raised by an effect, after the first paint, and
+        // until then the button could be pressed.
+        loading={!loaded || busy.has('refresh')}
         onRefresh={() => void refreshAll()}
         start={slots?.headerStart}
         accountMenuItems={slots?.accountMenuItems}
