@@ -419,7 +419,9 @@ export function BuyDomain({
               {tc('cloud.buy.confirm.renewalValue', { price: price(purchase.price.renewal, purchase.price.currency) })}
             </dd>
           </dl>
-          <Callout className="mb-5">{tc('cloud.buy.confirm.charge')}</Callout>
+          <Callout className="mb-5">
+            {tc('cloud.buy.confirm.charge')} {tc('cloud.buy.confirm.autoRenew')}
+          </Callout>
           <ApiErrorLine error={error} />
           {fix && (
             <a href={fix.href} target="_blank" rel="noreferrer" className={`${quietActionClass} mb-3 block no-underline`} data-testid="buy-dashboard-fix">
@@ -490,6 +492,12 @@ export function BuyDomain({
       return (
         <AuthShell wide>
           <StepHeader title={tc('cloud.buy.done.title', { domain: step.purchase.domain })} lead={tc('cloud.buy.done.lead')} />
+          <Callout className="mb-5">
+            {tc('cloud.buy.done.autoRenew')}{' '}
+            <a href={registrationsUrl(step.purchase.accountId)} target="_blank" rel="noreferrer" className="text-cream underline" data-testid="buy-auto-renew">
+              {tc('cloud.buy.done.autoRenewLink')}
+            </a>
+          </Callout>
           <button type="button" className={`${pillButtonClass} w-full py-2.5`} onClick={() => step.purchase.zoneId && onBought(step.purchase.zoneId)}>
             {tc('cloud.buy.done.continue', { domain: step.purchase.domain })}
           </button>

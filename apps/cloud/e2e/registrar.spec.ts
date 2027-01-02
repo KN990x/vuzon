@@ -35,6 +35,7 @@ test('full purchase: permission → search → confirm → in progress (202) →
   await expect(page.getByTestId('buy-price')).toContainText('$10.11')
   await expect(page.getByTestId('buy-price')).toContainText('$10.11 per year')
   await expect(page.getByText('charged to the card on your Cloudflare account')).toBeVisible()
+  await expect(page.getByText('with auto-renew off')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Cloudflare domain registration agreement' })).toHaveAttribute('href', 'https://www.cloudflare.com/domain-registration-agreement/')
   const buy = page.getByRole('button', { name: 'Buy for $10.11' })
   await expect(buy).toBeDisabled()
@@ -46,6 +47,7 @@ test('full purchase: permission → search → confirm → in progress (202) →
   await expect(heading(page)).toHaveText('Registering acme.dev…')
   a11y.push(...(await seriousA11yViolations(page)))
   await expect(heading(page)).toHaveText('acme.dev is yours', { timeout: 15_000 })
+  await expect(page.getByTestId('buy-auto-renew')).toHaveAttribute('href', 'https://dash.cloudflare.com/acc_0001/domains/registrations')
   a11y.push(...(await seriousA11yViolations(page)))
   await page.getByRole('button', { name: 'Set up email for acme.dev' }).click()
 
