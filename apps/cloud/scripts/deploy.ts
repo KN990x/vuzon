@@ -5,8 +5,9 @@
 //   1. Refuses unless both workflows (CI and Apps) passed on that exact commit.
 //   2. Checks the commit out in a clean worktree (no local secrets, no stale build output) and
 //      installs from the lockfile.
-//   3. Builds and checks the website, then runs the app's `check` (which builds both into one set
-//      of assets) and strips any `.dev.vars` copy from the build.
+//   3. Builds the website and checks its facts and links, then builds the app with both in one set
+//      of assets, dry-runs the deploy and strips any `.dev.vars` copy from the build. Lint, types
+//      and tests are not repeated: step 1 already requires them green on that commit.
 //   4. Records the rollback points: the D1 Time Travel bookmark and the live Worker version.
 //   5. Applies the remote D1 migrations (always backward compatible: expand, then contract).
 //   6. `wrangler deploy`, then the production smoke test.
@@ -150,10 +151,14 @@ const app = path.join(worktree, 'apps', 'cloud')
     fail('`pnpm install` failed in the worktree.')
   }
 
-  // --- 3. Check and build (the website first: the app's build merges it into the same assets)
+  // --- 3. Build and check what is built (the website first: the app's build merges it into the same assets)
 
-  if (!step('pnpm', ['run', 'check:all'], path.join(worktree, 'apps', 'site'))) fail('the website check failed: not deploying.')
-  if (!step('pnpm', ['run', 'check'], app)) fail('`check` failed: not deploying.')
+  const site = path.join(worktree, 'apps', 'site')
+  if (!step('pnpm', ['exec', 'astro', 'build'], site)) fail('the website build failed: not deploying.')
+  if (!step('pnpm', ['run', 'facts:check'], site) || !step('pnpm', ['run', 'links:check'], site)) {
+    fail('the website facts or links check failed: not deploying.')
+  }
+  if (!step('pnpm', ['run', 'worker:dry-run'], app)) fail('the app build failed: not deploying.')
   if (!step('node', ['scripts/build-guard.ts', '--strip'], app)) fail('the build guard found secrets: not deploying.')
 
   // --- 4. Rollback points
