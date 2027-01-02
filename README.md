@@ -72,7 +72,7 @@
 
 # vuzon
 
-**vuzon** manages **email aliases on your own domain** with [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/). Give every service its own address (`netflix@yourdomain.com`, `shop@yourdomain.com`), see at a glance which ones are active, and **pause or delete the one that starts getting spam** — without digging through the Cloudflare dashboard. **Your mail never passes through vuzon**: each alias is a routing rule in your own Cloudflare account.
+**vuzon** manages **email aliases on your own domain** with [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/). Give every service its own address (`netflix@yourdomain.com`, `shop@yourdomain.com`), see at a glance which ones are active, and **cut off the one that starts getting spam** — without digging through the Cloudflare dashboard. **Your mail never passes through vuzon**: each alias is a routing rule in your own Cloudflare account.
 
 There are two ways to use it:
 
@@ -87,7 +87,7 @@ The rest of this README is about the **self-hosted** panel. The hosted service h
 
 **Aliases**
 
-- **Create, pause, and delete** aliases on your domain — a pause keeps the rule but stops delivery.
+- **Create, pause, and delete** aliases on your domain — a pause keeps the rule for later. With the catch-all on, the mail of a paused or deleted alias goes there; **discard** it to cut it off.
 - **Change an alias's destination** without deleting and recreating it.
 - **Choose what happens to the mail**: forward it to a verified address, or **discard it** — handy to make an address look valid while receiving nothing.
 - **Rename** a rule and **see every rule you own**, including the ones vuzon did not create: an Email Worker route shows its script, a fan-out shows all its addresses. Editing one of those replaces its action, so the panel asks first.
@@ -286,7 +286,7 @@ Clone the repo, run tests, and build without Docker: **[CONTRIBUTING.md](CONTRIB
 
 # vuzon
 
-**vuzon** gestiona **alias de correo en tu propio dominio** con [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/). Da a cada servicio su propia dirección (`netflix@tudominio.com`, `tienda@tudominio.com`), mira de un vistazo cuáles siguen activos y **pausa o borra el que empiece a recibir spam** — sin rebuscar en el panel de Cloudflare. **Tu correo nunca pasa por vuzon**: cada alias es una regla de enrutamiento en tu propia cuenta de Cloudflare.
+**vuzon** gestiona **alias de correo en tu propio dominio** con [Cloudflare Email Routing](https://developers.cloudflare.com/email-routing/). Da a cada servicio su propia dirección (`netflix@tudominio.com`, `tienda@tudominio.com`), mira de un vistazo cuáles siguen activos y **corta el que empiece a recibir spam** — sin rebuscar en el panel de Cloudflare. **Tu correo nunca pasa por vuzon**: cada alias es una regla de enrutamiento en tu propia cuenta de Cloudflare.
 
 Hay dos formas de usarlo:
 
@@ -301,7 +301,7 @@ El resto de este README trata del panel **autoalojado**. El servicio tiene su pr
 
 **Alias**
 
-- **Crear, pausar y borrar** alias de tu dominio — pausar conserva la regla pero detiene la entrega.
+- **Crear, pausar y borrar** alias de tu dominio — pausar conserva la regla para más adelante. Con el catch-all activo, el correo de un alias pausado o borrado va a él; **descártalo** para cortarlo.
 - **Cambiar el destino de un alias** sin tener que borrarlo y volver a crearlo.
 - **Elegir qué pasa con el correo**: reenviarlo a una dirección verificada, o **descartarlo** — útil para que una dirección parezca válida sin recibir nada.
 - **Renombrar** una regla y **ver todas las que tienes**, incluidas las que no creó vuzon: una ruta a un Email Worker muestra su script, y un reenvío múltiple todas sus direcciones. Editar una de esas sustituye su acción, así que el panel pregunta antes.

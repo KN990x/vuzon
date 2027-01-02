@@ -88,6 +88,8 @@ export const es = {
   'dashboard.status.error': 'Error: {message}',
   'dashboard.status.aliasCreated': 'Alias creado',
   'dashboard.status.aliasUpdated': 'Alias actualizado',
+  'dashboard.status.aliasPausedCatchAll':
+    'Alias pausado, pero el catch-all recibe ahora su correo. Para cortarlo, cambia el alias a Descartar.',
   'dashboard.status.aliasDeleted': 'Alias eliminado',
   'dashboard.status.destUpdated': 'Destino actualizado',
   'dashboard.status.catchAllUpdated': 'Catch-all actualizado',
@@ -99,6 +101,8 @@ export const es = {
   'dashboard.confirm.deleteAliasUnknown':
     'Esta regla usa una acción que el panel no sabe leer, así que no puede mostrarte qué hace ahora mismo. '
     + '¿Eliminarla permanentemente de todas formas?',
+  'dashboard.confirm.deleteAliasCatchAll':
+    'El catch-all recibirá entonces el correo de esta dirección. Para cortarlo, conserva el alias y cámbialo a Descartar.',
   'dashboard.confirm.deleteDest':
     '¿Eliminar destino? Si hay reglas usándolo, dejarán de funcionar.',
   'dashboard.confirm.deleteDestInUse':

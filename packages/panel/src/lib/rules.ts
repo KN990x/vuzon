@@ -181,6 +181,14 @@ export function getRuleAlias(rule: Rule | null | undefined): string {
 }
 
 /**
+ * Does the catch-all take the mail an alias stops handling? Cloudflare falls through to it when
+ * the alias is paused or deleted, so neither cuts the mail off unless the catch-all discards it.
+ */
+export function catchAllTakesMail(catchAll: Rule | null): boolean {
+  return Boolean(catchAll?.enabled) && describeRuleActions(catchAll).kind !== 'drop';
+}
+
+/**
  * Alias rows for the dashboard list: usable id, no catch-all slot, optional search
  * against alias and free-form name. Does not require `name` — Cloudflare leaves it empty
  * on rules created from its own panel.

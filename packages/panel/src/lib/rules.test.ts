@@ -13,6 +13,7 @@ import {
   interpretAddDestError,
   isPanelEditableRule,
   ruleMatchesCatchAllSlot,
+  catchAllTakesMail,
 } from './rules';
 import { createTranslator } from '../i18n/locale';
 import type { Rule } from './types';
@@ -61,6 +62,17 @@ test('getSingleForwardDestination: empty or invalid input returns null', () => {
   expect(
     getSingleForwardDestination({ id: 'r', actions: [{ type: 'forward', value: ['  '] }] }),
   ).toBeNull();
+});
+
+test('catchAllTakesMail: only an enabled catch-all that does not discard', () => {
+  const catchAll = (enabled: boolean, type: string): Rule => ({
+    id: 'c', enabled, matchers: [{ type: 'all' }], actions: [{ type, value: type === 'drop' ? undefined : ['x'] }],
+  } as Rule);
+  expect(catchAllTakesMail(catchAll(true, 'forward'))).toBe(true);
+  expect(catchAllTakesMail(catchAll(true, 'worker'))).toBe(true);
+  expect(catchAllTakesMail(catchAll(true, 'drop'))).toBe(false);
+  expect(catchAllTakesMail(catchAll(false, 'forward'))).toBe(false);
+  expect(catchAllTakesMail(null)).toBe(false);
 });
 
 test('findAliasesUsingDestination: lists alias labels and catch-all', () => {

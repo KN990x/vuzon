@@ -25,9 +25,10 @@ One click **copies the address** before you create it, so it can go straight int
 ## Manage the list
 
 - **Change the destination** from the dropdown on the alias row — no deleting and recreating.
-- **Pause** it with the toggle: the rule stays, delivery stops. Un-pause and mail flows again.
+- **Pause** it with the toggle: the rule stays, but it stops handling mail until you un-pause it.
 - **Rename** it. The label is free text, up to 255 characters; clearing the field removes it.
 - **Delete** it, with a confirmation step.
+- **Cut the mail off for good** by setting the alias to discard. If your catch-all is on, Cloudflare sends it the mail of every paused or deleted alias, so pausing or deleting is not enough.
 - **Search** filters the list by address *and* by label, which is what keeps it usable once you have a few dozen.
 
 ## Rules vuzon did not create

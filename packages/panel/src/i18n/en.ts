@@ -93,6 +93,8 @@ export const en = {
   'dashboard.status.error': 'Error: {message}',
   'dashboard.status.aliasCreated': 'Alias created',
   'dashboard.status.aliasUpdated': 'Alias updated',
+  'dashboard.status.aliasPausedCatchAll':
+    'Alias paused, but the catch-all now takes its mail. To cut it off, set the alias to Discard.',
   'dashboard.status.aliasDeleted': 'Alias deleted',
   'dashboard.status.destUpdated': 'Destination updated',
   'dashboard.status.catchAllUpdated': 'Catch-all updated',
@@ -104,6 +106,8 @@ export const en = {
   'dashboard.confirm.deleteAliasUnknown':
     'This rule uses an action the panel cannot read, so it cannot show you what it currently does. '
     + 'Delete it permanently anyway?',
+  'dashboard.confirm.deleteAliasCatchAll':
+    'The catch-all will then take the mail sent to this address. To cut it off, keep the alias and set it to Discard.',
   'dashboard.confirm.deleteDest':
     'Delete this destination? Any rules using it will stop working.',
   'dashboard.confirm.deleteDestInUse':

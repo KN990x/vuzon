@@ -5,6 +5,7 @@ import type { PanelApi } from './lib/panel-api';
 import { copyTextToClipboard } from './lib/clipboard';
 import { DROP_DEST_VALUE, getDestSelectionState } from './lib/dest-selection';
 import {
+  catchAllTakesMail,
   describeRuleActions,
   filterAliasRules,
   findAliasesUsingDestination,
@@ -414,7 +415,9 @@ export function Dashboard({
         toastWhenResourceFresh(
           await refreshAll(),
           'dashboard.resource.rules',
-          t('dashboard.status.aliasUpdated'),
+          t(rule.enabled && catchAllTakesMail(catchAll)
+            ? 'dashboard.status.aliasPausedCatchAll'
+            : 'dashboard.status.aliasUpdated'),
         );
       } catch (err) {
         setErrorStatus(err);
@@ -536,11 +539,14 @@ export function Dashboard({
     const describable = describeRuleActions(
       rules.find((rule) => rule.id === id),
     ).kind !== 'unknown';
+    const question = describable
+      ? t('dashboard.confirm.deleteAlias')
+      : t('dashboard.confirm.deleteAliasUnknown');
     const ok = await askConfirm({
       title: t('confirm.deleteAlias.title'),
-      message: describable
-        ? t('dashboard.confirm.deleteAlias')
-        : t('dashboard.confirm.deleteAliasUnknown'),
+      message: catchAllTakesMail(catchAll)
+        ? `${question} ${t('dashboard.confirm.deleteAliasCatchAll')}`
+        : question,
       confirmLabel: t('confirm.delete'),
       destructive: true,
     });
