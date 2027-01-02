@@ -8,11 +8,11 @@
 //   3. Builds the website and checks its facts and links, then builds the app with both in one set
 //      of assets, dry-runs the deploy and strips any `.dev.vars` copy from the build. Lint, types
 //      and tests are not repeated: step 1 already requires them green on that commit.
-//   4. Records the rollback points: the D1 Time Travel bookmark and the live Worker version.
+//   4. Writes the rollback points (the D1 Time Travel bookmark and the live Worker version) to
+//      `<git-common-dir>/deploy/last.json`, before touching production.
 //   5. Applies the remote D1 migrations (always backward compatible: expand, then contract).
 //   6. `wrangler deploy`, then the production smoke test.
-//   7. Writes `<git-common-dir>/deploy/last.json` (before the smoke test, with its outcome after)
-//      and prints how to roll back.
+//   7. Writes the outcome to the same record and prints how to roll back.
 //
 // Usage: pnpm run deploy:worker [--force]   (--force: even if that commit is already the last deploy)
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -113,14 +113,26 @@ function d1Bookmark(cwd: string): string {
 
 // --- 1. What to deploy, and whether it may be deployed
 
-read('git', ['fetch', 'origin', 'main', '--quiet'], root)
+// With the tags: the website is built as of the newest release tag (apps/site/src/lib/release.ts).
+read('git', ['fetch', 'origin', 'main', '--tags', '--quiet'], root)
 const sha = read('git', ['rev-parse', 'origin/main'], root)
 const short = sha.slice(0, 7)
+const tag = read('git', ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', '--exclude', '*-*', sha], root)
 
-type DeployRecord = { sha?: string; date?: string; smoke?: 'pending' | 'passed' | 'failed' }
+type DeployRecord = {
+  sha?: string
+  /** Newest release tag when it was built: tagging a commit that is already live changes the website. */
+  tag?: string
+  date?: string
+  version?: string | null
+  previousVersion?: string | null
+  bookmark?: string
+  smoke?: 'pending' | 'passed' | 'failed'
+}
 const last = existsSync(recordFile) ? (JSON.parse(readFileSync(recordFile, 'utf8')) as DeployRecord) : null
 // A deploy whose smoke test failed (or never finished) is not "done": running again retries it.
-if (last?.sha === sha && (last.smoke ?? 'passed') === 'passed' && !force) {
+const unfinished = last && (last.smoke ?? 'passed') !== 'passed' ? last : null
+if (last?.sha === sha && last.tag === tag && !unfinished && !force) {
   log(`origin/main (${short}) is already deployed (${last.date}). Nothing to do (--force to repeat).`)
   process.exit(0)
 }
@@ -146,7 +158,7 @@ const app = path.join(worktree, 'apps', 'cloud')
   const databaseId = productionDatabaseId(path.join(app, 'wrangler.jsonc'))
   if (!databaseId || databaseId === PLACEHOLDER_DATABASE_ID) fail('the production D1 has no real id in wrangler.jsonc.')
 
-  log(`deploying origin/main ${short} from a clean worktree.`)
+  log(`deploying origin/main ${short} (release ${tag}) from a clean worktree.`)
   if (!step('pnpm', ['install', '--frozen-lockfile', '--prefer-offline', '--filter', '@vuzon/cloud...', '--filter', '@vuzon/site...'], worktree)) {
     fail('`pnpm install` failed in the worktree.')
   }
@@ -163,10 +175,20 @@ const app = path.join(worktree, 'apps', 'cloud')
 
   // --- 4. Rollback points
 
-  const bookmark = d1Bookmark(app)
-  const previousVersion = liveVersion(app)
+  // After an unfinished deploy, what is live now is the version that never passed its smoke test:
+  // the way back is still the one that deploy recorded.
+  const bookmark = unfinished?.bookmark ?? d1Bookmark(app)
+  const previousVersion = unfinished?.previousVersion ?? liveVersion(app)
+  if (unfinished) log(`the deploy of ${unfinished.date} did not finish: keeping its rollback points.`)
   log(`D1 bookmark before the migrations: ${bookmark}`)
-  log(`live Worker version before the deploy: ${previousVersion ?? '(unknown)'}`)
+  log(`Worker version to go back to: ${previousVersion ?? '(unknown)'}`)
+
+  const record = (smoke: DeployRecord['smoke'], version: string | null = null) => {
+    const entry: DeployRecord = { sha, tag, date: new Date().toISOString(), version, previousVersion, bookmark, smoke }
+    mkdirSync(path.dirname(recordFile), { recursive: true })
+    writeFileSync(recordFile, `${JSON.stringify(entry, null, 2)}\n`)
+  }
+  record('pending')
 
   // --- 5 and 6. Migrations, deploy, smoke test
 
@@ -177,14 +199,7 @@ const app = path.join(worktree, 'apps', 'cloud')
     fail('`wrangler deploy` failed (the migrations are applied; they are backward compatible). Rerun `pnpm run deploy:worker`.')
   }
   const version = liveVersion(app)
-
-  // Recorded before the smoke test (it says what is live and how to go back even if the smoke test
-  // dies midway), then again with its outcome.
-  const record = (smoke: DeployRecord['smoke']) => {
-    mkdirSync(path.dirname(recordFile), { recursive: true })
-    writeFileSync(recordFile, `${JSON.stringify({ sha, date: new Date().toISOString(), version, previousVersion, bookmark, smoke }, null, 2)}\n`)
-  }
-  record('pending')
+  record('pending', version)
 
   // The Worker first: migrations are backward compatible, so the previous version runs on the new
   // schema. Restoring D1 is the last resort: it throws away everything written since the bookmark.
@@ -197,10 +212,15 @@ const app = path.join(worktree, 'apps', 'cloud')
   ].join('\n')
 
   if (!step('node', ['scripts/prod-smoke.ts'], app)) {
-    record('failed')
-    fail(`the production smoke test failed after deploying ${short}. To roll back:\n${rollback}`)
+    record('failed', version)
+    fail(
+      `the production smoke test failed after deploying ${short}.\n` +
+        "  If every check says 'no response', this network may be blocking Cloudflare's IPs. Repeat it through another one:\n" +
+        '    SMOKE_IP=104.16.0.1 pnpm run deploy:worker\n' +
+        `  Otherwise, to roll back:\n${rollback}`,
+    )
   }
-  record('passed')
+  record('passed', version)
 
   log(`✅ origin/main ${short} deployed (version ${version ?? 'unknown'}). Record: ${recordFile}`)
   log(`To roll back:\n${rollback}`)
