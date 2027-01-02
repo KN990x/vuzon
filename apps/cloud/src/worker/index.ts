@@ -15,7 +15,6 @@ import { CLOUD_ERRORS, csrfAndJsonOnly, errorJson, MAX_BODY_BYTES } from './lib/
 import { logEvent } from './lib/log'
 import { ipRateLimit } from './lib/rate-limit'
 import { securityHeaders } from './lib/security-headers'
-import { turnstileSiteKey } from './lib/turnstile'
 import { runDailyPurge, runPurchaseSweep } from './maintenance'
 import type { AppEnv } from './types'
 
@@ -36,9 +35,6 @@ for (const path of ['/api/*', '/auth/*']) {
 }
 
 app.get('/healthz', (c) => c.json({ ok: true }))
-
-/** Public SPA configuration (no session): today only whether sign-in requires Turnstile. */
-app.get('/api/config', (c) => c.json({ result: { turnstileSiteKey: turnstileSiteKey(c.env) } }))
 
 app.route('/auth', auth)
 app.route('/api', account)

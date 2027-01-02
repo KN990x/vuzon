@@ -5,9 +5,8 @@ import { MAX_DESTINATIONS_PER_DAY, MAX_ZONES_PER_USER } from '../src/worker/api/
 import { MAX_BODY_BYTES } from '../src/worker/lib/http'
 import { quotaSubject } from '../src/worker/lib/quota'
 import { runDailyPurge } from '../src/worker/maintenance'
-import { TURNSTILE_VERIFY_URL } from '../src/worker/lib/turnstile'
 import type { FakeCloudflare, FakeScenario } from './fake-cloudflare/handler'
-import { APP, Browser, useFakeCloudflare } from './oauth-flow'
+import { Browser, useFakeCloudflare } from './oauth-flow'
 
 let seq = 0
 
@@ -229,82 +228,5 @@ describe('quotas in D1', () => {
     const user = await env.DB.prepare('SELECT user_id FROM user_zones WHERE zone_id = ?1 ORDER BY added_at DESC LIMIT 1').bind('zone_0001').first<{ user_id: string }>()
     const used = await env.DB.prepare('SELECT COUNT(*) AS n FROM quota_usage WHERE subject = ?1').bind(await quotaSubject(env.DB, user!.user_id)).first<{ n: number }>()
     expect(used?.n).toBe(0)
-  })
-})
-
-/** Fake siteverify: accepts `good-token` with the `login` action, solved on the app host. */
-function stubSiteverify(
-  answer: (token: string) => { success: boolean; action?: string; hostname?: string } | 'down' = (token) => ({
-    success: token === 'good-token',
-    action: 'login',
-    hostname: new URL(APP).hostname,
-  }),
-) {
-  const seen: Array<{ secret: string; response: string; remoteip: string | null }> = []
-  const original = globalThis.fetch
-  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init)
-    if (request.url !== TURNSTILE_VERIFY_URL) return original(request)
-    const form = await request.formData()
-    const token = String(form.get('response'))
-    seen.push({ secret: String(form.get('secret')), response: token, remoteip: form.get('remoteip') as string | null })
-    const result = answer(token)
-    return result === 'down' ? new Response('nope', { status: 503 }) : Response.json(result)
-  })
-  return seen
-}
-
-describe('Turnstile (behind a flag)', () => {
-  const on = { ...env, TURNSTILE_SITE_KEY: 'site-key', TURNSTILE_SECRET: 'turnstile-secret' } as unknown as Env
-
-  it('off (default): /api/config says so and login asks for nothing', async () => {
-    const browser = new Browser()
-    expect(await (await browser.fetch('/api/config')).json()).toEqual({ result: { turnstileSiteKey: null } })
-    const login = await browser.fetch('/auth/login')
-    expect(login.headers.get('location')).toMatch(/^https:\/\/dash\.cloudflare\.test\//)
-  })
-
-  it('on: without a token or with a bad one → ?auth_error=challenge; with a good one, to Cloudflare', async () => {
-    const seen = stubSiteverify()
-    const browser = new Browser(on)
-    expect(await (await browser.fetch('/api/config')).json()).toEqual({ result: { turnstileSiteKey: 'site-key' } })
-
-    expect((await browser.fetch('/auth/login')).headers.get('location')).toBe('/?auth_error=challenge')
-    expect((await browser.fetch('/auth/login?cf_turnstile=bad-token')).headers.get('location')).toBe('/?auth_error=challenge')
-    const ok = await browser.fetch('/auth/login?cf_turnstile=good-token&return_to=%2Fbuy', { headers: { 'cf-connecting-ip': '198.51.100.4' } })
-    expect(ok.headers.get('location')).toMatch(/^https:\/\/dash\.cloudflare\.test\//)
-    expect(seen.map((call) => call.response)).toEqual(['bad-token', 'good-token'])
-    expect(seen[1]).toEqual({ secret: 'turnstile-secret', response: 'good-token', remoteip: '198.51.100.4' })
-  })
-
-  it('with a session (Reconnect) no token is needed', async () => {
-    const siteverify = stubSiteverify()
-    const fake = useFakeCloudflare({ sub: `hardening-${++seq}-${crypto.randomUUID()}` })
-    const browser = new Browser()
-    await browser.login(fake)
-    const reconnect = await new Browser(on).fetch('/auth/login', { headers: { cookie: [...browser.cookies].map(([k, v]) => `${k}=${v}`).join('; ') } })
-    expect(reconnect.headers.get('location')).toMatch(/^https:\/\/dash\.cloudflare\.test\//)
-    expect(siteverify).toEqual([])
-  })
-
-  it('a token for another action is rejected', async () => {
-    stubSiteverify(() => ({ success: true, action: 'signup', hostname: new URL(APP).hostname }))
-    const response = await new Browser(on).fetch('/auth/login?cf_turnstile=good-token')
-    expect(response.headers.get('location')).toBe('/?auth_error=challenge')
-  })
-
-  it('a token solved on another hostname is rejected', async () => {
-    stubSiteverify(() => ({ success: true, action: 'login', hostname: 'elsewhere.example' }))
-    const response = await new Browser(on).fetch('/auth/login?cf_turnstile=good-token')
-    expect(response.headers.get('location')).toBe('/?auth_error=challenge')
-  })
-
-  it('fails closed: without a secret or with siteverify down, nobody gets in', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    stubSiteverify(() => 'down')
-    const noSecret = { ...env, TURNSTILE_SITE_KEY: 'site-key' } as unknown as Env
-    expect((await new Browser(noSecret).fetch('/auth/login?cf_turnstile=good-token')).headers.get('location')).toBe('/?auth_error=challenge')
-    expect((await new Browser(on).fetch('/auth/login?cf_turnstile=good-token')).headers.get('location')).toBe('/?auth_error=challenge')
-    vi.restoreAllMocks()
   })
 })

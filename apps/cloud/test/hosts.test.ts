@@ -117,7 +117,7 @@ describe('host gate', () => {
   })
 
   it('website host: no app route exists there', async () => {
-    for (const path of ['/buy', '/api/me', '/api/config', '/auth/login', '/healthz', '/sw.js', '/manifest.webmanifest', '/offline']) {
+    for (const path of ['/buy', '/api/me', '/auth/login', '/healthz', '/sw.js', '/manifest.webmanifest', '/offline']) {
       const response = await call(`https://site.test${path}`)
       expect(response.status, path).toBe(404)
       expect(await response.text()).toBe('website 404 page')

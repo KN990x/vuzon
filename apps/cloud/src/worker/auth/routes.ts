@@ -20,8 +20,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import { getTokenCrypto } from '../crypto/token-crypto'
 import { randomToken, sha256Hex } from '../lib/encoding'
 import { logEvent } from '../lib/log'
-import { clientIp, RATE_LIMITED_RETRY_AFTER_S, signInAllowed } from '../lib/rate-limit'
-import { turnstileSiteKey, verifyTurnstile } from '../lib/turnstile'
+import { RATE_LIMITED_RETRY_AFTER_S, signInAllowed } from '../lib/rate-limit'
 import { authorizeUrl, createPkce, exchangeCode, fetchSubject, parseScopes, revokeToken } from '../oauth/client'
 import { connectionOf } from '../cf/connection'
 import {
@@ -70,12 +69,10 @@ async function startAuthorization(
 }
 
 /**
- * Starts the sign-in. With Turnstile enabled (`TURNSTILE_SITE_KEY`), it first requires the SPA
- * widget's token in `?cf_turnstile=` (single use; invocation logs, which would store the URL, are
- * off).
+ * Starts the sign-in.
  *
  * With a valid session it is "Reconnect" (Reconnect screen, or re-authorizing from onboarding):
- * no Turnstile, it asks for `LOGIN_SCOPES` plus the optional scopes already granted
+ * it asks for `LOGIN_SCOPES` plus the optional scopes already granted
  * (`RECONNECT_KEEPS_SCOPES`, e.g. Registrar) so they are not lost, and the `state` stores the user:
  * the callback requires the same Cloudflare person to come back (same `sub`).
  */
@@ -85,11 +82,6 @@ auth.get('/login', async (c) => {
   if (!session && !(await signInAllowed(c))) {
     c.header('Retry-After', String(RATE_LIMITED_RETRY_AFTER_S))
     return c.redirect('/?auth_error=rate_limited', 302)
-  }
-  if (turnstileSiteKey(c.env) && !session) {
-    const outcome = await verifyTurnstile(c.env, c.req.query('cf_turnstile'), c.req.header('cf-connecting-ip') ? clientIp(c) : null, new URL(c.req.url).hostname)
-    if (outcome === 'misconfigured' || outcome === 'unavailable') logEvent('error', `turnstile.${outcome}`)
-    if (outcome !== 'ok') return fail(c, 'challenge')
   }
   const returnTo = safeReturnTo(c.req.query('return_to'))
   if (!session) return startAuthorization(c, { purpose: 'login', userId: null, scopes: LOGIN_SCOPES, returnTo })

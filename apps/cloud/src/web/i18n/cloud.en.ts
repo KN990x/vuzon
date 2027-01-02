@@ -13,7 +13,6 @@ export const cloudEn = {
   'cloud.authError.scopes': 'vuzon needs the zone, DNS and Email Routing permissions to manage your aliases. Sign in again and leave them checked.',
   'cloud.authError.failed': 'Could not complete the sign-in with Cloudflare. Try again.',
   'cloud.authError.disabled': 'This account is disabled.',
-  'cloud.authError.challenge': 'Could not confirm you’re a person. Complete the check and try again.',
   'cloud.authError.rate_limited': 'Too many sign-in attempts. Wait a minute and try again.',
   'cloud.authError.mismatch': 'You authorized a different Cloudflare account than the one connected to vuzon, so nothing changed. Use that account, or sign out first to switch accounts.',
   'cloud.notice.close': 'Dismiss',

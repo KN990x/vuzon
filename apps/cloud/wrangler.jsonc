@@ -18,7 +18,7 @@
   // Privacy (security review):
   // - own logs yes (they only go through src/worker/lib/log.ts, with an allowlist);
   // - invocation logs no: they store each request's URL, and the OAuth callback's carries
-  //   `code` and `state` (the /auth/login one, the Turnstile token);
+  //   `code` and `state`;
   // - traces no (they also carry the URL and timings of every subrequest);
   // - `redact_query_string`: in case any of the above gets turned on, URLs go without a query.
   "observability": {
@@ -54,8 +54,6 @@
   "vars": {
     "CF_API_BASE": "https://api.cloudflare.com/client/v4",
     "CF_OAUTH_BASE": "https://dash.cloudflare.com",
-    // Turnstile on sign-in: empty = off. Turning it on takes more than this value.
-    "TURNSTILE_SITE_KEY": "",
     // The host gate: comma-separated, with the port if any.
     "APP_HOSTS": "app.vuzon.cc",
     "SITE_HOSTS": "vuzon.cc"
@@ -101,7 +99,6 @@
       "vars": {
         "CF_API_BASE": "http://127.0.0.1:3102/client/v4",
         "CF_OAUTH_BASE": "http://127.0.0.1:3102",
-        "TURNSTILE_SITE_KEY": "",
         // One server, two hosts: the app on 127.0.0.1 and the website on localhost.
         "APP_HOSTS": "127.0.0.1:3101",
         "SITE_HOSTS": "localhost:3101",

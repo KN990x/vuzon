@@ -43,7 +43,7 @@ test('robots.txt allows crawling and points at the sitemap', async ({ request })
 })
 
 test('no app route exists on the website host', async ({ request }) => {
-  for (const path of ['/buy', '/api/me', '/api/config', '/auth/login', '/healthz', '/sw.js', '/manifest.webmanifest', '/offline']) {
+  for (const path of ['/buy', '/api/me', '/auth/login', '/healthz', '/sw.js', '/manifest.webmanifest', '/offline']) {
     const response = await request.get(`${SITE}${path}`, { maxRedirects: 0 })
     expect(response.status(), path).toBe(404)
     expect(response.headers()['set-cookie'], path).toBeUndefined()

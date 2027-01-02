@@ -19,8 +19,7 @@ export function shellHeaders(dev = false): Record<string, string> {
   return {
     // Strict CSP: everything from 'self', no inline scripts. `style-src 'self'` is enough because
     // React applies `style` through the CSSOM and Tailwind ships in a .css file. `frame-src
-    // https://ko-fi.com`: the panel's support dialog embeds the Ko-fi widget. Turnstile (off) would
-    // need https://challenges.cloudflare.com in `script-src` and `frame-src`. Not in dev: Vite
+    // https://ko-fi.com`: the panel's support dialog embeds the Ko-fi widget. Not in dev: Vite
     // injects inline scripts there.
     ...(dev
       ? {}

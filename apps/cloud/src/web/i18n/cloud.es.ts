@@ -13,7 +13,6 @@ export const cloudEs = {
   'cloud.authError.scopes': 'vuzon necesita los permisos de zonas, DNS y Email Routing para gestionar tus alias. Vuelve a entrar y déjalos marcados.',
   'cloud.authError.failed': 'No se pudo completar la entrada con Cloudflare. Vuelve a intentarlo.',
   'cloud.authError.disabled': 'Esta cuenta está desactivada.',
-  'cloud.authError.challenge': 'No se pudo comprobar que eres una persona. Completa la verificación y vuelve a intentarlo.',
   'cloud.authError.rate_limited': 'Demasiados intentos de entrar. Espera un minuto y vuelve a intentarlo.',
   'cloud.authError.mismatch': 'Autorizaste otra cuenta de Cloudflare distinta de la conectada a vuzon, así que no ha cambiado nada. Usa esa cuenta, o cierra sesión antes para cambiar de cuenta.',
   'cloud.notice.close': 'Cerrar',

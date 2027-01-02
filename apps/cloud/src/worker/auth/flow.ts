@@ -8,11 +8,10 @@ import type { AppEnv } from '../types'
 export const OAUTH_COOKIE = 'vuzon_oauth'
 
 /**
- * Reasons the SPA knows how to show (`auth_error`). `challenge`: Turnstile (enabled) did not pass;
- * `rate_limited`: set by `ipRateLimit` on the /auth routes; `mismatch`: reconnected with a different
+ * Reasons the SPA knows how to show (`auth_error`). `rate_limited`: set by `ipRateLimit` on the /auth routes; `mismatch`: reconnected with a different
  * Cloudflare account than the session's (accounts are never mixed: nothing changes).
  */
-export type AuthErrorReason = 'access_denied' | 'state' | 'scopes' | 'failed' | 'disabled' | 'challenge' | 'rate_limited' | 'mismatch'
+export type AuthErrorReason = 'access_denied' | 'state' | 'scopes' | 'failed' | 'disabled' | 'rate_limited' | 'mismatch'
 
 /** A row of `oauth_states`, read once by the callback. */
 export type PendingState = { id: string; purpose: string; user_id: string | null; verifier_enc: string; return_to: string | null; expires_at: number }

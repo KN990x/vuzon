@@ -42,7 +42,7 @@ export async function deleteAccount(): Promise<{ revoked: boolean }> {
 }
 
 /** `?auth_error=` reasons set by /auth/callback. */
-export const AUTH_ERRORS = ['access_denied', 'state', 'scopes', 'failed', 'disabled', 'challenge', 'rate_limited', 'mismatch'] as const
+export const AUTH_ERRORS = ['access_denied', 'state', 'scopes', 'failed', 'disabled', 'rate_limited', 'mismatch'] as const
 export type AuthError = (typeof AUTH_ERRORS)[number]
 
 /** Reads `?auth_error=` and removes it from the URL (it must not survive a reload). */
