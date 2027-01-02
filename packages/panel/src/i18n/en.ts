@@ -109,7 +109,7 @@ export const en = {
   'dashboard.confirm.deleteAliasCatchAll':
     'The catch-all will then take the mail sent to this address. To cut it off, keep the alias and set it to Discard.',
   'dashboard.confirm.deleteDest':
-    'Delete this destination? Any rules using it will stop working.',
+    'Delete this destination from your Cloudflare account? Rules that use it on any other domain will stop working.',
   'dashboard.confirm.deleteDestInUse':
     'This destination is used by: {aliases}. Remove or re-point those rules before deleting it.',
 

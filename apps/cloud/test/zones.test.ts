@@ -172,6 +172,22 @@ describe('onboarding', () => {
     expect((await browser.json('GET', '/api/zones/zone_a/addresses/addr_nope/status')).body.code).toBe('dest.not_found')
   })
 
+  it('a destination used on another domain of the account is not deleted', async () => {
+    const { browser, fake } = await signedIn({ addresses: { 'me@inbox.example': true } })
+    await browser.json('POST', '/api/zones', { zoneId: 'zone_a' })
+    await browser.json('POST', '/api/zones', { zoneId: 'zone_b' })
+    await browser.json('POST', '/api/zones/zone_b/rules', { localPart: 'shop', action: { type: 'forward', value: ['me@inbox.example'] } })
+    const [{ id }] = (await browser.json('GET', '/api/zones/zone_a/addresses')).body.result
+    const refused = await browser.json('DELETE', `/api/zones/zone_a/addresses/${id}`)
+    expect(refused.body).toMatchObject({ code: 'dest.in_use', params: { aliases: 'shop@beta.example' } })
+
+    // A domain the account cannot read any more does not block it once vuzon knows.
+    fake.state.zones.splice(1, 1)
+    expect((await browser.json('DELETE', `/api/zones/zone_a/addresses/${id}`)).body.code).toBe('dest.usage_check_failed')
+    await browser.json('GET', '/api/zones/zone_b/rules')
+    expect((await browser.json('DELETE', `/api/zones/zone_a/addresses/${id}`)).body).toEqual({ ok: true })
+  })
+
   it('broken JSON → 400 request.malformed', async () => {
     const { browser } = await signedIn()
     await browser.json('POST', '/api/zones', { zoneId: 'zone_a' })

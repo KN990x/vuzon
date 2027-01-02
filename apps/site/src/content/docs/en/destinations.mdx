@@ -23,6 +23,8 @@ The verified / pending status is always visible in the panel. Only **verified** 
 
 **A destination still in use cannot be removed.** Before deleting, vuzon scans every rule *and* the catch-all; if any of them forwards there, the panel refuses and **names the aliases** holding it. Repoint them from the dropdown on the alias row — or delete them — and try again.
 
+**Destinations belong to your whole Cloudflare account**, not to one domain: once one is deleted, Cloudflare turns off every rule that used it. At app.vuzon.cc, vuzon also checks the other domains you have added to it. Self-hosted vuzon sees a single domain, so check the others in Cloudflare first.
+
 The check fails closed, on purpose:
 
 - If the scan itself cannot be completed (Cloudflare unreachable, a partial answer), vuzon returns an error and deletes **nothing**. Retry later.

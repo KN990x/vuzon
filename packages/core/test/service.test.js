@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { CloudflareApiError } from '../src/cloudflare/client.js';
 import { createFakeCloudflare } from '../src/contract/fake-cloudflare.js';
 import { createEmailRoutingService } from '../src/email-routing/service.js';
 import { PanelRequestError } from '../src/http/panel-request-error.js';
@@ -90,6 +91,59 @@ test('service: deleteAddress never deletes when usage cannot be checked', async 
   await assert.rejects(
     serviceFor(cf).deleteAddress(address.id),
     (err) => err instanceof PanelRequestError && err.code === 'dest.usage_check_failed',
+  );
+  assert.equal(cf.state.addresses.length, 1);
+});
+
+/** A second zone of the same account, next to the fake's own: its rules list and its catch-all. */
+function withSecondZone(cf, { rules = [], catchAll = { id: 'ca', matchers: [{ type: 'all' }], actions: [{ type: 'drop' }] }, error } = {}) {
+  const mine = (path) => path.startsWith('/zones/zone_two/');
+  return {
+    otherZones: async () => [{ id: 'zone_two', name: 'beta.example' }],
+    cf: {
+      ...cf.client,
+      async fetchCloudflare(path, method, body) {
+        return mine(path) ? catchAll : cf.client.fetchCloudflare(path, method, body);
+      },
+      async fetchAllCloudflare(path) {
+        if (!mine(path)) return cf.client.fetchAllCloudflare(path);
+        if (error) throw error;
+        return rules;
+      },
+    },
+  };
+}
+const forward = (email) => [{ type: 'forward', value: [email] }];
+
+test('service: deleteAddress refuses a destination another zone of the account uses', async () => {
+  const cf = createFakeCloudflare();
+  const address = cf.addDestination('dest@example.net');
+  const alias = { id: 'r1', matchers: [{ type: 'literal', field: 'to', value: 'shop@beta.example' }], actions: forward('dest@example.net') };
+  const catchAll = { id: 'ca', matchers: [{ type: 'all' }], actions: forward('dest@example.net') };
+  for (const zone of [{ rules: [alias], catchAll }, { rules: [alias, catchAll] }]) {
+    await assert.rejects(
+      serviceFor(cf, withSecondZone(cf, zone)).deleteAddress(address.id),
+      (err) => err.code === 'dest.in_use' && err.params.aliases === 'shop@beta.example, catch-all (beta.example)',
+    );
+  }
+  assert.equal(cf.state.addresses.length, 1);
+  await serviceFor(cf, withSecondZone(cf)).deleteAddress(address.id);
+  assert.equal(cf.state.addresses.length, 0);
+});
+
+test('service: deleteAddress never deletes when another zone cannot be checked', async () => {
+  const cf = createFakeCloudflare();
+  const address = cf.addDestination('dest@example.net');
+  const denied = new CloudflareApiError('denied', { status: 403 });
+  await assert.rejects(
+    serviceFor(cf, withSecondZone(cf, { error: denied })).deleteAddress(address.id),
+    (err) => err.code === 'dest.usage_check_failed' && err.cause === denied,
+  );
+  // Not a Cloudflare answer (the host asking to reconnect the account): left as it is.
+  const reconnect = new Error('reconnect');
+  await assert.rejects(
+    serviceFor(cf, withSecondZone(cf, { error: reconnect })).deleteAddress(address.id),
+    (err) => err === reconnect,
   );
   assert.equal(cf.state.addresses.length, 1);
 });

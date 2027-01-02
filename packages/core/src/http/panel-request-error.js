@@ -11,10 +11,11 @@
 export class PanelRequestError extends Error {
   /**
    * @param {string} message English fallback text.
-   * @param {{ status?: number, code?: string, params?: Record<string, unknown> }} [opts]
+   * @param {{ status?: number, code?: string, params?: Record<string, unknown>, cause?: unknown }} [opts]
+   *   `cause` is for the host (logs, deciding what to check next); it never reaches the client.
    */
-  constructor(message, { status = 400, code = undefined, params = undefined } = {}) {
-    super(message);
+  constructor(message, { status = 400, code = undefined, params = undefined, cause = undefined } = {}) {
+    super(message, cause === undefined ? undefined : { cause });
     this.name = 'PanelRequestError';
     this.status = status;
     this.code = code;

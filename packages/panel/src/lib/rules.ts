@@ -188,6 +188,12 @@ export function catchAllTakesMail(catchAll: Rule | null): boolean {
   return Boolean(catchAll?.enabled) && describeRuleActions(catchAll).kind !== 'drop';
 }
 
+/** A few labels and how many more there are: a destination may be behind hundreds of aliases. */
+export function shortAliasList(labels: string[]): string {
+  const rest = labels.length - 5;
+  return labels.slice(0, 5).join(', ') + (rest > 0 ? ` +${rest}` : '');
+}
+
 /**
  * Alias rows for the dashboard list: usable id, no catch-all slot, optional search
  * against alias and free-form name. Does not require `name` — Cloudflare leaves it empty

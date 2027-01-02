@@ -53,8 +53,10 @@ function mayHaveReachedCloudflare(error: unknown): boolean {
   return error instanceof CloudflareApiError && error.status >= 500
 }
 
+/** Cloudflare's 403/404, also as the `cause` of an error core rewrote for the user. */
 function isNotFoundOrForbidden(error: unknown): boolean {
-  return error instanceof CloudflareApiError && (error.status === 403 || error.status === 404)
+  const upstream = error instanceof PanelRequestError ? error.cause : error
+  return upstream instanceof CloudflareApiError && (upstream.status === 403 || upstream.status === 404)
 }
 
 /**
@@ -131,6 +133,11 @@ function serviceFor(c: Context<AppEnv>) {
     accountId: zone.accountId,
     zoneId: zone.id,
     domain: zone.name,
+    // Zones the account lost access to cannot be read: including them would block every deletion.
+    otherZones: async () =>
+      (await listManagedZones(c.env.DB, c.get('userId'))).filter(
+        (other) => other.id !== zone.id && other.accountId === zone.accountId && other.status === 'active',
+      ),
     lock: zoneLock(c.env, zone.id),
   })
 }

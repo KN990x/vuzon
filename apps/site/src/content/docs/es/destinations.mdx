@@ -23,6 +23,8 @@ El estado verificada / pendiente está siempre a la vista en el panel. Solo pued
 
 **Un destino que sigue en uso no se puede eliminar.** Antes de borrar, vuzon revisa todas las reglas *y* el catch-all; si alguna reenvía ahí, el panel se niega y **nombra los alias** que lo retienen. Reapúntalos desde el desplegable de la fila del alias — o bórralos — y vuelve a intentarlo.
 
+**Los destinos son de toda tu cuenta de Cloudflare**, no de un dominio: al borrar uno, Cloudflare desactiva todas las reglas que lo usaban. En app.vuzon.cc, vuzon revisa también los demás dominios que hayas añadido. vuzon autoalojado solo ve un dominio: comprueba antes los otros en Cloudflare.
+
 La comprobación falla cerrada, a propósito:
 
 - Si la revisión no se puede completar (Cloudflare inalcanzable, una respuesta parcial), vuzon devuelve un error y **no borra nada**. Reinténtalo más tarde.

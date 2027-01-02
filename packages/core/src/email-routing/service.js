@@ -89,9 +89,12 @@ function isDiagnosableClientError(err) {
  *   accountId: string,
  *   zoneId: string,
  *   domain: string | (() => string),
+ *   otherZones?: () => Promise<Array<{ id: string, name: string }>>,
  *   lock?: <T>(key: string, run: () => Promise<T>) => Promise<T>,
  * }} options
  *   `domain` may be a function so a host reads it only where an alias is built.
+ *   `otherZones`: the other zones of the same account the host knows about. Destinations belong
+ *   to the account, so deleting one also has to look at the rules of these.
  *   `lock` serialises creates of the same alias; defaults to an in-process keyed lock.
  */
 export function createEmailRoutingService({
@@ -99,6 +102,7 @@ export function createEmailRoutingService({
   accountId,
   zoneId,
   domain,
+  otherZones = async () => [],
   lock = createKeyedLock(),
 }) {
   // Both go into request paths: an id from a bad caller (`../`, `?`) would change which
@@ -115,6 +119,31 @@ export function createEmailRoutingService({
 
   const listRawAddresses = () => fetchAllCloudflare(addressesPath());
   const listRules = () => fetchAllCloudflare(rulesPath());
+
+  /** Never delete a destination blindly when its usage cannot be verified. */
+  const usageCheckFailed = (cause = undefined) => new PanelRequestError(
+    'Could not verify whether this destination is still in use. Try again later.',
+    { status: 502, code: ERROR_CODES.DEST_USAGE_CHECK_FAILED, cause },
+  );
+
+  /** Every rule of a zone that may forward somewhere, the catch-all included. */
+  const listRulesForUsageScan = async (id) => {
+    const path = `/zones/${cloudflareResourceIdSchema.parse(id)}/email/routing/rules`;
+    const rules = await fetchAllCloudflare(path);
+    // A list that did not come back as a list means the check could not run at all —
+    // fail closed rather than treating it as "unused".
+    if (!Array.isArray(rules)) {
+      throw usageCheckFailed();
+    }
+    if (rules.some(isCatchAllRule)) {
+      return rules;
+    }
+    const catchAll = await fetchCloudflare(`${path}/catch_all`);
+    if (!isUsableCatchAllForUsageScan(catchAll)) {
+      throw usageCheckFailed();
+    }
+    return [...rules, catchAll];
+  };
 
   /**
    * Validated panel action → Cloudflare action. The address list is only fetched for a
@@ -224,32 +253,24 @@ export function createEmailRoutingService({
 
     /**
      * Refuses to delete a destination still referenced by any rule (including the
-     * catch-all). Without this, aliases stay "active" in the panel while mail silently
-     * stops delivering.
+     * catch-all) of this zone or of `otherZones`: Cloudflare deletes it from the whole
+     * account and disables every rule that used it, so mail silently stops delivering.
      * @param {unknown} rawId
      */
     async deleteAddress(rawId) {
       const addressId = cloudflareResourceIdSchema.parse(rawId);
+      const zones = [{ id: zoneId, name: '' }, ...(await otherZones())];
 
-      // All three fetches share one failure meaning — "usage could not be verified" — so
-      // they share one error.
-      const usageCheckFailed = () => new PanelRequestError(
-        'Could not verify whether this destination is still in use. Try again later.',
-        { status: 502, code: ERROR_CODES.DEST_USAGE_CHECK_FAILED },
-      );
-
-      const [addresses, rules, catchAll] = await Promise.all([
+      // Every Cloudflare failure here means the same: usage could not be verified. Anything else
+      // (the host saying the account must be reconnected) is not ours to rewrite.
+      const [addresses, rulesByZone] = await Promise.all([
         listRawAddresses(),
-        listRules(),
-        fetchCloudflare(catchAllPath()),
-      ]).catch(() => {
-        // Never delete blindly when usage cannot be verified.
-        throw usageCheckFailed();
+        Promise.all(zones.map((zone) => listRulesForUsageScan(zone.id))),
+      ]).catch((err) => {
+        throw err instanceof CloudflareApiError ? usageCheckFailed(err) : err;
       });
 
-      // A list that did not come back as a list means the check could not run at all —
-      // fail closed rather than treating it as "unused".
-      if (!Array.isArray(addresses) || !Array.isArray(rules)) {
+      if (!Array.isArray(addresses)) {
         throw usageCheckFailed();
       }
 
@@ -270,17 +291,16 @@ export function createEmailRoutingService({
         throw usageCheckFailed();
       }
 
-      const allRules = [...rules];
-      if (!isUsableCatchAllForUsageScan(catchAll)) {
-        throw usageCheckFailed();
-      }
-      if (!allRules.some((rule) => rule && typeof rule === 'object' && rule.id === catchAll.id)) {
-        allRules.push(catchAll);
-      }
-      const using = findRulesUsingDestination(allRules, address.email);
-      if (using.length > 0) {
-        const aliases = [...new Set(using.map((rule) => ruleAliasLabel(rule)))];
-        throw destinationInUseError(address.email, aliases);
+      const aliases = new Set();
+      zones.forEach((zone, index) => {
+        for (const rule of findRulesUsingDestination(rulesByZone[index], address.email)) {
+          const label = ruleAliasLabel(rule);
+          // An alias carries its domain; the catch-all of another zone needs it spelled out.
+          aliases.add(zone.name && isCatchAllRule(rule) ? `${label} (${zone.name})` : label);
+        }
+      });
+      if (aliases.size > 0) {
+        throw destinationInUseError(address.email, [...aliases]);
       }
 
       await fetchCloudflare(`${addressesPath()}/${addressId}`, 'DELETE');

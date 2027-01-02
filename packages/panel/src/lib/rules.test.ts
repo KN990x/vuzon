@@ -14,6 +14,7 @@ import {
   isPanelEditableRule,
   ruleMatchesCatchAllSlot,
   catchAllTakesMail,
+  shortAliasList,
 } from './rules';
 import { createTranslator } from '../i18n/locale';
 import type { Rule } from './types';
@@ -73,6 +74,11 @@ test('catchAllTakesMail: only an enabled catch-all that does not discard', () =>
   expect(catchAllTakesMail(catchAll(true, 'drop'))).toBe(false);
   expect(catchAllTakesMail(catchAll(false, 'forward'))).toBe(false);
   expect(catchAllTakesMail(null)).toBe(false);
+});
+
+test('shortAliasList: names five and counts the rest', () => {
+  expect(shortAliasList(['a', 'b'])).toBe('a, b');
+  expect(shortAliasList(['a', 'b', 'c', 'd', 'e', 'f', 'g'])).toBe('a, b, c, d, e +2');
 });
 
 test('findAliasesUsingDestination: lists alias labels and catch-all', () => {

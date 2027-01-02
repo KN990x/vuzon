@@ -104,7 +104,7 @@ export const es = {
   'dashboard.confirm.deleteAliasCatchAll':
     'El catch-all recibirá entonces el correo de esta dirección. Para cortarlo, conserva el alias y cámbialo a Descartar.',
   'dashboard.confirm.deleteDest':
-    '¿Eliminar destino? Si hay reglas usándolo, dejarán de funcionar.',
+    '¿Eliminar este destino de tu cuenta de Cloudflare? Las reglas que lo usen en cualquier otro dominio dejarán de funcionar.',
   'dashboard.confirm.deleteDestInUse':
     'Este destino lo usan: {aliases}. Quita o cambia esas reglas antes de eliminarlo.',
 

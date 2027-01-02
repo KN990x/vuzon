@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import type { ReactNode, Ref } from 'react';
-import { UnauthorizedError } from './lib/api';
+import { ApiError, UnauthorizedError } from './lib/api';
 import type { PanelApi } from './lib/panel-api';
 import { copyTextToClipboard } from './lib/clipboard';
 import { DROP_DEST_VALUE, getDestSelectionState } from './lib/dest-selection';
@@ -12,6 +12,7 @@ import {
   generateRandomLocalPart,
   getSingleForwardDestination,
   interpretAddDestError,
+  shortAliasList,
 } from './lib/rules';
 import { replacesForeignAction } from './lib/rule-patch';
 import { isVerifiedStatus } from './lib/verification';
@@ -583,15 +584,16 @@ export function Dashboard({
       ? findAliasesUsingDestination(i18n, rules, dest.email, catchAll)
       : [];
 
+    // Not a question. The server refuses this outright (`dest.in_use`, and there is no
+    // force flag), so offering a confirm button was a dead end: it fired a DELETE that
+    // always came back 400 into a generic error toast.
+    const explainInUse = (aliases: string) => askConfirm({
+      title: t('confirm.deleteDestInUse.title'),
+      message: t('dashboard.confirm.deleteDestInUse', { aliases }),
+      informational: true,
+    });
     if (aliasesInUse.length > 0) {
-      // Not a question. The server refuses this outright (`dest.in_use`, and there is no
-      // force flag), so offering a confirm button was a dead end: it fired a DELETE that
-      // always came back 400 into a generic error toast.
-      await askConfirm({
-        title: t('confirm.deleteDestInUse.title'),
-        message: t('dashboard.confirm.deleteDestInUse', { aliases: aliasesInUse.join(', ') }),
-        informational: true,
-      });
+      await explainInUse(shortAliasList(aliasesInUse));
       return;
     }
 
@@ -614,6 +616,11 @@ export function Dashboard({
           t('dashboard.status.destDeleted'),
         );
       } catch (err) {
+        // Used on another domain of the account: only the server knows.
+        if (err instanceof ApiError && err.code === 'dest.in_use') {
+          void explainInUse(String(err.params?.aliases ?? ''));
+          return;
+        }
         setErrorStatus(err);
       }
     });

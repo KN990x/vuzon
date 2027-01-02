@@ -116,13 +116,17 @@ export function findRulesUsingDestination(rules, destEmail) {
   return list.filter((rule) => ruleForwardsTo(rule, target));
 }
 
+/** A destination may be behind hundreds of aliases: name a few and count the rest. */
+const MAX_NAMED_ALIASES = 5;
+
 /**
  * @param {string} destEmail
  * @param {string[]} aliasLabels
  * @returns {PanelRequestError}
  */
 export function destinationInUseError(destEmail, aliasLabels) {
-  const aliases = aliasLabels.join(', ');
+  const rest = aliasLabels.length - MAX_NAMED_ALIASES;
+  const aliases = aliasLabels.slice(0, MAX_NAMED_ALIASES).join(', ') + (rest > 0 ? ` +${rest}` : '');
   return new PanelRequestError(
     `Cannot delete ${destEmail}: it is still used by ${aliases}. `
       + 'Remove or re-point those rules first.',

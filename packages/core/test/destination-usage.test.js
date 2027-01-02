@@ -101,3 +101,9 @@ test('destinationInUseError: joins aliases into a string param', () => {
   assert.equal(err.params.aliases, 'a@example.com, catch-all');
   assert.match(err.message, /dest@example.com/);
 });
+
+test('destinationInUseError: names five aliases and counts the rest', () => {
+  const labels = Array.from({ length: 200 }, (_, index) => `a${index}@example.com`);
+  const { aliases } = destinationInUseError('dest@example.com', labels).params;
+  assert.equal(aliases, 'a0@example.com, a1@example.com, a2@example.com, a3@example.com, a4@example.com +195');
+});
