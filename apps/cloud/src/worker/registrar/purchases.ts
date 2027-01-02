@@ -8,13 +8,15 @@
 //   UPDATE before calling Cloudflare, so two clicks (or two tabs) do not buy twice.
 // - If the outcome is unknown (timeout, 5xx, network, token dropped midway), the row stays in
 //   `unknown` and Cloudflare is asked for the status; the registration is never requested again.
-// - A 4xx from Cloudflare is a clear answer (not registered): `failed` with its code.
+// - A 4xx from Cloudflare is a clear answer (not registered): `failed` with its code. So is any error
+//   before the registration was requested. A `failed` purchase gives its quota back.
 import { CloudflareApiError } from '@vuzon/core/cloudflare'
 import { ERROR_CODES, PanelRequestError } from '@vuzon/core/http'
 import { createRegistrarService, PURCHASE_STATES, registrarError } from '@vuzon/core/registrar'
 
 import { audit } from '../auth/audit'
-import { quotaSubject, releaseQuota, reserveQuota } from '../lib/quota'
+import { CLOUD_ERRORS } from '../lib/http'
+import { quotaSubject, releaseQuota, releaseQuotaAt, reserveQuota } from '../lib/quota'
 import { upsertUserZone } from '../lib/user-zones'
 import type { CloudflareClient } from '../cf/connection'
 import { ReconnectRequiredError } from '../cf/connection'
@@ -51,7 +53,7 @@ export type PurchaseView = {
 }
 
 /**
- * Purchases submitted to Cloudflare per person in 24 h (`quoted` ones don't count). Counted in
+ * Purchases submitted to Cloudflare per person in 24 h (`quoted` and `failed` ones don't count). Counted in
  * `quota_usage` by the Cloudflare `sub` (`lib/quota.ts`): deleting the account does not reset it.
  */
 const DAILY_PURCHASE_LIMIT = 3
@@ -69,6 +71,8 @@ export const PURCHASE_ERRORS = {
   DAILY_LIMIT: 'registrar.daily_limit',
   AGREEMENT_UNCONFIRMED: 'registrar.agreement_unconfirmed',
   NO_ACCOUNT: 'registrar.no_account',
+  /** On a `pending` purchase: it waits for the user to do something in Cloudflare. */
+  ACTION_REQUIRED: 'registrar.action_required',
 } as const
 
 export function toView(row: PurchaseRow): PurchaseView {
@@ -134,13 +138,20 @@ async function setState(db: D1Database, id: string, state: PurchaseState, extra:
   // @change Guarded on the current state: an unguarded UPDATE let a stale poll turn `succeeded` back into `pending`.
   const result = await db
     .prepare(
-      `UPDATE domain_purchases SET state = ?2, error_code = COALESCE(?3, error_code), zone_id = COALESCE(?4, zone_id),
+      `UPDATE domain_purchases SET state = ?2, error_code = ?3, zone_id = COALESCE(?4, zone_id),
          completed_at = CASE WHEN ?5 = 1 THEN COALESCE(completed_at, ?6) ELSE completed_at END, updated_at = ?6
        WHERE id = ?1 AND (?2 = 'succeeded' OR state NOT IN ('succeeded', 'failed'))`,
     )
     .bind(id, state, extra.errorCode ?? null, extra.zoneId ?? null, final ? 1 : 0, now)
     .run()
   return (result.meta.changes ?? 0) > 0
+}
+
+/** Marks a purchase as `failed` and, if it was this call that did it, gives its quota back. */
+async function failPurchase(db: D1Database, row: PurchaseRow, submittedAt: number | null, errorCode: string): Promise<void> {
+  if (!(await setState(db, row.id, 'failed', { errorCode })) || submittedAt === null) return
+  // The reservation and `submitted_at` carry the same timestamp (see `submitPurchase`).
+  await releaseQuotaAt(db, { subject: await quotaSubject(db, row.user_id), action: 'registrar.register', createdAt: submittedAt })
 }
 
 /**
@@ -197,12 +208,14 @@ export async function submitPurchase(env: Env, cf: CloudflareClient, row: Purcha
   if (row.state !== 'quoted') return row
 
   // Quota: reserved atomically (two concurrent purchases can't both get past the limit) and
-  // released if the row never gets submitted to Cloudflare.
+  // released if the purchase fails.
+  const now = Date.now()
   const reservation = await reserveQuota(db, {
     subject: await quotaSubject(db, row.user_id),
     action: 'registrar.register',
     limit: DAILY_PURCHASE_LIMIT,
     windowMs: DAY_MS,
+    now,
   })
   if (reservation === null) {
     throw new PanelRequestError('Daily purchase limit reached', { status: 429, code: PURCHASE_ERRORS.DAILY_LIMIT, params: { limit: DAILY_PURCHASE_LIMIT } })
@@ -210,7 +223,6 @@ export async function submitPurchase(env: Env, cf: CloudflareClient, row: Purcha
 
   // The only step that "spends" the row: only one of two concurrent attempts succeeds. The unique
   // index on in-flight purchases for the same domain and account stops a second, different row.
-  const now = Date.now()
   let claimed: number
   try {
     const result = await db
@@ -229,9 +241,18 @@ export async function submitPurchase(env: Env, cf: CloudflareClient, row: Purcha
   }
 
   const expectedPrice = { currency: row.currency, amount: row.registration_amount }
+  // Core checks the price again first: until the registration itself goes out, nothing can have been bought.
+  let requested = false
+  const tracked: CloudflareClient = {
+    ...cf,
+    fetchCloudflareResponse: (...args) => {
+      requested = true
+      return cf.fetchCloudflareResponse(...args)
+    },
+  }
   let outcome: { state: string }
   try {
-    outcome = await registrarFor(cf, row.account_id).register({ domain: row.domain, expectedPrice })
+    outcome = await registrarFor(tracked, row.account_id).register({ domain: row.domain, expectedPrice })
   } catch (error) {
     if (error instanceof PanelRequestError) {
       // Cloudflare already has a registration in progress for this domain: it may be this one. Ask.
@@ -239,18 +260,20 @@ export async function submitPurchase(env: Env, cf: CloudflareClient, row: Purcha
         await setState(db, row.id, 'unknown')
       } else {
         // Clear answer before or during registration (price changed, no payment method…): not bought.
-        await setState(db, row.id, 'failed', { errorCode: error.code ?? ERROR_CODES.REGISTRAR_FAILED })
+        await failPurchase(db, row, now, error.code ?? ERROR_CODES.REGISTRAR_FAILED)
       }
       await audit(db, { userId: row.user_id, action: 'registrar.register', target: row.domain, outcome: 'error' })
       throw error
     }
     if (error instanceof CloudflareApiError && error.status >= 400 && error.status < 500) {
-      await setState(db, row.id, 'failed', { errorCode: ERROR_CODES.REGISTRAR_FAILED })
+      await failPurchase(db, row, now, ERROR_CODES.REGISTRAR_FAILED)
       await audit(db, { userId: row.user_id, action: 'registrar.register', target: row.domain, outcome: 'error' })
       throw registrarError(ERROR_CODES.REGISTRAR_FAILED, { domain: row.domain })
     }
-    // Timeout, 5xx, network or token dropped midway: unknown. Never retried: we ask instead.
-    await setState(db, row.id, 'unknown')
+    // Timeout, 5xx, network or token dropped midway: unknown if the registration went out. Never
+    // retried: we ask instead.
+    if (requested) await setState(db, row.id, 'unknown')
+    else await failPurchase(db, row, now, CLOUD_ERRORS.UPSTREAM_UNAVAILABLE)
     await audit(db, { userId: row.user_id, action: 'registrar.register', target: row.domain, outcome: 'error' })
     if (error instanceof ReconnectRequiredError) throw error
     return (await getPurchase(db, row.user_id, row.id)) ?? row
@@ -262,6 +285,7 @@ export async function submitPurchase(env: Env, cf: CloudflareClient, row: Purcha
     return finishPurchase(env, cf, (await getPurchase(db, row.user_id, row.id)) ?? row)
   }
   if (outcome.state === PURCHASE_STATES.UNKNOWN) await setState(db, row.id, 'unknown')
+  if (outcome.state === PURCHASE_STATES.ACTION_REQUIRED) await setState(db, row.id, 'pending', { errorCode: PURCHASE_ERRORS.ACTION_REQUIRED })
   return (await getPurchase(db, row.user_id, row.id)) ?? row
 }
 
@@ -297,8 +321,9 @@ export async function refreshPurchase(env: Env, cf: CloudflareClient, row: Purch
   if (row.state !== 'pending' && row.state !== 'unknown') return row
 
   let state: string
+  let errorCode: string | null
   try {
-    state = (await registrarFor(cf, row.account_id).registrationStatus(row.domain)).state
+    ;({ state, errorCode } = await registrarFor(cf, row.account_id).registrationStatus(row.domain))
   } catch (error) {
     if (!(error instanceof RegistrationNotFound)) throw error
     if (now - (row.submitted_at ?? row.created_at) < NOT_FOUND_GRACE_MS) return row
@@ -307,7 +332,7 @@ export async function refreshPurchase(env: Env, cf: CloudflareClient, row: Purch
       await setState(env.DB, row.id, 'succeeded')
       return finishPurchase(env, cf, (await getPurchase(env.DB, row.user_id, row.id)) ?? row)
     }
-    await setState(env.DB, row.id, 'failed', { errorCode: ERROR_CODES.REGISTRAR_FAILED })
+    await failPurchase(env.DB, row, row.submitted_at, ERROR_CODES.REGISTRAR_FAILED)
     return (await getPurchase(env.DB, row.user_id, row.id)) ?? row
   }
 
@@ -316,8 +341,10 @@ export async function refreshPurchase(env: Env, cf: CloudflareClient, row: Purch
     return finishPurchase(env, cf, (await getPurchase(env.DB, row.user_id, row.id)) ?? row)
   }
   if (state === PURCHASE_STATES.FAILED) {
-    await setState(env.DB, row.id, 'failed', { errorCode: ERROR_CODES.REGISTRAR_FAILED })
-  } else if (state === PURCHASE_STATES.IN_PROGRESS && row.state === 'unknown') {
+    await failPurchase(env.DB, row, row.submitted_at, errorCode ?? ERROR_CODES.REGISTRAR_FAILED)
+  } else if (state === PURCHASE_STATES.ACTION_REQUIRED) {
+    await setState(env.DB, row.id, 'pending', { errorCode: PURCHASE_ERRORS.ACTION_REQUIRED })
+  } else if (state === PURCHASE_STATES.IN_PROGRESS && (row.state === 'unknown' || row.error_code)) {
     await setState(env.DB, row.id, 'pending')
   }
   return (await getPurchase(env.DB, row.user_id, row.id)) ?? row

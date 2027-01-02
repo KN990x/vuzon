@@ -45,11 +45,11 @@ If one is missing, Cloudflare refuses the purchase and **nothing is charged**. v
 4. **Confirm.** The confirmation says the domain is registered for one year with auto-renew off, and charged to the card on your Cloudflare account, not by vuzon, and asks you to accept Cloudflare's domain registration agreement.
 5. vuzon **checks the price again** right before buying. If it changed in the meantime, nothing is charged and you see the new price to confirm again.
 
-Registration usually takes a minute or two, sometimes longer. You can close the page: vuzon follows it and finishes on its own. It never retries a purchase: if Cloudflare does not answer in time, vuzon asks Cloudflare for the registration status instead of buying twice.
+Registration usually takes a minute or two, sometimes longer. You can close the page: vuzon follows it and finishes on its own. It never retries a purchase: if Cloudflare does not answer in time, vuzon asks Cloudflare for the registration status instead of buying twice. If Cloudflare needs something from you to finish, vuzon says so and links to the domain in its dashboard.
 
 ## Limits
 
-- **{CLOUD.purchaseLimit} purchases in any {CLOUD.purchaseWindowHours} hours** per user, as a safety limit. Every purchase sent to Cloudflare counts, even one that fails; checking prices does not.
+- **{CLOUD.purchaseLimit} purchases in any {CLOUD.purchaseWindowHours} hours** per user, as a safety limit. Purchases that fail do not count, and neither does checking prices.
 - **Premium domains**: their price is not the standard one, so vuzon does not offer them.
 - **Some extensions**: Cloudflare's API does not register every TLD. vuzon says so when it happens; you can still try in the Cloudflare dashboard.
 

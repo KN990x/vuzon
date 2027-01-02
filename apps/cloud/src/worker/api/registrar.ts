@@ -15,7 +15,7 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 
 import { cloudflareClientFor, connectionOf, ReconnectRequiredError } from '../cf/connection'
-import { CLOUD_ERRORS, readJsonObject, requireSession } from '../lib/http'
+import { readJsonObject, requireSession } from '../lib/http'
 import { ACCOUNTS_SCOPE, REGISTRAR_SCOPE } from '../oauth/config'
 import {
   getPurchase,
@@ -65,16 +65,17 @@ async function accountsFor(c: Context<AppEnv>, scopes: string[]): Promise<Accoun
     const previous = found.get(id)
     found.set(id, { id, name: typeof name === 'string' && name ? name : (previous?.name ?? null) })
   }
-  const zones = (await cf.fetchAllCloudflare('/zones')) as CloudflareZone[]
+  const [zones, accounts] = (await Promise.all([
+    cf.fetchAllCloudflare('/zones'),
+    scopes.includes(ACCOUNTS_SCOPE)
+      ? cf.fetchAllCloudflare('/accounts').catch((error: unknown) => {
+          if (error instanceof ReconnectRequiredError) throw error
+          return []
+        })
+      : [],
+  ])) as [CloudflareZone[], CloudflareAccount[]]
   for (const zone of zones) add(zone?.account?.id, zone?.account?.name)
-  if (scopes.includes(ACCOUNTS_SCOPE)) {
-    try {
-      const accounts = (await cf.fetchAllCloudflare('/accounts')) as CloudflareAccount[]
-      for (const account of accounts) add(account?.id, account?.name)
-    } catch (error) {
-      if (error instanceof ReconnectRequiredError) throw error
-    }
-  }
+  for (const account of accounts) add(account?.id, account?.name)
   return [...found.values()].toSorted((a, b) => (a.name ?? a.id).localeCompare(b.name ?? b.id))
 }
 
@@ -98,7 +99,7 @@ registrar.get('/registrar/search', requireSession, async (c) => {
   const scopes = await requireRegistrar(c)
   const userId = c.get('userId')
   if (c.env.RL_USER && !(await c.env.RL_USER.limit({ key: `registrar-search:${userId}` })).success) {
-    throw new PanelRequestError('Too many searches, wait a moment', { status: 429, code: CLOUD_ERRORS.SEARCH_RATE_LIMITED })
+    throw new PanelRequestError('Too many searches, wait a moment', { status: 429, code: ERROR_CODES.RATE_LIMIT_API })
   }
   const { q } = domainSearchInputSchema.parse({ q: c.req.query('q') })
   // @change The cache is read before `ownAccount`, which lists the user's zones in Cloudflare: a hit

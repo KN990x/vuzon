@@ -4,6 +4,7 @@ import { CloudflareApiError } from '../src/cloudflare/client.js';
 import { PanelRequestError } from '../src/http/panel-request-error.js';
 import {
   createRegistrarService,
+  failedRegistrationCode,
   mapRegistrarError,
   normalizePrice,
   normalizePricing,
@@ -34,6 +35,8 @@ test('registrar: purchase states map to a closed set, unknown is never success',
   assert.equal(normalizePurchaseState('Completed'), 'succeeded');
   assert.equal(normalizePurchaseState('in-progress'), 'in_progress');
   assert.equal(normalizePurchaseState('FAILED'), 'failed');
+  assert.equal(normalizePurchaseState('blocked'), 'in_progress', 'held up by a third party: keep waiting');
+  assert.equal(normalizePurchaseState('action_required'), 'action_required');
   assert.equal(normalizePurchaseState('something_new'), 'unknown');
   assert.equal(normalizePurchaseState(undefined), 'unknown');
 });
@@ -61,6 +64,7 @@ test('registrar: Cloudflare errors map to codes without their text', () => {
     [cfError(400, 'You must accept the registration agreement'), 'registrar.agreement_required'],
     [cfError(409, 'Registration already in progress'), 'registrar.in_progress'],
     [cfError(400, 'Domain is not available'), 'registrar.unavailable'],
+    [cfError(400, 'Domain is already registered'), 'registrar.unavailable'],
   ];
   for (const [err, code] of cases) {
     const mapped = mapRegistrarError(err);
@@ -68,10 +72,17 @@ test('registrar: Cloudflare errors map to codes without their text', () => {
     assert.equal(mapped.code, code);
     assert.ok(!mapped.message.includes(err.message));
   }
-  const unknown = cfError(400, 'zzz');
+  const unknown = cfError(400, 'Something went wrong, contact support');
   assert.equal(mapRegistrarError(unknown), unknown, 'unrecognised stays a Cloudflare error');
   const upstream = cfError(500, 'payment backend down');
   assert.equal(mapRegistrarError(upstream), upstream, '5xx is never read as a payment problem');
+});
+
+test('registrar: why an accepted registration failed afterwards', () => {
+  assert.equal(failedRegistrationCode({ code: 'payment_failed', message: 'zzz' }), 'registrar.payment_failed');
+  assert.equal(failedRegistrationCode({ code: 1, message: 'The domain is already registered' }), 'registrar.unavailable');
+  assert.equal(failedRegistrationCode({ message: 'Another registration is in progress' }), 'registrar.failed', 'it is over');
+  assert.equal(failedRegistrationCode(null), 'registrar.failed');
 });
 
 function registrarStub({ check, registration = { status: 202, result: { state: 'pending' } }, status } = {}) {
@@ -115,6 +126,11 @@ test('registrar: search and check return offers with exact prices', async () => 
   await assert.rejects(registrar.check({ domains: Array.from({ length: 21 }, (_, i) => `d${i}.example`) }), { name: 'ZodError' });
 });
 
+test('registrar: a domain list Cloudflare returns malformed is its error, not the user\'s', async () => {
+  const registrar = createRegistrarService({ cf: registrarStub({ check: { domains: [{ name: 1 }] } }), accountId: 'acct' });
+  await assert.rejects(registrar.check({ domains: ['shop.example'] }), (err) => err instanceof CloudflareApiError && err.status === 502);
+});
+
 test('registrar: register re-checks price, asks for an async answer, reports 201/202', async () => {
   const cf = registrarStub();
   const registrar = createRegistrarService({ cf, accountId: 'acct' });
@@ -149,8 +165,15 @@ test('registrar: register refuses a changed price, premium and unavailable domai
 });
 
 test('registrar: registrationStatus normalises the state', async () => {
-  const registrar = createRegistrarService({ cf: registrarStub({ status: { state: 'failed' } }), accountId: 'acct' });
-  assert.deepEqual(await registrar.registrationStatus('Shop.Example'), { domain: 'shop.example', state: 'failed' });
+  const statusOf = (status) => createRegistrarService({ cf: registrarStub({ status }), accountId: 'acct' }).registrationStatus('Shop.Example');
+  assert.deepEqual(await statusOf({ state: 'failed' }), { domain: 'shop.example', state: 'failed', errorCode: 'registrar.failed' });
+  assert.deepEqual(
+    await statusOf({ state: 'failed', error: { code: 'payment_failed', message: 'Card declined' } }),
+    { domain: 'shop.example', state: 'failed', errorCode: 'registrar.payment_failed' },
+  );
+  // An odd `error` does not hide the state.
+  assert.deepEqual(await statusOf({ state: 'succeeded', error: 'none' }), { domain: 'shop.example', state: 'succeeded', errorCode: null });
+  const registrar = createRegistrarService({ cf: registrarStub(), accountId: 'acct' });
   await assert.rejects(registrar.registrationStatus('../x'), { name: 'ZodError' });
 });
 

@@ -19,8 +19,6 @@ export const CLOUD_ERRORS = {
   ZONE_LIMIT: 'zone.limit_reached',
   /** Quota of new destinations per user per day (`MAX_DESTINATIONS_PER_DAY`). */
   ADDRESS_DAILY_LIMIT: 'address.daily_limit',
-  /** Domain searches per user (`RL_USER`, `registrar-search:` key). */
-  SEARCH_RATE_LIMITED: 'request.rate_limited',
   /** `POST /api/account/delete` without `{ confirm: true }`. */
   DELETE_UNCONFIRMED: 'account.delete_unconfirmed',
   /** No route here (JSON 404 of the app host's API). */

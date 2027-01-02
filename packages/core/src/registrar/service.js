@@ -1,6 +1,12 @@
+import { CloudflareApiError } from '../cloudflare/client.js';
 import { cloudflareResourceIdSchema } from '../cloudflare/schemas.js';
 import { ERROR_CODES } from '../http/error-codes.js';
-import { mapRegistrarError, registrarError, unregistrableReasonCode } from './errors.js';
+import {
+  failedRegistrationCode,
+  mapRegistrarError,
+  registrarError,
+  unregistrableReasonCode,
+} from './errors.js';
 import { normalizePricing, samePrice } from './pricing.js';
 import {
   cloudflareDomainListSchema,
@@ -27,6 +33,39 @@ function toDomainOffer(item) {
     reasonCode,
     tier: item.tier ?? null,
     pricing,
+  };
+}
+
+/**
+ * Offers of a `domain-check` or `domain-search` answer, or 502 when it does not have the expected
+ * shape: that is Cloudflare's doing, not something wrong with what the user typed.
+ * @param {unknown} result
+ */
+function parseDomainOffers(result) {
+  const parsed = cloudflareDomainListSchema.safeParse(result);
+  if (!parsed.success) {
+    throw new CloudflareApiError('Cloudflare returned a domain list with an unexpected shape', {
+      status: 502,
+      code: 'invalid_registrar_shape',
+      retryable: false,
+    });
+  }
+  return parsed.data.map(toDomainOffer);
+}
+
+/**
+ * State of a registration as Cloudflare reports it and, when it failed, why.
+ * @param {unknown} result
+ * @returns {{ state: ReturnType<typeof normalizePurchaseState>, errorCode: string | null }}
+ */
+function parseRegistration(result) {
+  const parsed = cloudflareRegistrationSchema.safeParse(result ?? {});
+  const state = parsed.success
+    ? normalizePurchaseState(parsed.data.state ?? parsed.data.status)
+    : PURCHASE_STATES.UNKNOWN;
+  return {
+    state,
+    errorCode: state === PURCHASE_STATES.FAILED ? failedRegistrationCode(parsed.data?.error) : null,
   };
 }
 
@@ -71,7 +110,7 @@ export function createRegistrarService({ cf, accountId }) {
   async function check(input) {
     const { domains } = domainCheckInputSchema.parse(input);
     const result = await registrarCall(cf.fetchCloudflare(`${base}/domain-check`, 'POST', { domains }));
-    return cloudflareDomainListSchema.parse(result).map(toDomainOffer);
+    return parseDomainOffers(result);
   }
 
   return {
@@ -80,7 +119,7 @@ export function createRegistrarService({ cf, accountId }) {
       const { q, limit } = domainSearchInputSchema.parse(input);
       const query = new URLSearchParams({ q, ...(limit ? { limit: String(limit) } : {}) });
       const result = await registrarCall(cf.fetchCloudflare(`${base}/domain-search?${query}`));
-      return cloudflareDomainListSchema.parse(result).map(toDomainOffer);
+      return parseDomainOffers(result);
     },
 
     /** `POST …/domain-check`: up to 20 exact names. */
@@ -117,40 +156,31 @@ export function createRegistrarService({ cf, accountId }) {
         { domain_name: domain },
         { headers: { Prefer: 'respond-async' } },
       ));
-      const registration = cloudflareRegistrationSchema.safeParse(result ?? {});
-      const reported = registration.success
-        ? normalizePurchaseState(registration.data.state ?? registration.data.status)
-        : PURCHASE_STATES.UNKNOWN;
+      const { state: reported, errorCode } = parseRegistration(result);
       // 201 is Cloudflare saying it finished; 202 (or anything else 2xx) that it is running.
       const httpStatus = status === 201 ? 201 : 202;
       const state = reported !== PURCHASE_STATES.UNKNOWN
         ? reported
         : httpStatus === 201 ? PURCHASE_STATES.SUCCEEDED : PURCHASE_STATES.IN_PROGRESS;
-      if (state === PURCHASE_STATES.FAILED) {
-        throw registrarError(ERROR_CODES.REGISTRAR_FAILED, { domain });
+      if (errorCode) {
+        throw registrarError(errorCode, { domain });
       }
       return { domain, state, httpStatus };
     },
 
     /**
      * `GET …/registrations/{domain}/registration-status`, normalised. A failed purchase
-     * is a state here, not an error: polling it is a successful read.
+     * is a state here, not an error: polling it is a successful read. `errorCode` says why.
      *
      * @param {unknown} rawDomain
-     * @returns {Promise<{ domain: string, state: string }>}
+     * @returns {Promise<{ domain: string, state: string, errorCode: string | null }>}
      */
     async registrationStatus(rawDomain) {
       const domain = domainNameSchema.parse(rawDomain);
       const result = await registrarCall(
         cf.fetchCloudflare(`${base}/registrations/${encodeURIComponent(domain)}/registration-status`),
       );
-      const parsed = cloudflareRegistrationSchema.safeParse(result ?? {});
-      return {
-        domain,
-        state: parsed.success
-          ? normalizePurchaseState(parsed.data.state ?? parsed.data.status)
-          : PURCHASE_STATES.UNKNOWN,
-      };
+      return { domain, ...parseRegistration(result) };
     },
   };
 }

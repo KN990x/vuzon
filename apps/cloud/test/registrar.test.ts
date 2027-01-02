@@ -194,6 +194,27 @@ describe('buy', () => {
     expect((await browser.json('GET', `/api/registrar/purchases/${quoted.body.result.id}`)).body.result).toMatchObject({ state: 'failed', errorCode: 'registrar.failed' })
   })
 
+  it('an async purchase that fails says why, without the text of Cloudflare', async () => {
+    const asyncError = { code: 'payment_failed', message: 'Card ending in 4242 was declined' }
+    const { browser } = await withRegistrar({ registrar: { asyncResult: 'failed', asyncError } })
+    const quoted = await quote(browser, 'declined.dev')
+    await buy(browser, quoted.body.result.id)
+    const { body } = await browser.json('GET', `/api/registrar/purchases/${quoted.body.result.id}`)
+    expect(body.result).toMatchObject({ state: 'failed', errorCode: 'registrar.payment_failed' })
+    expect(JSON.stringify(body)).not.toContain('4242')
+  })
+
+  it('action_required: still pending, with its code until Cloudflare moves on', async () => {
+    const { fake, browser } = await withRegistrar({ registrar: { asyncResult: 'action_required' } })
+    const quoted = await quote(browser, 'review.dev')
+    const id = quoted.body.result.id as string
+    await buy(browser, id)
+    const status = async () => (await browser.json('GET', `/api/registrar/purchases/${id}`)).body.result
+    expect(await status()).toMatchObject({ state: 'pending', errorCode: 'registrar.action_required' })
+    fake.completeRegistration('review.dev', 'succeeded')
+    expect(await status()).toMatchObject({ state: 'succeeded', errorCode: null, zoneId: expect.any(String) })
+  })
+
   it('price changed between quote and purchase: 409 registrar.price_changed and nothing is bought', async () => {
     const { fake, browser } = await withRegistrar()
     const quoted = await quote(browser, 'pricey.dev')
@@ -228,6 +249,20 @@ describe('buy', () => {
     const fourth = await buy(browser, (await quote(browser, 'four.dev')).body.result.id)
     expect([fourth.status, fourth.body.code]).toEqual([429, 'registrar.daily_limit'])
     expect(registrationCalls(fake)).toBe(3)
+  })
+
+  it('quota: a purchase that fails gives it back, at once or later', async () => {
+    const { fake, browser } = await withRegistrar({ registrar: { paymentMissing: true } })
+    for (const domain of ['f1.dev', 'f2.dev', 'f3.dev']) {
+      expect((await buy(browser, (await quote(browser, domain)).body.result.id)).status).toBe(402)
+    }
+    fake.state.scenario.registrar = { asyncResult: 'failed' }
+    for (const domain of ['f4.dev', 'f5.dev', 'f6.dev']) {
+      const id = (await quote(browser, domain)).body.result.id as string
+      expect((await buy(browser, id)).body.result.state).toBe('pending')
+      expect((await browser.json('GET', `/api/registrar/purchases/${id}`)).body.result.state).toBe('failed')
+    }
+    expect((await buy(browser, (await quote(browser, 'f7.dev')).body.result.id)).status).toBe(200)
   })
 
   it('quota: buying several at once does not exceed 3, and deleting the account does not reset it', async () => {
@@ -284,6 +319,15 @@ describe('buy', () => {
 })
 
 describe('purchases with an unknown outcome', () => {
+  it('Cloudflare down before the registration goes out: failed, not unknown', async () => {
+    const { fake, browser } = await withRegistrar()
+    const quoted = await quote(browser, 'early.dev')
+    fake.state.scenario.registrar = { checkServerError: true }
+    const bought = await buy(browser, quoted.body.result.id)
+    expect(bought.body.result).toMatchObject({ state: 'failed', errorCode: 'cloudflare.unavailable' })
+    expect(registrationCalls(fake)).toBe(0)
+  })
+
   it('5xx error on registration: unknown, never retried, and polling resolves it', async () => {
     const { fake, browser } = await withRegistrar({ registrar: { registerServerError: true } })
     const quoted = await quote(browser, 'maybe.dev')

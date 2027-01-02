@@ -272,8 +272,10 @@ export function Workspace({
     leaveBuyPath()
     const previous = previousStage.current
     previousStage.current = null
-    if (previous && previous.kind !== 'buy' && previous.kind !== 'loading') setStage(previous)
-    else void start()
+    if (!previous || previous.kind === 'buy' || previous.kind === 'loading') return void start()
+    setStage(previous)
+    // A purchase that finished meanwhile already added its domain: show it in the panel's menu.
+    void listManagedZones().then(setZones, () => {})
   }, [start])
 
   const accountActions = useMemo(() => ({ onSignOut, onDeleteAccount }), [onSignOut, onDeleteAccount])

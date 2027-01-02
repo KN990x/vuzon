@@ -82,6 +82,28 @@ test('leaving the confirm step in one go (access revoked) leaves no purchase ste
   await expect.poll(() => page.evaluate(() => (window.history.state as { vuzonStep?: string } | null)?.vuzonStep ?? null)).toBeNull()
 })
 
+test('connection lost while buying: vuzon asks how the purchase stands instead of showing an error', async ({ page, request }) => {
+  await resetFake(request, { sub: 'e2e-buy-cut', zones: [], registrar: { asyncResult: 'action_required' } })
+  await openBuyWithUpgrade(page)
+  await page.getByLabel('Domain or word').fill('cutoff')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await page.getByRole('button', { name: 'Buy cutoff.dev' }).click()
+  // The purchase reaches vuzon; its answer never reaches the browser.
+  await page.route('**/api/registrar/purchases/*/register', async (route) => {
+    await route.fetch()
+    await route.abort()
+  })
+  await page.getByRole('checkbox', { name: /I accept the/ }).check()
+  await page.getByRole('button', { name: 'Buy for $10.11' }).click()
+
+  // Cloudflare needs the user to do something: no spinner, and the way to its dashboard.
+  await expect(heading(page)).toHaveText('cutoff.dev needs you in Cloudflare')
+  await expect(page.getByTestId('buy-action-required')).toHaveAttribute('href', 'https://dash.cloudflare.com/acc_0001/domains/registrations')
+  expect(await seriousA11yViolations(page)).toEqual([])
+  await page.getByRole('button', { name: 'Choose another domain' }).click()
+  await expect(heading(page)).toHaveText('Buy a domain')
+})
+
 test('no payment method: the error says so and links to the account billing page on Cloudflare', async ({ page, request }) => {
   await resetFake(request, { sub: 'e2e-buy-payment', zones: [], registrar: { paymentMissing: true } })
   const violations = await collectCspViolations(page)

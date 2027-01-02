@@ -47,6 +47,11 @@ export const cloudflareRegistrationSchema = z.looseObject({
   domain_name: z.string().optional(),
   state: z.string().optional(),
   status: z.string().optional(),
+  // Why a registration failed. Only picks the panel's code; an odd shape must not hide the state.
+  error: z.looseObject({
+    code: z.union([z.string(), z.number()]).nullish(),
+    message: z.string().nullish(),
+  }).nullish().catch(null),
 });
 
 /** Panel input: search. */
@@ -55,7 +60,7 @@ export const domainSearchInputSchema = z.object({
     .trim()
     .min(1, 'domain_query.invalid')
     .max(253, 'domain_query.invalid'),
-  limit: z.coerce.number().int().min(1).max(50).optional(),
+  limit: z.int('domain_query.invalid').min(1, 'domain_query.invalid').max(50, 'domain_query.invalid').optional(),
 });
 
 /** Panel input: check up to 20 domains at once (Cloudflare's own limit). */

@@ -42,6 +42,14 @@ export async function releaseQuota(db: D1Database, id: number): Promise<void> {
   await db.prepare('DELETE FROM quota_usage WHERE id = ?1').bind(id).run()
 }
 
+/** Releases one reservation by when it was made, for callers that no longer hold its id. */
+export async function releaseQuotaAt(db: D1Database, input: { subject: string; action: QuotaAction; createdAt: number }): Promise<void> {
+  await db
+    .prepare('DELETE FROM quota_usage WHERE id = (SELECT id FROM quota_usage WHERE subject = ?1 AND action = ?2 AND created_at = ?3 LIMIT 1)')
+    .bind(input.subject, input.action, input.createdAt)
+    .run()
+}
+
 /** Daily cron: drop whatever no longer counts towards any quota. */
 export async function purgeQuotaUsage(db: D1Database, now = Date.now()): Promise<number> {
   const result = await db.prepare('DELETE FROM quota_usage WHERE created_at <= ?1').bind(now - QUOTA_WINDOW_MS).run()

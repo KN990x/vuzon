@@ -47,8 +47,14 @@ const POLL_SLOW_MS = 5 * 60_000
  */
 const POLL_MAX_MS = 30 * 60_000
 
+/** Cloudflare waits for the user to do something in its dashboard: polling will not move it. */
+const needsAction = (purchase: Purchase) => purchase.state === 'pending' && purchase.errorCode === 'registrar.action_required'
+
 const inFlight = (purchase: Purchase) =>
   purchase.state === 'pending' || purchase.state === 'unknown' || (purchase.state === 'succeeded' && !purchase.zoneId)
+
+/** The answer never arrived (or not from vuzon): the purchase may have gone out or not. */
+const outcomeLost = (caught: unknown): boolean => caught instanceof ApiError && (caught.status === 0 || caught.status >= 500)
 
 /** What vuzon cannot fix is fixed in the Cloudflare dashboard: the relevant link. */
 function dashboardFix(code: string | undefined, accountId: string): { href: string; label: 'payment' | 'registrations' } | null {
@@ -81,6 +87,8 @@ export function BuyDomain({
   const [waiting, setWaiting] = useState<{ kind: 'search' } | { kind: 'quote'; domain: string } | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [slow, setSlow] = useState(false)
+  /** Goes up to poll again from the start. */
+  const [pollRound, setPollRound] = useState(0)
   const queryId = useId()
   const hintId = useId()
   const accountFieldId = useId()
@@ -106,6 +114,13 @@ export function BuyDomain({
     },
     [onUnauthorized],
   )
+
+  /** The step of a purchase that was submitted, by its state. */
+  const follow = useCallback((purchase: Purchase) => {
+    if (purchase.state === 'succeeded' && purchase.zoneId) setStep({ kind: 'done', purchase })
+    else if (purchase.state === 'failed') setStep({ kind: 'failed', purchase })
+    else setStep({ kind: 'progress', purchase })
+  }, [])
 
   const load = useCallback(async () => {
     setStep({ kind: 'loading' })
@@ -148,9 +163,8 @@ export function BuyDomain({
       try {
         const purchase = await purchaseStatus(progressId)
         if (cancelled) return
-        if (purchase.state === 'succeeded' && purchase.zoneId) return setStep({ kind: 'done', purchase })
-        if (purchase.state === 'failed') return setStep({ kind: 'failed', purchase })
-        setStep({ kind: 'progress', purchase })
+        follow(purchase)
+        if (!inFlight(purchase) || needsAction(purchase)) return
       } catch (caught) {
         if (cancelled) return
         if (caught instanceof UnauthorizedError) return onUnauthorized(caught.code)
@@ -165,7 +179,7 @@ export function BuyDomain({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [progressId, onUnauthorized])
+  }, [progressId, pollRound, follow, onUnauthorized])
 
   async function search(event: FormEvent) {
     event.preventDefault()
@@ -203,7 +217,9 @@ export function BuyDomain({
     setBusy(true)
     setError(null)
     try {
-      setStep({ kind: 'confirm', purchase: await quoteDomain(purchase.accountId, purchase.domain) })
+      const requoted = await quoteDomain(purchase.accountId, purchase.domain)
+      setAgreed(false)
+      setStep({ kind: 'confirm', purchase: requoted })
     } catch (caught) {
       fail(caught)
     } finally {
@@ -217,11 +233,13 @@ export function BuyDomain({
     setBusy(true)
     setError(null)
     try {
-      const result = await registerDomain(purchase.id)
-      if (result.state === 'succeeded' && result.zoneId) setStep({ kind: 'done', purchase: result })
-      else if (result.state === 'failed') setStep({ kind: 'failed', purchase: result })
-      else setStep({ kind: 'progress', purchase: result })
+      follow(await registerDomain(purchase.id))
     } catch (caught) {
+      // The purchase may have gone out: never show an error without asking how it stands.
+      if (outcomeLost(caught)) {
+        const current = await purchaseStatus(purchase.id).catch(() => null)
+        if (current && current.state !== 'quoted') return follow(current)
+      }
       // Another tab is already buying it: follow that one.
       if (caught instanceof ApiError && caught.code === 'registrar.in_progress') {
         const other = (await recentPurchases().catch(() => [])).find((item) => item.domain === purchase.domain && inFlight(item))
@@ -403,7 +421,8 @@ export function BuyDomain({
       const code = error instanceof ApiError ? error.code : undefined
       const fix = dashboardFix(code, purchase.accountId)
       // After a registration error, the purchase is no longer valid: the price must be requested again.
-      const stale = Boolean(error) && code !== 'registrar.daily_limit' && code !== 'request.rate_limited'
+      // Not if it never went out or nobody knows: pressing again is safe, the Worker buys it only once.
+      const stale = Boolean(error) && !outcomeLost(error) && code !== 'registrar.daily_limit' && code !== 'rate_limit.api'
       const total = price(purchase.price.registration, purchase.price.currency)
       return (
         <AuthShell wide>
@@ -475,7 +494,43 @@ export function BuyDomain({
         </AuthShell>
       )
     }
-    case 'progress':
+    case 'progress': {
+      const another = (
+        <button type="button" className={`${quietActionClass} mt-2`} onClick={() => setStep({ kind: 'search' })}>
+          {tc('cloud.buy.confirm.back')}
+        </button>
+      )
+      if (needsAction(step.purchase)) {
+        return (
+          <AuthShell wide>
+            <StepHeader
+              title={tc('cloud.buy.action.title', { domain: step.purchase.domain })}
+              lead={tc('cloud.buy.action.lead')}
+            />
+            <a
+              href={registrationsUrl(step.purchase.accountId)}
+              target="_blank"
+              rel="noreferrer"
+              className={`${pillButtonClass} mb-2 block w-full py-2.5 text-center no-underline`}
+              data-testid="buy-action-required"
+            >
+              {tc('cloud.buy.confirm.registrations')}
+            </a>
+            <button
+              type="button"
+              className={quietActionClass}
+              onClick={() => {
+                setStep({ kind: 'progress', purchase: { ...step.purchase, errorCode: null } })
+                setPollRound((round) => round + 1)
+              }}
+            >
+              {tc('cloud.buy.action.recheck')}
+            </button>
+            {another}
+            {back}
+          </AuthShell>
+        )
+      }
       return (
         <AuthShell wide>
           <StepHeader title={tc('cloud.buy.progress.title', { domain: step.purchase.domain })} lead={tc('cloud.buy.progress.lead')} />
@@ -485,9 +540,11 @@ export function BuyDomain({
               {step.purchase.state === 'succeeded' ? tc('cloud.buy.progress.zone') : slow ? tc('cloud.buy.progress.slow') : tc('cloud.buy.progress.waiting')}
             </p>
           </div>
+          {another}
           {back}
         </AuthShell>
       )
+    }
     case 'done':
       return (
         <AuthShell wide>

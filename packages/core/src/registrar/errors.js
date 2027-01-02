@@ -79,14 +79,39 @@ export function unregistrableReasonCode(item) {
 const ERROR_PATTERNS = [
   [/payment method|no default payment|billing (profile|information)/i, ERROR_CODES.REGISTRAR_PAYMENT_METHOD_MISSING],
   [/payment|charge|card|declined|insufficient funds/i, ERROR_CODES.REGISTRAR_PAYMENT_FAILED],
-  [/contact|registrant/i, ERROR_CODES.REGISTRAR_CONTACT_MISSING],
+  // Not "contact support", "contact us"…
+  [/registrant|contact(?! (?:support|us|cloudflare|your)\b)/i, ERROR_CODES.REGISTRAR_CONTACT_MISSING],
   [/agreement|terms of service|accept the terms/i, ERROR_CODES.REGISTRAR_AGREEMENT_REQUIRED],
   [/premium/i, ERROR_CODES.REGISTRAR_PREMIUM_UNSUPPORTED],
   [/price/i, ERROR_CODES.REGISTRAR_PRICE_CHANGED],
-  [/in progress|already (being )?register|pending registration/i, ERROR_CODES.REGISTRAR_IN_PROGRESS],
+  // "Already registered" is a domain someone owns, not a registration under way.
+  [/in progress|already being registered|pending registration/i, ERROR_CODES.REGISTRAR_IN_PROGRESS],
   [/not available|unavailable|already registered|taken/i, ERROR_CODES.REGISTRAR_UNAVAILABLE],
   [/extension|tld/i, ERROR_CODES.REGISTRAR_TLD_UNSUPPORTED],
 ];
+
+/**
+ * The `registrar.*` code of Cloudflare's error texts, or `null` when none is recognisable.
+ * @param {unknown[]} texts
+ * @returns {string | null}
+ */
+function codeFromTexts(texts) {
+  const known = texts.filter((text) => typeof text === 'string');
+  return ERROR_PATTERNS.find(([pattern]) => known.some((text) => pattern.test(text)))?.[1] ?? null;
+}
+
+/**
+ * Why a registration Cloudflare reports as `failed` did not go through, as a `registrar.*` code.
+ * It is over, so a text that reads as "in progress" does not count.
+ *
+ * @param {{ code?: string | number | null, message?: string | null } | null | undefined} error
+ * @returns {string}
+ */
+export function failedRegistrationCode(error) {
+  // Their codes are words (`payment_failed`): readable by the same patterns once spaced.
+  const code = codeFromTexts([error?.message, String(error?.code ?? '').replaceAll('_', ' ')]);
+  return code === null || code === ERROR_CODES.REGISTRAR_IN_PROGRESS ? ERROR_CODES.REGISTRAR_FAILED : code;
+}
 
 /**
  * A Cloudflare failure on a Registrar call → `PanelRequestError` with a `registrar.*` code,
@@ -110,14 +135,6 @@ export function mapRegistrarError(err) {
   if (err.status < 400 || err.status >= 500) {
     return err;
   }
-  const texts = [
-    err.message,
-    ...((err.details?.errors ?? []).map((entry) => entry?.message)),
-  ].filter((text) => typeof text === 'string');
-  for (const [pattern, code] of ERROR_PATTERNS) {
-    if (texts.some((text) => pattern.test(text))) {
-      return registrarError(code);
-    }
-  }
-  return err;
+  const code = codeFromTexts([err.message, ...(err.details?.errors ?? []).map((entry) => entry?.message)]);
+  return code ? registrarError(code) : err;
 }

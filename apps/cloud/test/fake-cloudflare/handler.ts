@@ -9,6 +9,9 @@
 
 type FakeZone = { id: string; name: string; accountId: string; mx?: string[] }
 
+/** How an asynchronous registration ends (or stops, waiting for the user). */
+type RegistrationOutcome = 'succeeded' | 'failed' | 'action_required'
+
 export type FakeScenario = {
   accounts?: Array<{ id: string; name: string }>
   zones?: FakeZone[]
@@ -37,7 +40,8 @@ export type FakeScenario = {
    * - `paymentMissing`: registration fails for lack of a payment method.
    * - `sync`: registration completes immediately (201) even if requested async.
    * - `asyncResult`: with 202, how it ends when the status is queried (without it, it stays in
-   *   progress until `completeRegistration`).
+   *   progress until `completeRegistration`); `asyncError`: why, when it is `failed`.
+   * - `checkServerError`: `domain-check` answers 500 (read on every request).
    * - `registerServerError`: the registration happens but the response is a 500 (outcome unknown).
    */
   registrar?: {
@@ -49,7 +53,9 @@ export type FakeScenario = {
     unsupportedTlds?: string[]
     paymentMissing?: boolean
     sync?: boolean
-    asyncResult?: 'succeeded' | 'failed'
+    asyncResult?: RegistrationOutcome
+    asyncError?: { code: string; message: string }
+    checkServerError?: boolean
     registerServerError?: boolean
   }
   /**
@@ -112,7 +118,7 @@ export type FakeCloudflare = {
   /** Issues a token pair directly (for tests that do not go through /oauth2/auth). */
   issueTokens(scope?: string): { accessToken: string; refreshToken: string; expiresIn: number }
   /** Completes an async registration: on success it creates the zone in the account. */
-  completeRegistration(domain: string, outcome: 'succeeded' | 'failed'): boolean
+  completeRegistration(domain: string, outcome: RegistrationOutcome): boolean
 }
 
 const DEFAULT_ACCOUNT = { id: 'acc_0001', name: 'Example account' }
@@ -502,6 +508,7 @@ export function createFakeCloudflare(scenario: FakeScenario = {}): FakeCloudflar
         return json(envelope({ domains: names.map(quote) }))
       }
       if (rest === '/registrar/domain-check' && method === 'POST') {
+        if (registrar.checkServerError) return cfError(500, 10001, 'Internal server error')
         const input = await readBody(request)
         const domains = Array.isArray(input.domains) ? input.domains.map(String) : []
         if (domains.length === 0 || domains.length > 20) return cfError(400, 1004, 'Between 1 and 20 domains')
@@ -540,7 +547,14 @@ export function createFakeCloudflare(scenario: FakeScenario = {}): FakeCloudflar
         // Like the real one (spike, 2026-12-02): 404 with code 10000.
         if (!registration) return cfError(404, 10000, 'Registration not found')
         if (registration.state === 'in_progress' && registrar.asyncResult) completeRegistration(name, registrar.asyncResult)
-        return json(envelope({ domain_name: name, state: registration.state, completed: registration.state !== 'in_progress' }))
+        return json(
+          envelope({
+            domain_name: name,
+            state: registration.state,
+            completed: registration.state !== 'in_progress',
+            ...(registration.state === 'failed' ? { error: registrar.asyncError ?? { code: 'unknown', message: 'Registration failed' } } : {}),
+          }),
+        )
       }
       return cfError(404, 7003, 'No route for that URI')
     }
@@ -565,7 +579,7 @@ export function createFakeCloudflare(scenario: FakeScenario = {}): FakeCloudflar
     return zone
   }
 
-  function completeRegistration(domain: string, outcome: 'succeeded' | 'failed'): boolean {
+  function completeRegistration(domain: string, outcome: RegistrationOutcome): boolean {
     const registration = state.registrations.get(domain)
     if (!registration) return false
     registration.state = outcome
