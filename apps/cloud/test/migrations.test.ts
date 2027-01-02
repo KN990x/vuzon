@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest'
 
 import { createConnection, createUser } from './helpers'
 
-describe('0001_init.sql', () => {
-  it('creates every table', async () => {
+describe('migrations', () => {
+  it('leaves exactly the expected tables', async () => {
     const { results } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'd1_%' ORDER BY name").all<{ name: string }>()
-    expect(results.map((row) => row.name)).toEqual(['audit_log', 'cf_connections', 'daily_metrics', 'domain_purchases', 'oauth_states', 'quota_usage', 'sessions', 'user_zones', 'users'])
+    expect(results.map((row) => row.name)).toEqual(['audit_log', 'cf_connections', 'domain_purchases', 'oauth_states', 'quota_usage', 'sessions', 'user_zones', 'users'])
   })
 
   it('has no email column', async () => {
-    const tables = ['users', 'cf_connections', 'user_zones', 'sessions', 'oauth_states', 'audit_log', 'daily_metrics', 'domain_purchases', 'quota_usage']
+    const tables = ['users', 'cf_connections', 'user_zones', 'sessions', 'oauth_states', 'audit_log', 'domain_purchases', 'quota_usage']
     for (const table of tables) {
       const { results } = await env.DB.prepare(`PRAGMA table_info(${table})`).all<{ name: string }>()
       expect(results.map((column) => column.name).filter((name) => /mail/i.test(name))).toEqual([])
