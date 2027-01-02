@@ -77,6 +77,8 @@ test('the computed accent colour is the panel theme one (#ff8a1e)', async ({ pag
 
 test('switching language uses the hosted app catalogue', async ({ page }) => {
   await page.goto('/')
+  // Not while it loads: the sign-in screen replaces that one, open menu included.
+  await expect(page.getByTestId('signin')).toBeVisible()
   await page.getByRole('button', { name: /language|idioma/i }).click()
   await page.getByRole('menuitemradio', { name: /español/i }).click()
   await expect(page.getByTestId('signin')).toHaveText('Entrar con Cloudflare')
