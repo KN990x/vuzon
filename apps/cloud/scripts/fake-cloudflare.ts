@@ -1,7 +1,7 @@
 // Fake Cloudflare server for the E2E tests: `pnpm fake-cf` → http://127.0.0.1:3102.
 // Node runs it as is (erasable TypeScript). `wrangler dev --env e2e` points here
 // (CF_API_BASE and CF_OAUTH_BASE in wrangler.jsonc). Optional scenario: FAKE_CF_SCENARIO=<json>.
-// Control routes (E2E only): POST /__reset [JSON scenario], POST /__verify {email}
+// Control routes (E2E only): POST /__reset [JSON scenario], POST /__verify {email}, POST /__mx {zone, mx},
 // POST /__revoke_all and POST /__registrar/complete {domain, outcome}.
 import { createServer } from 'node:http'
 
@@ -27,6 +27,14 @@ const server = createServer(async (req, res) => {
   if (req.url === '/__verify' && req.method === 'POST') {
     const { email } = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') as { email?: string }
     res.writeHead(fake.verifyAddress(String(email ?? '')) ? 204 : 404).end()
+    return
+  }
+  // E2E only: the user changes the domain's MX records in their Cloudflare dashboard (POST /__mx).
+  if (req.url === '/__mx' && req.method === 'POST') {
+    const { zone: id, mx } = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') as { zone?: string; mx?: string[] }
+    const zone = fake.state.zones.find((item) => item.id === id)
+    if (zone) zone.mx = mx
+    res.writeHead(zone ? 204 : 404).end()
     return
   }
   // E2E only: the user removes access from their Cloudflare dashboard (revokes every token).

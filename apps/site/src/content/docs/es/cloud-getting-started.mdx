@@ -37,7 +37,7 @@ vuzon lista los dominios que ve tu cuenta de Cloudflare. Elige aquel en el que v
 
 Si Email Routing ya está activo en ese dominio, este paso se salta. Si no, vuzon lo activa y Cloudflare añade los registros DNS que necesita.
 
-- **¿El dominio ya recibe correo en otro sitio?** vuzon muestra los hosts MX que encuentra y te pide confirmación: activar Email Routing **los sustituye**, así que el correo deja de llegar a ese proveedor.
+- **¿El dominio ya recibe correo en otro sitio?** vuzon muestra los hosts MX que encuentra. Cloudflare no activa Email Routing mientras existan, así que, para mover ese correo, bórralos en el DNS del dominio y pulsa **Ya los he borrado, comprobar**: el correo deja entonces de llegar a ese proveedor. Los MX de un subdominio no importan.
 - **¿Desmarcaste el permiso de Zone Settings?** vuzon no puede activarlo por ti. Vuelve a autorizar con ese permiso marcado, o activa Email Routing en el panel de Cloudflare y pulsa **Ya lo he activado, comprobar**.
 
 ## 4. Añade tu buzón

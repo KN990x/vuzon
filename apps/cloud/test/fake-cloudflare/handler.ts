@@ -379,6 +379,8 @@ export function createFakeCloudflare(scenario: FakeScenario = {}): FakeCloudflar
         return json(envelope(routing.enabled ? [] : records))
       }
       if (rest === '/email/routing/dns' && method === 'POST') {
+        // Documented: Email Routing is not enabled over another provider's MX records.
+        if (zone.mx?.length) return cfError(400, 2008, 'Non-Cloudflare MX records exist')
         state.routing.set(zone.id, { enabled: true, status: 'ready' })
         return json(envelope({ id: zone.id, name: zone.name, enabled: true, status: 'ready' }))
       }

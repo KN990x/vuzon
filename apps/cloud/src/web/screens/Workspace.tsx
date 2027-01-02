@@ -205,11 +205,11 @@ export function Workspace({
   )
 
   const enable = useCallback(
-    async (zone: ManagedZone, replaceForeignMx: boolean) => {
+    async (zone: ManagedZone) => {
       setBusy(true)
       setError(null)
       try {
-        await enableRouting(zone.id, replaceForeignMx)
+        await enableRouting(zone.id)
         await openZone(zone)
       } catch (caught) {
         // Another provider appeared in the meantime: check again and show the warning.
@@ -335,7 +335,7 @@ export function Workspace({
             routing={stage.routing}
             busy={busy}
             error={error}
-            onEnable={(replace) => void enable(stage.zone, replace)}
+            onEnable={() => void enable(stage.zone)}
             onRecheck={() => void openZone(stage.zone)}
           />
         )

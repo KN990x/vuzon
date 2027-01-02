@@ -260,7 +260,7 @@ export const en = {
   'error.zone.not_found': 'That domain is not in your vuzon.',
   'error.zone.lost_access': 'Your Cloudflare account no longer has access to this domain.',
   'error.routing.foreign_mx':
-    'This domain already receives mail through {hosts}. Enabling Email Routing would replace those MX records.',
+    'This domain already receives mail through {hosts}. Delete those MX records in Cloudflare before enabling Email Routing.',
   'error.registrar.unavailable': 'That domain is not available.',
   'error.registrar.tld_unsupported': 'Cloudflare does not register that extension through its API.',
   'error.registrar.premium_unsupported': 'Premium domains cannot be bought from the panel.',

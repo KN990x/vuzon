@@ -41,10 +41,16 @@ test('onboarding: Cloudflare MX hosts are recognised, others are foreign', () =>
   assert.equal(isCloudflareMxHost('route3.mx.cloudflare.net'), true);
   assert.equal(isCloudflareMxHost('ROUTE1.MX.CLOUDFLARE.NET.'), true);
   assert.equal(isCloudflareMxHost('route1.mx.cloudflare.net.evil.example'), false);
-  assert.deepEqual(findForeignMxRecords([...CF_MX, ...FOREIGN_MX, { type: 'TXT', content: 'x' }]), [
+  assert.deepEqual(findForeignMxRecords([...CF_MX, ...FOREIGN_MX, { type: 'TXT', content: 'x' }], 'example.com'), [
     { name: 'example.com', content: 'mx.mail.example.net', priority: 10 },
   ]);
-  assert.deepEqual(findForeignMxRecords(null), []);
+  assert.deepEqual(findForeignMxRecords(null, 'example.com'), []);
+});
+
+test('onboarding: the MX records of a subdomain do not count', () => {
+  const sending = { type: 'MX', name: 'send.example.com', content: 'feedback-smtp.example.net', priority: 10 };
+  assert.deepEqual(findForeignMxRecords([sending], 'example.com'), []);
+  assert.equal(findForeignMxRecords([sending, { ...FOREIGN_MX[0], name: 'Example.com.' }], 'example.com').length, 1);
 });
 
 test('onboarding: settings are normalised', () => {
@@ -57,19 +63,20 @@ test('onboarding: settings are normalised', () => {
 });
 
 test('onboarding: inspect reports whether the zone can be enabled', async () => {
-  const free = createEmailRoutingOnboarding({ cf: stubClient({ mx: CF_MX }), zoneId: 'z1' });
+  const free = createEmailRoutingOnboarding({ cf: stubClient({ mx: CF_MX }), zoneId: 'z1', domain: 'example.com' });
   assert.deepEqual(await free.inspect(), {
     enabled: false, status: 'unconfigured', name: 'example.com', foreignMx: [], canEnable: true,
   });
-  const taken = createEmailRoutingOnboarding({ cf: stubClient({ mx: FOREIGN_MX }), zoneId: 'z1' });
+  const taken = createEmailRoutingOnboarding({ cf: stubClient({ mx: FOREIGN_MX }), zoneId: 'z1', domain: 'example.com' });
   const report = await taken.inspect();
   assert.equal(report.canEnable, false);
   assert.equal(report.foreignMx.length, 1);
 });
 
-test('onboarding: enable refuses over another provider unless told to replace it', async () => {
-  const cf = stubClient({ mx: FOREIGN_MX });
-  const onboarding = createEmailRoutingOnboarding({ cf, zoneId: 'z1' });
+test('onboarding: enable refuses over another provider until its MX records are gone', async () => {
+  const mx = [...FOREIGN_MX];
+  const cf = stubClient({ mx });
+  const onboarding = createEmailRoutingOnboarding({ cf, zoneId: 'z1', domain: 'example.com' });
   await assert.rejects(onboarding.enable(), (err) => (
     err instanceof PanelRequestError
     && err.code === 'routing.foreign_mx'
@@ -78,13 +85,14 @@ test('onboarding: enable refuses over another provider unless told to replace it
   ));
   assert.ok(!cf.calls.some((call) => call.method === 'POST'), 'nothing was enabled');
 
-  const enabled = await onboarding.enable({ replaceForeignMx: true });
+  mx.length = 0;
+  const enabled = await onboarding.enable();
   assert.equal(enabled.enabled, true);
   assert.ok(cf.calls.some((call) => call.method === 'POST' && call.path === '/zones/z1/email/routing/dns'));
 });
 
 test('onboarding: refuses a zone id that would change the request path', () => {
   for (const bad of ['../accounts', 'z1?x=1', 'a/b', '']) {
-    assert.throws(() => createEmailRoutingOnboarding({ cf: stubClient({ mx: CF_MX }), zoneId: bad }));
+    assert.throws(() => createEmailRoutingOnboarding({ cf: stubClient({ mx: CF_MX }), zoneId: bad, domain: 'example.com' }));
   }
 });

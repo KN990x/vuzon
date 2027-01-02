@@ -128,7 +128,7 @@ describe('zoneScope', () => {
 })
 
 describe('onboarding', () => {
-  it('routing: status, enabling and refusing when there is MX from another provider unless confirmed', async () => {
+  it('routing: status, enabling, and refusing while there is MX from another provider', async () => {
     const { browser, fake } = await signedIn()
     await browser.json('POST', '/api/zones', { zoneId: 'zone_a' })
     await browser.json('POST', '/api/zones', { zoneId: 'zone_b' })
@@ -143,8 +143,9 @@ describe('onboarding', () => {
     expect(refused.status).toBe(409)
     expect(refused.body).toMatchObject({ code: 'routing.foreign_mx', params: { hosts: 'mx.other-provider.example' } })
     expect(fake.state.routing.get('zone_b')?.enabled).toBe(false)
-    const confirmed = await browser.json('POST', '/api/zones/zone_b/routing/enable', { replaceForeignMx: true })
-    expect(confirmed.status).toBe(200)
+    // The user deletes them in Cloudflare and tries again.
+    fake.state.zones.find((zone) => zone.id === 'zone_b')!.mx = []
+    expect((await browser.json('POST', '/api/zones/zone_b/routing/enable')).status).toBe(200)
     expect(fake.state.routing.get('zone_b')?.enabled).toBe(true)
   })
 

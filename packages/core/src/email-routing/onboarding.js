@@ -14,16 +14,19 @@ export function isCloudflareMxHost(content) {
   return typeof content === 'string' && CLOUDFLARE_MX_HOST.test(content.trim());
 }
 
+const hostName = (value) => String(value ?? '').trim().toLowerCase().replace(/\.$/, '');
+
 /**
- * MX records that point somewhere other than Cloudflare Email Routing: another mail
- * provider is receiving this domain's mail. Enabling Email Routing replaces those records,
- * so the user must decide first — silently taking over a working mailbox is the one
- * onboarding mistake that loses mail.
+ * MX records of the domain itself that point somewhere other than Cloudflare Email Routing:
+ * another mail provider is receiving its mail, and Cloudflare refuses to enable Email Routing
+ * (error 2008) until the user deletes them. Those of a subdomain (a sending service on
+ * `send.example.com`) do not get in the way.
  *
  * @param {unknown} records DNS records as Cloudflare lists them (`{ type, name, content }`).
+ * @param {string} domain The zone's name.
  * @returns {Array<{ name: string, content: string, priority?: number }>}
  */
-export function findForeignMxRecords(records) {
+export function findForeignMxRecords(records, domain) {
   if (!Array.isArray(records)) {
     return [];
   }
@@ -31,6 +34,7 @@ export function findForeignMxRecords(records) {
     .filter((record) => record
       && typeof record === 'object'
       && String(record.type).toUpperCase() === 'MX'
+      && hostName(record.name) === hostName(domain)
       && typeof record.content === 'string'
       && !isCloudflareMxHost(record.content))
     .map((record) => ({
@@ -67,7 +71,7 @@ export function foreignMxError(records) {
   const hosts = [...new Set(records.map((record) => record.content))].join(', ');
   return new PanelRequestError(
     `This domain already receives mail through ${hosts}. `
-      + 'Enabling Email Routing would replace those MX records.',
+      + 'Delete those MX records in Cloudflare before enabling Email Routing.',
     { status: 409, code: ERROR_CODES.ROUTING_FOREIGN_MX, params: { hosts } },
   );
 }
@@ -83,15 +87,16 @@ export function foreignMxError(records) {
  *     fetchAllCloudflare: (requestPath: string) => Promise<any[]>,
  *   },
  *   zoneId: string,
+ *   domain: string,
  * }} options
  */
-export function createEmailRoutingOnboarding({ cf, zoneId }) {
+export function createEmailRoutingOnboarding({ cf, zoneId, domain }) {
   // Goes into every request path (see createEmailRoutingService).
   cloudflareResourceIdSchema.parse(zoneId);
   const routingPath = `/zones/${zoneId}/email/routing`;
 
   async function listForeignMx() {
-    return findForeignMxRecords(await cf.fetchAllCloudflare(`/zones/${zoneId}/dns_records?type=MX`));
+    return findForeignMxRecords(await cf.fetchAllCloudflare(`/zones/${zoneId}/dns_records?type=MX`), domain);
   }
 
   return {
@@ -120,17 +125,13 @@ export function createEmailRoutingOnboarding({ cf, zoneId }) {
      * Enables Email Routing: `POST /zones/{zone}/email/routing/dns`, which adds Cloudflare's
      * MX and SPF records and switches routing on.
      *
-     * Refuses while another provider's MX records exist, unless `replaceForeignMx` is true
-     * (the user has seen the hosts and chose to move the mail).
-     *
-     * @param {{ replaceForeignMx?: boolean }} [options]
+     * Refuses while another provider's MX records exist, as Cloudflare does, but naming the
+     * hosts: only the user can decide to move that mail, and deletes them in Cloudflare.
      */
-    async enable({ replaceForeignMx = false } = {}) {
-      if (!replaceForeignMx) {
-        const foreignMx = await listForeignMx();
-        if (foreignMx.length > 0) {
-          throw foreignMxError(foreignMx);
-        }
+    async enable() {
+      const foreignMx = await listForeignMx();
+      if (foreignMx.length > 0) {
+        throw foreignMxError(foreignMx);
       }
       await cf.fetchCloudflare(`${routingPath}/dns`, 'POST', {});
       return normalizeRoutingSettings(await cf.fetchCloudflare(routingPath));

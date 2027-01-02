@@ -19,13 +19,19 @@ test('full onboarding: domain → Email Routing (with foreign MX) → verified d
   a11y.push(...(await seriousA11yViolations(page)))
   await page.getByRole('button', { name: 'example.com' }).click()
 
-  // 2. Email Routing: MX records from another provider → warning with the host and explicit confirmation.
+  // 2. Email Routing: MX records from another provider → their host and the way to Cloudflare's DNS.
+  // Cloudflare refuses while they exist, so nothing to turn on until they are gone.
   await expect(heading(page)).toHaveText('Turn on Email Routing for example.com')
   await expect(page.getByTestId('foreign-mx')).toContainText('mx.other-provider.example')
+  await expect(page.getByRole('link', { name: 'Open its DNS in Cloudflare' })).toHaveAttribute(
+    'href',
+    'https://dash.cloudflare.com/acc_0001/example.com/dns/records',
+  )
   const enable = page.getByRole('button', { name: 'Turn on Email Routing' })
-  await expect(enable).toBeDisabled()
+  await expect(enable).toHaveCount(0)
   a11y.push(...(await seriousA11yViolations(page)))
-  await page.getByLabel('I understand: move the mail of example.com to Cloudflare Email Routing').check()
+  expect((await request.post(`${FAKE}/__mx`, { data: { zone: 'zone_0001', mx: [] } })).status()).toBe(204)
+  await page.getByRole('button', { name: 'I’ve deleted them, check again' }).click()
   await enable.click()
 
   // 3. Destination: Cloudflare sends the email; the screen waits (polling) until it is verified.

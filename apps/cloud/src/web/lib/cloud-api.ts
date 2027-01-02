@@ -34,8 +34,8 @@ export async function getRouting(zoneId: string): Promise<RoutingState> {
   return (await apiRequest<Result<RoutingState>>(`${zoneBase(zoneId)}/routing`)).result
 }
 
-export async function enableRouting(zoneId: string, replaceForeignMx: boolean): Promise<void> {
-  await apiRequest(`${zoneBase(zoneId)}/routing/enable`, 'POST', { replaceForeignMx })
+export async function enableRouting(zoneId: string): Promise<void> {
+  await apiRequest(`${zoneBase(zoneId)}/routing/enable`, 'POST')
 }
 
 export async function listAddresses(zoneId: string): Promise<Destination[]> {

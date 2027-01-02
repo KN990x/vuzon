@@ -37,7 +37,7 @@ vuzon lists the domains your Cloudflare account can see. Pick the one your alias
 
 If Email Routing is already on for that domain, this step is skipped. If not, vuzon turns it on and Cloudflare adds the DNS records it needs.
 
-- **The domain already receives mail elsewhere?** vuzon shows the MX hosts it found and asks you to confirm: turning Email Routing on **replaces them**, so mail stops reaching that provider.
+- **The domain already receives mail elsewhere?** vuzon shows the MX hosts it found. Cloudflare does not turn on Email Routing while they exist, so to move that mail, delete them in the domain’s DNS and press **I’ve deleted them, check again**: mail then stops reaching that provider. MX records on a subdomain do not matter.
 - **You unchecked the Zone Settings permission?** vuzon cannot turn it on for you. Authorize again with it checked, or turn on Email Routing in the Cloudflare dashboard and press **I’ve turned it on, check again**.
 
 ## 4. Add your inbox

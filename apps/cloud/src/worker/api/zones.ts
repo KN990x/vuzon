@@ -145,7 +145,8 @@ async function canEnableRouting(c: Context<AppEnv>): Promise<boolean> {
 }
 
 function onboardingFor(c: Context<AppEnv>) {
-  return createEmailRoutingOnboarding({ cf: c.get('cf'), zoneId: c.get('zone').id })
+  const zone = c.get('zone')
+  return createEmailRoutingOnboarding({ cf: c.get('cf'), zoneId: zone.id, domain: zone.name })
 }
 
 // --- Panel contract, per zone ------------------------------------------------------------------
@@ -222,15 +223,13 @@ zoneApi.get('/routing', async (c) => {
 
 /**
  * Enables Email Routing. With MX from another provider it answers 409 `routing.foreign_mx` (with the
- * hosts) unless `replaceForeignMx: true` arrives: the user has seen them and confirmed.
+ * hosts): Cloudflare refuses too, and deleting them is up to the user.
  */
 zoneApi.post('/routing/enable', async (c) => {
-  const body = (await readJson(c)) as { replaceForeignMx?: unknown }
-  const replaceForeignMx = body && typeof body === 'object' && body.replaceForeignMx === true
   if (!(await canEnableRouting(c))) {
     return errorJson(c, 403, CLOUD_ERRORS.SCOPE_MISSING, 'The Cloudflare permission to turn on Email Routing was not granted')
   }
-  const result = await onboardingFor(c).enable({ replaceForeignMx })
+  const result = await onboardingFor(c).enable()
   await audit(c.env.DB, { userId: c.get('userId'), action: 'routing.enable', target: c.get('zone').id, outcome: 'ok' })
   return c.json({ ok: true, result })
 })
